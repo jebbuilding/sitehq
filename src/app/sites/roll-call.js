@@ -5,6 +5,7 @@ import { openViewer } from "../core/viewer.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { siteLabel } from "./job-details.js";
 import { SIGNIN } from "./sign-in-book.js";
+import { openPersonMonth } from "../timesheets/monthly-sheet.js";
 import { nstIs } from "../timesheets/non-site-time.js";
 export { onSiteNow, openRollCall };
 function onSiteNow() {
@@ -48,7 +49,7 @@ function openRollCall() {
                     (S.team[r.who] && S.team[r.who].details) ||
                     (r.phone ? { mobile: r.phone } : {});
                   return `<div class="citem rollrow"><label class="inl" style="font-size:16px;color:var(--ink);font-weight:600"><input type="checkbox" class="rc" data-w="${esc(r.who)}" ${S.roll[r.who] ? "checked" : ""}> ${esc(nameOf(r.who))}</label>
-        <span style="display:flex;gap:8px;align-items:center"><span class="who">in ${esc(r.actualIn || r.start)}</span>${d.mobile ? `<a class="pillbtn" href="tel:${esc(d.mobile.replace(/\s+/g, ""))}">Call</a>` : ""}</span></div>`;
+        <span style="display:flex;gap:8px;align-items:center"><span class="who">in ${esc(r.actualIn || r.start)}</span>${d.mobile ? `<a class="pillbtn" href="tel:${esc(d.mobile.replace(/\s+/g, ""))}">Call</a>` : ""}${S.owner && S.team[r.who] ? `<button type="button" class="pillbtn rc-times" data-w="${esc(r.who)}">⏱ Times</button>` : ""}</span></div>`;
                 })
                 .join("")}`,
           )
@@ -65,6 +66,10 @@ function openRollCall() {
             draw();
           }),
       );
+    /* their times: the person's month of timesheets (James, Nov 2026: "In roll call who on site goes to the times") */
+    $("viewer")
+      .querySelectorAll(".rc-times")
+      .forEach((b) => (b.onclick = () => openPersonMonth(b.dataset.w)));
     if ($("rc-reset"))
       $("rc-reset").onclick = () => {
         S.roll = {};

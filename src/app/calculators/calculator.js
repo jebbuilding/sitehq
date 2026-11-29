@@ -1,4 +1,5 @@
 /* ================= CALCULATOR (sums, m², m³) ================= */
+import { calcCirc, calcConv } from "./convert.js";
 import { calcFalls } from "./falls.js";
 import { calcMat } from "./materials.js";
 import { calcAgg, calcBoard, calcStairs, calcTimber } from "./more.js";
@@ -172,6 +173,8 @@ function calcView() {
     ["agg", "Loose materials"],
     ["heat", "Heating BTU"],
     ["uval", "U-value"],
+    ["conv", "Converter"],
+    ["circ", "Circle & tube"],
   ];
   if (!C.v2) {
     C.v2 = 1;
@@ -203,6 +206,8 @@ function calcView() {
       agg: calcAgg,
       heat: calcHeat,
       uval: calcUval,
+      conv: calcConv,
+      circ: calcCirc,
       sum: calcSum,
     })[C.mode] || calcArea
   )();

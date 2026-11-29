@@ -16,3 +16,6 @@
 .uv-rows .uv-row .uv-fl{flex:1 1 100%;order:5}
 .uv-rows .uv-row .uv-x{margin-left:auto}
 #uv-total .uv-ok,#uv-total .uv-bad{color:inherit}
+.cv-in{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.cv-in label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1 1 160px;min-width:0}
+.fltbl .cv-me td{background:var(--soft)}
