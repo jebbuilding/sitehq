@@ -489,4 +489,5 @@ select{min-height:44px}
 .ck-seg button[data-v="ok"]{font-size:20px;font-weight:800}
 .ck-all{display:flex;gap:6px;flex-wrap:wrap}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+.nb-wxb{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0 4px;min-height:44px;text-align:right}
 @media (max-width:420px){.grid3{grid-template-columns:1fr 1fr}}

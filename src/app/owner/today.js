@@ -24,6 +24,7 @@ import { tdChatCard, tdSitesCard, tdWire } from "./today-cards.js";
 import { qaOpen, tdDeskWire, tdjCard, tdoCard, tdwCard } from "./today-desk.js";
 import { pcTodayCard, pcTodayWire, wuTodayCard, wuTodayWire } from "./week-wrap.js";
 import { SKL } from "../people/skills.js";
+import { fcvView } from "../planner/forecast-view.js";
 import { kitView } from "../planner/kit-out.js";
 import { LLD } from "../planner/long-lead.js";
 import { eqmView } from "../planner/plant-care.js";
@@ -233,6 +234,14 @@ const NL_SUBS = [
     "Estimating",
     "scaffold scaffolding price estimate tube fittings design 3d",
     () => scfBlank(),
+  ],
+  [
+    "wxfc",
+    "🌦️ Weather forecast",
+    "jobs",
+    "Jobs and sites",
+    "weather forecast rain wind frost 10 day",
+    () => fcvView(),
   ],
   [
     "veh",

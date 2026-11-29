@@ -285,3 +285,12 @@
 .tlr-th{font-size:17px}
 .tlr-wide{width:100%;margin-top:8px}
 .tlr-tcard{display:flex;flex-direction:column;gap:6px}
+.fcv-h{margin:0 0 4px}
+.fcv-places{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.fcv-places .fcv-pl[aria-pressed=true]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.fcv-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fcv-days .fcv-day{display:flex;flex-direction:column;gap:3px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.fcv-days .fcv-day.fcv-warn{border-color:var(--danger)}
+.fcv-days .fcv-ic{font-size:28px;line-height:1.1}
+.fcv-days .fcv-t{font-size:16px}
+.fcv-days .fcv-w{font-size:13px;font-weight:600;color:var(--danger)}

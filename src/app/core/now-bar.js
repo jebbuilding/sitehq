@@ -3,6 +3,7 @@ import { coTown } from "./company-names.js";
 import { $, esc, iso, store } from "./helpers.js";
 import { S, ownerMode } from "./state.js";
 import { feedNear, siteRec } from "../photos/photos.js";
+import { fcvView } from "../planner/forecast-view.js";
 import { onSiteNow, openRollCall } from "../sites/roll-call.js";
 export { drawNowBar, refreshNowWx, startNowBar };
 const WX_ICON = (k) =>
@@ -46,11 +47,14 @@ function drawNowBar() {
   const w = S.nowWx;
   const wx =
     w && w.kind
-      ? `<span class="nb-wx">${WX_ICON(w.kind)} ${esc(w.kind.replace("Dry / ", ""))}${w.temp != null ? ` <b>${w.temp}°C</b>` : ""}${w.wind ? ` · wind ${w.wind} mph` : ""} <span class="nb-pl">${esc(w.place || "")}${w.at ? " · " + new Date(w.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}</span></span>`
-      : `<span class="nb-wx nb-pl">${S.wxFailed ? "Weather not updated yet" : "Getting weather…"}</span>`;
+      ? `<button type="button" class="nb-wx nb-wxb" id="nb-wx" title="Weather forecast">${WX_ICON(w.kind)} ${esc(w.kind.replace("Dry / ", ""))}${w.temp != null ? ` <b>${w.temp}°C</b>` : ""}${w.wind ? ` · wind ${w.wind} mph` : ""} <span class="nb-pl">${esc(w.place || "")}${w.at ? " · " + new Date(w.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}</span></button>`
+      : `<button type="button" class="nb-wx nb-pl nb-wxb" id="nb-wx" title="Weather forecast">${S.wxFailed ? "Weather not updated yet" : "Getting weather…"}</button>`;
   setTimeout(() => {
     const b = $("nb-site");
     if (b) b.onclick = openRollCall;
+    /* the 10-day forecast (planner/forecast-view.js) */
+    const wb = $("nb-wx");
+    if (wb) wb.onclick = () => fcvView();
   }, 0);
   const ons = ownerMode() && S.db && !S.client && !S.preview ? onSiteNow().length : -1;
   el.innerHTML =
