@@ -3,6 +3,7 @@ import { calcFalls } from "./falls.js";
 import { calcMat } from "./materials.js";
 import { calcAgg, calcBoard, calcStairs, calcTimber } from "./more.js";
 import { calcRoof } from "./roofing.js";
+import { calcUval } from "./u-value.js";
 import { $, esc, store, toast } from "../core/helpers.js";
 import { S } from "../core/state.js";
 export { calcSave, calcState, calcView, fmtN, mmM, mmMt, numv };
@@ -170,6 +171,7 @@ function calcView() {
     ["timber", "Timber"],
     ["agg", "Loose materials"],
     ["heat", "Heating BTU"],
+    ["uval", "U-value"],
   ];
   if (!C.v2) {
     C.v2 = 1;
@@ -200,6 +202,7 @@ function calcView() {
       timber: calcTimber,
       agg: calcAgg,
       heat: calcHeat,
+      uval: calcUval,
       sum: calcSum,
     })[C.mode] || calcArea
   )();

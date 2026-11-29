@@ -10,3 +10,9 @@
 .tblwrap{overflow-x:auto;max-width:100%}.flsteps{display:flex;flex-wrap:wrap;gap:6px}
 .calcwork{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;margin-bottom:8px}
 .mmm{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.uv-rows .uv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:8px 0;border-bottom:1px solid var(--line)}
+.uv-rows .uv-row label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0;flex:0 0 96px}
+.uv-rows .uv-row label:first-child{flex:1 1 240px}
+.uv-rows .uv-row .uv-fl{flex:1 1 100%;order:5}
+.uv-rows .uv-row .uv-x{margin-left:auto}
+#uv-total .uv-ok,#uv-total .uv-bad{color:inherit}
