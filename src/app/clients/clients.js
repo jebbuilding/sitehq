@@ -23,6 +23,8 @@ import { syncSiteJobs } from "../sites/job-details.js";
 import { hereNow, miniMap, parseLatLon } from "../sites/maps-pins.js";
 import { siteArchiveForClient } from "../sites/storage.js";
 import { DWS } from "../survey/door-window-survey.js";
+import { GLC } from "../survey/glass-colours.js";
+import { WDS } from "../survey/wood-samples.js";
 export {
   CL_SOURCE,
   CL_STAGES,
@@ -358,6 +360,7 @@ function openClientForm(c, mode) {
     <div id="cf-enqsec" class="cfsec" ${conOnly ? "hidden" : ""}>
     ${conOnly ? "" : `<div class="flabel" style="margin-top:6px">📝 The enquiry</div>`}
     <label for="cf-desc">What they want done<textarea id="cf-desc" maxlength="3000" style="min-height:100px" placeholder="e.g. Single-storey rear extension, about 4 m × 5 m, open-plan kitchen, roof lights">${esc(c.desc || "")}</textarea></label>
+    ${ownerMode() ? `<div class="cf-cols"><span class="who">Colours and samples – pick one to add it here:</span><button type="button" class="pillbtn" id="cf-ral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cf-wood">🪵 Woods</button><button type="button" class="pillbtn" id="cf-glass">🟦 Glass samples</button></div>` : ""}
     <div class="grid2"><label for="cf-budget">Budget (if they said)<input id="cf-budget" maxlength="60" value="${esc(c.budget || "")}" placeholder="e.g. £40–50k"></label><label for="cf-time">When they want it done<input id="cf-time" maxlength="80" value="${esc(c.timescale || "")}" placeholder="e.g. Spring 2027"></label></div>
     <div class="grid2"><label for="cf-src">How they found you<select id="cf-src">${srcpOptions(c.source || "")}</select></label>
       <label for="cf-plan">Planning / drawings<select id="cf-plan">${["", "Not needed", "Not started", "Drawings being done", "Applied", "Approved", "Building regs approved"].map((w) => `<option ${w === (c.planning || "") ? "selected" : ""}>${w || "Don't know yet"}</option>`).join("")}</select></label></div>
@@ -696,6 +699,19 @@ function openClientForm(c, mode) {
     };
   /* a scaffold design for the client, from the new client form (James, Nov 2026: "Surveys and scaffold can be
      opened in new client") – drawing/scaffold-jobs.js */
+  /* RAL and wood colours and the samples, from the enquiry (James, Nov 2026: "in new enquiry I need to be able to
+     access the ral and wood colours, samples"): a colour or wood picked is added to What they want done */
+  const cfAdd = (t) => {
+    const ta = $("cf-desc");
+    if (!ta) return;
+    ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" : "") + t;
+    toast("Added: " + t);
+  };
+  if ($("cf-ral")) $("cf-ral").onclick = () => GLC.pick((p) => cfAdd("Colour: " + p.col));
+  if ($("cf-wood"))
+    $("cf-wood").onclick = () =>
+      WDS.open((v) => cfAdd("Wood: " + [v.name, v.finish].filter(Boolean).join(", ")));
+  if ($("cf-glass")) $("cf-glass").onclick = () => GLC.library();
   if ($("cf-scf"))
     $("cf-scf").onclick = () => {
       goScf = true;

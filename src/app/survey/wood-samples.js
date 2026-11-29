@@ -77,7 +77,8 @@ const WDS = (() => {
   const findRec = (id) => (S.woodSamples || []).find((y) => y.id === id);
   const sumOf = (x) =>
     [x.wood, x.finish, ...TRAITS.map(([k]) => (x.traits || {})[k])].filter(Boolean).join(" · ");
-  function open() {
+  /* onPick(wood): from the new enquiry form – a ➕ Use this button on the wood (clients/clients.js) */
+  function open(onPick) {
     const d = document.createElement("div");
     d.className = "dimask glc-mask";
     d.style.zIndex = "140";
@@ -136,7 +137,7 @@ const WDS = (() => {
           (b.onclick = () => {
             const w = WOOD_LIST.find((x) => x.name === b.dataset.n);
             d.remove();
-            if (w) show({ name: w.name, note: w.group + " · " + w.note, hex: w.hex });
+            if (w) show({ name: w.name, note: w.group + " · " + w.note, hex: w.hex }, onPick);
           }),
       );
       d.querySelectorAll(".wds-sp").forEach(
@@ -144,7 +145,7 @@ const WDS = (() => {
           (b.onclick = () => {
             const x = findRec(b.dataset.id);
             d.remove();
-            if (x) show(x);
+            if (x) show(x, onPick);
           }),
       );
       d.querySelector(".wds-new").onclick = () => edit(null, redraw);
@@ -166,7 +167,7 @@ const WDS = (() => {
     };
   }
   /* one wood, big: a sample's photos (tap one to see it big), what it is and its traits; or a timber's colour guide */
-  function show(v) {
+  function show(v, onPick) {
     const isRec = !!v.id;
     const ph = isRec ? photosOf(v) : [];
     let at = 0;
@@ -188,11 +189,16 @@ const WDS = (() => {
       <b class="glc-bign">${esc(v.name)}</b>
       ${facts.length ? `<div class="wds-facts">${facts.map(([l, x]) => `<span><span class="who">${esc(l)}</span> ${esc(x)}</span>`).join("")}</div>` : ""}
       ${v.note ? `<div class="wds-notes">${esc(v.note)}</div>` : ""}
-      <div class="dimbtns"><button type="button" class="btn wds-cp">📋 Copy</button>${isRec ? '<button type="button" class="btn wds-ed">✎ Edit</button>' : ""}<button type="button" class="btn wds-more">← More woods</button><button type="button" class="btn primary wds-ok">Done</button></div></div>`;
+      <div class="dimbtns"><button type="button" class="btn wds-cp">📋 Copy</button>${isRec ? '<button type="button" class="btn wds-ed">✎ Edit</button>' : ""}<button type="button" class="btn wds-more">← More woods</button>${onPick ? '<button type="button" class="btn primary wds-use">➕ Use this</button>' : ""}<button type="button" class="btn${onPick ? "" : " primary"} wds-ok">Done</button></div></div>`;
       d.querySelector(".wds-ok").onclick = () => d.remove();
+      if (d.querySelector(".wds-use"))
+        d.querySelector(".wds-use").onclick = () => {
+          d.remove();
+          onPick(v);
+        };
       d.querySelector(".wds-more").onclick = () => {
         d.remove();
-        open();
+        open(onPick);
       };
       if (d.querySelector(".wds-ed"))
         d.querySelector(".wds-ed").onclick = () => {
