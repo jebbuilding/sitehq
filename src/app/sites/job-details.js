@@ -21,6 +21,7 @@ export {
   editSiteJob,
   editSiteVis,
   empTypeOf,
+  ensureSiteRec,
   jobNameOf,
   siteFromClient,
   siteFront,
