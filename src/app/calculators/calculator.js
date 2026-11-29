@@ -4,6 +4,7 @@ import { calcFalls } from "./falls.js";
 import { calcMat } from "./materials.js";
 import { calcAgg, calcBoard, calcStairs, calcTimber } from "./more.js";
 import { calcRoof } from "./roofing.js";
+import { calcSpans } from "./span-chart.js";
 import { calcUval } from "./u-value.js";
 import { $, esc, store, toast } from "../core/helpers.js";
 import { S } from "../core/state.js";
@@ -175,6 +176,7 @@ function calcView() {
     ["uval", "U-value"],
     ["conv", "Converter"],
     ["circ", "Circle & tube"],
+    ["spans", "Span chart"],
   ];
   if (!C.v2) {
     C.v2 = 1;
@@ -208,6 +210,7 @@ function calcView() {
       uval: calcUval,
       conv: calcConv,
       circ: calcCirc,
+      spans: calcSpans,
       sum: calcSum,
     })[C.mode] || calcArea
   )();

@@ -19,3 +19,13 @@
 .cv-in{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .cv-in label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1 1 160px;min-width:0}
 .fltbl .cv-me td{background:var(--soft)}
+.spc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.spc-tabs .pillbtn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.spc-in{margin:10px 0}
+.spc-in label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);max-width:260px}
+.spc-best{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.spc-best .spc-col{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.spc-best .spc-hit{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.spc-best .spc-hit span{color:var(--muted)}
+.spc-best .spc-first b{font-size:18px;color:var(--accent)}
+.spc-full td.spc-ok{font-weight:700;color:var(--ok,#1e7b3c)}
