@@ -22,7 +22,7 @@ store["todos/jc-x"]={kind:"jobcost",site:"${J}",mode:"costplus",labMode:"rates",
 src=src.replace('store["sheets/"+E]={name:"Sam Test",updated:Date.now()};','store["sheets/"+E]={name:"Sam Test",updated:Date.now(),details:{empType:"employed"}};');
 src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+extra);
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
-const page_src=fs.readFileSync('timesheets.html','utf8');
+const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {');
 /* a small picture for the receipt photos */
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHklEQVR4nGP8z0AaYCJR/aiGUQ2jGkY1jGoYmRoAJ9IBH7pS5/gAAAAASUVORK5CYII=','base64');
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
@@ -41,6 +41,14 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
    const bx=await p.locator('.cps-pad').boundingBox();await p.mouse.move(bx.x+20,bx.y+20);await p.mouse.down();await p.mouse.move(bx.x+120,bx.y+60,{steps:8});await p.mouse.move(bx.x+200,bx.y+30,{steps:8});await p.mouse.up();
    await p.click('.cps-go');await p.waitForTimeout(600);};
  try{await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
+ /* on the job's own page (Money on this job): fixed price or cost plus, and the statements */
+ await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},J);await p.waitForTimeout(600);
+ ok(await p.getAttribute('#jb-mode button[data-v=costplus]','aria-pressed')==='true'&&await p.isVisible('#jb-cps'),'the job page shows it is Cost plus, with 📋 Cost plus statements');
+ await p.locator('#jb-mode').scrollIntoViewIfNeeded();await p.screenshot({path:OUT+'cps-job-switch.png'});
+ await p.click('#jb-mode button[data-v=fixed]');await p.waitForTimeout(600);
+ ok(Object.values(await st()).find(x=>x&&x.kind==='jobcost').mode==='fixed'&&!(await p.isVisible('#jb-cps')),'tap Fixed price: the job is fixed price (no statements button)');
+ await p.click('#jb-mode button[data-v=costplus]');await p.waitForTimeout(600);
+ ok(Object.values(await st()).find(x=>x&&x.kind==='jobcost').mode==='costplus','and back to Cost plus');
  await p.click('#tabs .tab[data-t=accounts]');await p.waitForTimeout(300);
  await p.click('#ac-tabs button[data-v=jobs]');await p.waitForTimeout(300);
  await p.click(`.jc-row[data-s="${J}"]`);await p.waitForTimeout(400);
@@ -52,12 +60,22 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  await p.click('#f-save');await p.waitForTimeout(800);
  let v=await p.innerText('#viewer-body');
  ok(/Cost plus statement 1/.test(v)&&/Test Timber/.test(v)&&/Jewson/.test(v)&&/Sam Test/.test(v),'statement 1 lists the receipts, the subbie and Sam');
- const rows=await p.evaluate(()=>[...document.querySelectorAll('#viewer-body .cps-tbl')].map(t=>t.innerText));
- ok(/Test Timber/.test(rows[0])&&!/Jewson/.test(rows[0])&&/Jewson/.test(rows[1]),'Test Timber (no VAT) is zero-rated, Jewson standard-rated');
+ const vcs=await p.evaluate(()=>[...document.querySelectorAll('#viewer-body .cps-vc')].map(s=>s.closest('tr').children[1].innerText+'='+s.value));
+ ok(vcs.some(x=>/Test Timber.*=Z0/.test(x))&&vcs.some(x=>/Jewson.*=S20/.test(x)),'each invoice has its VAT rate: Test Timber 0% (no VAT on it), Jewson 20% ('+vcs.join(', ')+')');
  ok(/Zero-rated items\s+£50\.00\s+£7\.50\s+£57\.50\s+0% £0\.00\s+£57\.50/.test(v),'zero-rated: £50 + £7.50 = £57.50, no VAT');
  ok(/Standard-rated items\s+£600\.00\s+£90\.00\s+£690\.00\s+20% £138\.00\s+£828\.00/.test(v),'standard-rated: £600 + £90 = £690 + £138 VAT');
  ok(/Labour\s+£420\.00\s+£140\.00\s+£560\.00\s+20% £112\.00\s+£672\.00/.test(v),'labour: 14 h at £40 = £560 (costs £420) + £112 VAT');
  ok(/Amount due this statement\s+£1,557\.50/.test(v),'amount due £1,557.50');
+ /* more VAT rates: Jewson at 5% gets its own row; labour on reverse charge shows no VAT; then back */
+ await p.selectOption('.cps-vc[data-k="r|rc-j1|0"]','R5');await p.waitForTimeout(500);
+ v=await p.innerText('#viewer-body');
+ ok(/5% items\s+£100\.00\s+£15\.00\s+£115\.00\s+5% £5\.75\s+£120\.75/.test(v)&&/Standard-rated items\s+£500\.00/.test(v),'Jewson at 5%: its own row, £115 + £5.75 VAT; standard-rated is just the subbie now');
+ await p.selectOption('#cps-labvc','RC20');await p.waitForTimeout(500);
+ v=await p.innerText('#viewer-body');
+ ok(/Labour\s+£420\.00\s+£140\.00\s+£560\.00\s+Reverse charge 20% £0\.00\s+£560\.00/.test(v)&&/customer must account to HMRC/.test(v),'labour on reverse charge: no VAT added, with the HMRC note');
+ await p.screenshot({path:OUT+'cps-vat.png'});
+ await p.selectOption('.cps-vc[data-k="r|rc-j1|0"]','S20');await p.waitForTimeout(500);await p.selectOption('#cps-labvc','S20');await p.waitForTimeout(500);
+ ok(/Amount due this statement\s+£1,557\.50/.test(await p.innerText('#viewer-body')),'back to 20%: £1,557.50 again');
  await p.fill('#cps-notes','Skip hire to follow on the next statement.');await p.locator('#cps-notes').blur();await p.waitForTimeout(400);
  await sign('coSig');
  ok(await p.locator('.cps-sign').count()===1&&/Signed/.test(await lastToast()),'James signs; the client still to sign');

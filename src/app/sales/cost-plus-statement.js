@@ -14,7 +14,7 @@ import { BRGB, pdfLogo } from "../photos/photos.js";
 import { loadJsPdf, sigPad } from "../safety/site-inductions.js";
 import { jcData, jcJob, jcSave } from "./job-costs.js";
 import { lhFinish, lhFrame } from "./letterhead-setup.js";
-import { sdR2, sdSaveRec } from "./sales-calc.js";
+import { SD_VATC, sdR2, sdSaveRec } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
 import { sdShareMail } from "./sales-email.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
@@ -32,7 +32,7 @@ export { cpsAll, cpsView };
    every invoice's scan or photo after it; 📤 Send shares it all. Once both have signed it's locked; 🧾 Make the
    invoice puts it in Accounts as a draft and ticks those costs off as invoiced.
    Owner-private: todos/cps-{id} (kind "cpstate": { site, no, from, to, notes, inv: [{ key, kind, date, desc,
-   supplier, cost, pct, charge, zero, asset }], lab: [{ who, name, from, to, hours, rate, cost, charge, keys }],
+   supplier, cost, pct, charge, zero, vc, asset }], lab: [{ who, name, from, to, hours, rate, cost, charge, keys }], labVc,
    labMode, coSig/clSig { name, sig (picture), at }, status "draft"|"signed"|"invoiced", invId, created }). */
 const cpsAll = (site) =>
   (S.cpStates || []).filter((x) => same(x.site, site)).sort((a, b) => (+a.no || 0) - (+b.no || 0));
@@ -56,29 +56,62 @@ async function cpsSave(x) {
   return out;
 }
 const cpsLocked = (x) => !!(x.coSig && x.clSig) || x.status === "invoiced";
-/* the summary, as on his spreadsheet */
+/* each line's VAT: the same rates as estimates and invoices (sales-calc.js SD_VATC) – a line made before there was a
+   choice is 0% or 20% */
+const cpsVcs = () => Object.keys(SD_VATC);
+const cpsVc = (i) => (i.vc && SD_VATC[i.vc] ? i.vc : i.zero ? "Z0" : "S20");
+const cpsLabVc = (x) => (x.labVc && SD_VATC[x.labVc] ? x.labVc : "S20");
+const cpsVcName = (vc) =>
+  vc === "Z0"
+    ? "Zero-rated items"
+    : vc === "S20"
+      ? "Standard-rated items"
+      : SD_VATC[vc].p + " items";
+const cpsVcOpts = (cur) =>
+  cpsVcs()
+    .map((k) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(SD_VATC[k].l)}</option>`)
+    .join("");
+/* the summary, as on his spreadsheet: a row for each VAT rate used (always zero-rated and standard-rated, as on it),
+   and labour; reverse-charge lines show the rate but no VAT – the customer accounts for it */
 function cpsCalc(x) {
   const r2 = sdR2;
-  const z = (x.inv || []).filter((i) => i.zero),
-    s = (x.inv || []).filter((i) => !i.zero);
-  const row = (label, its, vatR) => {
+  const row = (label, its, vc, extra) => {
+    const v = SD_VATC[vc] || SD_VATC.S20;
     const cost = r2(its.reduce((a, i) => a + (+i.cost || 0), 0));
     const net = r2(its.reduce((a, i) => a + (+i.charge || 0), 0));
-    const vat = r2((net * vatR) / 100);
-    return { label, cost, mark: r2(net - cost), net, vatR, vat, total: r2(net + vat) };
+    const vat = v.rc || v.nb ? 0 : r2((net * v.r) / 100);
+    return Object.assign(
+      {
+        label,
+        vc,
+        rc: !!v.rc,
+        cost,
+        mark: r2(net - cost),
+        net,
+        vatR: v.r,
+        vat,
+        total: r2(net + vat),
+      },
+      extra || {},
+    );
   };
-  const labCost = r2((x.lab || []).reduce((a, l) => a + (+l.cost || 0), 0));
-  const labNet = r2((x.lab || []).reduce((a, l) => a + (+l.charge || 0), 0));
-  const rows = [row("Zero-rated items", z, 0), row("Standard-rated items", s, 20)];
-  rows.push({
-    label: "Labour",
-    cost: labCost,
-    mark: r2(labNet - labCost),
-    net: labNet,
-    vatR: 20,
-    vat: r2(labNet * 0.2),
-    total: r2(labNet * 1.2),
-  });
+  const used = new Set((x.inv || []).map(cpsVc));
+  const rows = cpsVcs()
+    .filter((k) => k === "Z0" || k === "S20" || used.has(k))
+    .sort((p, q) => (p === "Z0" ? -1 : q === "Z0" ? 1 : p === "S20" ? -1 : q === "S20" ? 1 : 0))
+    .map((k) =>
+      row(
+        cpsVcName(k),
+        (x.inv || []).filter((i) => cpsVc(i) === k),
+        k,
+      ),
+    );
+  const lab = row(
+    "Labour",
+    (x.lab || []).map((l) => ({ cost: l.cost, charge: l.charge })),
+    cpsLabVc(x),
+  );
+  rows.push(lab);
   const sum = (f) => r2(rows.reduce((a, q) => a + q[f], 0));
   const tot = {
     cost: sum("cost"),
@@ -93,7 +126,14 @@ function cpsCalc(x) {
       .filter((q) => q.id !== x.id && (+q.no || 0) < (+x.no || 0) && cpsLocked(q))
       .reduce((a, q) => a + cpsCalc(q).due, 0),
   );
-  return { rows, tot, prev, toDate: r2(prev + tot.total), due: tot.total };
+  return {
+    rows,
+    tot,
+    prev,
+    toDate: r2(prev + tot.total),
+    due: tot.total,
+    rc: rows.some((r) => r.rc && r.net),
+  };
 }
 /* what a new statement holds: costs not invoiced and not on another statement, between the dates */
 function cpsBuild(site, from, to, but) {
@@ -113,6 +153,7 @@ function cpsBuild(site, from, to, but) {
       pct: +i.pct || 0,
       charge: sdR2(+i.charge || 0),
       zero: !!i.zero,
+      vc: i.zero ? "Z0" : "S20",
       asset: i.asset || "",
     }));
   const by = {};
@@ -225,12 +266,11 @@ function cpsOpen(x) {
   const lock = cpsLocked(x);
   const c = cpsCalc(x);
   const cl = siteClient(x.site);
-  const its = (zero) => (x.inv || []).filter((i) => !!i.zero === zero);
-  const invRows = (zero) =>
-    its(zero)
+  const invRows =
+    (x.inv || [])
       .map(
         (i) =>
-          `<tr><td>${esc(cpsDay(i.date))}</td><td>${esc(i.desc)}${i.asset ? ` <button type="button" class="pillbtn cps-see" data-a="${esc(i.asset)}">📎 See it</button>` : ` <span class="tag warn">No copy</span>`}</td><td class="num">${gbp(i.cost)}</td><td class="num">${i.pct}%</td><td class="num">${gbp(i.charge)}</td>${lock ? "" : `<td><button type="button" class="pillbtn cps-z" data-k="${esc(i.key)}">${zero ? "Make 20%" : "Make 0%"}</button></td>`}</tr>`,
+          `<tr><td>${esc(cpsDay(i.date))}</td><td>${esc(i.desc)}${i.asset ? ` <button type="button" class="pillbtn cps-see" data-a="${esc(i.asset)}">📎 See it</button>` : ` <span class="tag warn">No copy</span>`}</td><td>${lock ? esc(SD_VATC[cpsVc(i)].p) : `<select class="cps-vc" data-k="${esc(i.key)}" aria-label="VAT on ${esc(i.desc)}">${cpsVcOpts(cpsVc(i))}</select>`}</td><td class="num">${gbp(i.cost)}</td><td class="num">${i.pct}%</td><td class="num">${gbp(i.charge)}</td></tr>`,
       )
       .join("") || `<tr><td colspan="6" class="who">None.</td></tr>`;
   const sig = (k, label) => {
@@ -245,16 +285,8 @@ function cpsOpen(x) {
     <h2 class="cps-h">📋 ${esc(cpsName(x))}</h2><div class="who">${esc(siteFull(x.site))}${cl ? " · " + esc(cl.name) : ""} · costs ${esc(cpsDay(x.from))} to ${esc(cpsDay(x.to))}</div>
     ${x.sentAt ? `<div class="who">📤 Emailed ${esc(stamp(x.sentAt))}${x.sentTo ? " to " + esc(x.sentTo) : ""}</div>` : ""}${lock ? `<div class="notice">🔒 Signed by both of you, so it's locked.${x.status === "invoiced" ? " It's been made into an invoice." : ""}</div>` : ""}
     <section class="card"><div class="cardbody"><b>1. Materials, plant hire &amp; subcontractor invoices</b>
-      ${[
-        [true, "Zero-rated (no VAT on them)"],
-        [false, "Standard-rated (20% VAT)"],
-      ]
-        .map(
-          ([z, l]) =>
-            `<div class="flabel">${l}</div><div class="tablewrap"><table class="cps-tbl"><thead><tr><th>Date</th><th>Invoice</th><th class="num">£ ex VAT</th><th class="num">Mark-up</th><th class="num">Charge</th>${lock ? "" : "<th></th>"}</tr></thead><tbody>${invRows(z)}</tbody></table></div>`,
-        )
-        .join("")}</div></section>
-    <section class="card"><div class="cardbody"><b>2. Labour</b><div class="tablewrap"><table class="cps-tbl"><thead><tr><th>Name</th><th>From</th><th>To</th><th class="num">Hours</th><th class="num">£/h</th><th class="num">Amount</th></tr></thead><tbody>${
+      <div class="tablewrap"><table class="cps-tbl"><thead><tr><th>Date</th><th>Invoice</th><th>VAT</th><th class="num">£ ex VAT</th><th class="num">Mark-up</th><th class="num">Charge</th></tr></thead><tbody>${invRows}</tbody></table></div></div></section>
+    <section class="card"><div class="cardbody"><div class="checkhead"><b>2. Labour</b>${lock ? `<span class="who">VAT: ${esc(SD_VATC[cpsLabVc(x)].p)}</span>` : `<label class="inl cps-labvc">VAT on labour <select id="cps-labvc">${cpsVcOpts(cpsLabVc(x))}</select></label>`}</div><div class="tablewrap"><table class="cps-tbl"><thead><tr><th>Name</th><th>From</th><th>To</th><th class="num">Hours</th><th class="num">£/h</th><th class="num">Amount</th></tr></thead><tbody>${
       (x.lab || [])
         .map(
           (l) =>
@@ -262,9 +294,9 @@ function cpsOpen(x) {
         )
         .join("") || `<tr><td colspan="6" class="who">No hours in these dates.</td></tr>`
     }</tbody></table></div></div></section>
-    <section class="card"><div class="cardbody"><b>3. Summary</b><div class="tablewrap"><table class="cps-tbl"><thead><tr><th></th><th class="num">Cost</th><th class="num">Mark-up</th><th class="num">Net</th><th class="num">VAT</th><th class="num">Total</th></tr></thead><tbody>${c.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${gbp(r.cost)}</td><td class="num">${gbp(r.mark)}</td><td class="num">${gbp(r.net)}</td><td class="num">${r.vatR}% ${gbp(r.vat)}</td><td class="num">${gbp(r.total)}</td></tr>`).join("")}</tbody>
+    <section class="card"><div class="cardbody"><b>3. Summary</b><div class="tablewrap"><table class="cps-tbl"><thead><tr><th></th><th class="num">Cost</th><th class="num">Mark-up</th><th class="num">Net</th><th class="num">VAT</th><th class="num">Total</th></tr></thead><tbody>${c.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${gbp(r.cost)}</td><td class="num">${gbp(r.mark)}</td><td class="num">${gbp(r.net)}</td><td class="num">${r.rc ? "Reverse charge " + r.vatR + "%" : r.vatR + "%"} ${gbp(r.vat)}</td><td class="num">${gbp(r.total)}</td></tr>`).join("")}</tbody>
       <tfoot><tr><th>This statement</th><th class="num">${gbp(c.tot.cost)}</th><th class="num">${gbp(c.tot.mark)}</th><th class="num">${gbp(c.tot.net)}</th><th class="num">${gbp(c.tot.vat)}</th><th class="num">${gbp(c.tot.total)}</th></tr></tfoot></table></div>
-      <div class="drow"><span>Total to date (inc VAT)</span><span>${gbp(c.toDate)}</span></div><div class="drow"><span>Less previously invoiced (inc VAT)</span><span>${gbp(c.prev)}</span></div><div class="drow cps-due"><span>Amount due this statement</span><span>${gbp(c.due)}</span></div></div></section>
+      <div class="drow"><span>Total to date (inc VAT)</span><span>${gbp(c.toDate)}</span></div><div class="drow"><span>Less previously invoiced (inc VAT)</span><span>${gbp(c.prev)}</span></div><div class="drow cps-due"><span>Amount due this statement</span><span>${gbp(c.due)}</span></div>${c.rc ? `<div class="who">Reverse charge: the customer must account to HMRC for the VAT on the reverse-charge lines.</div>` : ""}</div></section>
     <section class="card"><div class="cardbody"><b>4. Notes, variations &amp; exclusions</b>${lock ? `<div class="talkbody">${esc(x.notes || "None.")}</div>` : `<textarea id="cps-notes" rows="3" maxlength="2000" aria-label="Notes, variations and exclusions">${esc(x.notes || "")}</textarea>`}</div></section>
     <section class="card"><div class="cardbody"><b>5. Sign-off</b><div class="who">By signing, both agree the costs above for the period shown are correct and accepted for payment, in line with ${esc(coData().name)}'s terms and conditions.</div>
       <div class="cps-sigs">${sig("coSig", "For " + coData().name)}${sig("clSig", "The client")}</div></div></section>
@@ -291,11 +323,13 @@ function cpsOpen(x) {
   };
   if ($("cps-notes"))
     $("cps-notes").onchange = () => keep().catch(() => toast("Couldn't save the notes"));
-  document.querySelectorAll("#viewer-body .cps-z").forEach(
-    (b) =>
-      (b.onclick = async () => {
+  document.querySelectorAll("#viewer-body .cps-vc").forEach(
+    (sel) =>
+      (sel.onchange = async () => {
         const inv = (x.inv || []).map((i) =>
-          i.key === b.dataset.k ? Object.assign({}, i, { zero: !i.zero }) : i,
+          i.key === sel.dataset.k
+            ? Object.assign({}, i, { vc: sel.value, zero: !SD_VATC[sel.value].r })
+            : i,
         );
         try {
           cpsOpen(await keep({ inv }));
@@ -304,14 +338,25 @@ function cpsOpen(x) {
         }
       }),
   );
+  if ($("cps-labvc"))
+    $("cps-labvc").onchange = async () => {
+      try {
+        cpsOpen(await keep({ labVc: $("cps-labvc").value }));
+      } catch (e) {
+        toast("Couldn't save. Check your connection.");
+      }
+    };
   document
     .querySelectorAll("#viewer-body .cps-sign")
     .forEach((b) => (b.onclick = () => cpsSign(x, b.dataset.k)));
   if ($("cps-redo"))
     $("cps-redo").onclick = async () => {
       const b = cpsBuild(x.site, x.from, x.to, x.id);
-      const z = new Set((x.inv || []).filter((i) => i.zero).map((i) => i.key));
-      b.inv.forEach((i) => z.has(i.key) && (i.zero = true));
+      const was = {};
+      (x.inv || []).forEach((i) => (was[i.key] = cpsVc(i)));
+      b.inv.forEach(
+        (i) => was[i.key] && Object.assign(i, { vc: was[i.key], zero: !SD_VATC[was[i.key]].r }),
+      );
       try {
         cpsOpen(await keep(Object.assign(b, { coSig: null, clSig: null })));
         toast("Costs brought up to date – sign it again");
@@ -551,31 +596,51 @@ async function cpsPdfBlob(x) {
   const money = (v) =>
     "£" + (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   head("1. MATERIALS, PLANT HIRE & SUBCONTRACTOR INVOICES");
-  const ic = [
-    ["No.", 10],
-    ["Invoice date", 22],
-    ["Supplier / invoice", 76],
-    ["Zero-rated (£ ex VAT)", 37, true],
-    ["Standard-rated (£ ex VAT)", 37, true],
-  ];
   const inv = (x.inv || []).slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-  table(
-    ic,
-    inv.map((i, n) => [
-      String(n + 1),
-      cpsDay(i.date),
-      i.desc,
-      i.zero ? money(i.cost) : "",
-      i.zero ? "" : money(i.cost),
-    ]),
-    [
-      "",
-      "",
-      "Total invoices",
-      money(inv.filter((i) => i.zero).reduce((a, i) => a + i.cost, 0)),
-      money(inv.filter((i) => !i.zero).reduce((a, i) => a + i.cost, 0)),
-    ],
-  );
+  /* only 0% and 20%: his spreadsheet's two columns; any other rate: a VAT column with each line's rate */
+  const two = inv.every((i) => ["Z0", "S20"].includes(cpsVc(i)));
+  if (two)
+    table(
+      [
+        ["No.", 10],
+        ["Invoice date", 22],
+        ["Supplier / invoice", 76],
+        ["Zero-rated (£ ex VAT)", 37, true],
+        ["Standard-rated (£ ex VAT)", 37, true],
+      ],
+      inv.map((i, n) => [
+        String(n + 1),
+        cpsDay(i.date),
+        i.desc,
+        cpsVc(i) === "Z0" ? money(i.cost) : "",
+        cpsVc(i) === "Z0" ? "" : money(i.cost),
+      ]),
+      [
+        "",
+        "",
+        "Total invoices",
+        money(inv.filter((i) => cpsVc(i) === "Z0").reduce((a, i) => a + i.cost, 0)),
+        money(inv.filter((i) => cpsVc(i) !== "Z0").reduce((a, i) => a + i.cost, 0)),
+      ],
+    );
+  else
+    table(
+      [
+        ["No.", 10],
+        ["Invoice date", 22],
+        ["Supplier / invoice", 82],
+        ["VAT", 32],
+        ["£ ex VAT", 36, true],
+      ],
+      inv.map((i, n) => [
+        String(n + 1),
+        cpsDay(i.date),
+        i.desc,
+        SD_VATC[cpsVc(i)].p,
+        money(i.cost),
+      ]),
+      ["", "", "Total invoices", "", money(inv.reduce((a, i) => a + i.cost, 0))],
+    );
   head("2. LABOUR");
   table(
     [
@@ -622,7 +687,7 @@ async function cpsPdfBlob(x) {
       money(r.cost),
       money(r.mark),
       money(r.net),
-      r.vatR + "%",
+      (r.rc ? "RC " : "") + r.vatR + "%",
       money(r.vat),
       money(r.total),
     ]),
@@ -636,6 +701,16 @@ async function cpsPdfBlob(x) {
       money(c.tot.total),
     ],
   );
+  if (c.rc) {
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8.5);
+    doc.text(
+      "Reverse charge: the customer must account to HMRC for the VAT on the reverse-charge lines.",
+      M,
+      y,
+    );
+    y += 6;
+  }
   need(22);
   doc.setFontSize(10);
   [
@@ -830,19 +905,21 @@ async function cpsInvoice(x) {
         `Labour – ${l.name}: ${hrs(l.hours)} h (${cpsDay(l.from)} to ${cpsDay(l.to)})` +
         (x.labMode === "rates" ? ` @ ${gbp(l.rate)}/h` : ""),
       a: sdR2(l.charge),
-      vc: "S20",
+      vc: cpsLabVc(x),
       k: "lab",
     }),
   );
-  c.rows.slice(0, 2).forEach((r, i) => {
-    if (!r.net) return;
-    lines.push({
-      d: `${i ? "Materials, plant hire & subcontractors (standard-rated)" : "Materials & invoices (zero-rated)"}: cost ${gbp(r.cost)} + mark-up ${gbp(r.mark)} – see ${cpsName(x).toLowerCase()}`,
-      a: r.net,
-      vc: i ? "S20" : "Z0",
-      k: "mat",
+  c.rows
+    .filter((r) => r.label !== "Labour")
+    .forEach((r) => {
+      if (!r.net) return;
+      lines.push({
+        d: `Materials, plant hire & subcontractors (${SD_VATC[r.vc].p}): cost ${gbp(r.cost)} + mark-up ${gbp(r.mark)} – see ${cpsName(x).toLowerCase()}`,
+        a: r.net,
+        vc: r.vc,
+        k: "mat",
+      });
     });
-  });
   try {
     const inv = await sdSaveRec({
       type: "invoice",

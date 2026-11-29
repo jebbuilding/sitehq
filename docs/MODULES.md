@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 328 files, 6422 KB, 152489 lines.
-- 2895 names declared at the top level (the shared scope); 1481 of them are used by a file other than the one that declares them.
-- 3478 file-to-file dependencies (file A uses at least one name from file B).
+- 328 files, 6425 KB, 152586 lines.
+- 2900 names declared at the top level (the shared scope); 1481 of them are used by a file other than the one that declares them.
+- 3479 file-to-file dependencies (file A uses at least one name from file B).
 - 30 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 281 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
 
@@ -1264,9 +1264,9 @@ IF I'M OFF: a pack for whoever keeps the firm going if James is ill or away – 
 
 JOBS DESK: Jobs & clients as in the layout picture – the jobs down the side, the chosen job beside
 
-- 216 lines, 12 KB. Declares 6 names, 3 used elsewhere.
+- 236 lines, 13 KB. Declares 6 names, 3 used elsewhere.
 - **Used elsewhere:** `jbJobHtml` (1), `jbView` (1), `jbWireJob` (1)
-- **Uses names from 23 files:** `core/helpers.js` (7), `core/state.js` (3), `owner/owner.js` (3), `owner/today.js` (3), `sites/job-details.js` (3), `clients/address-book.js` (2), `sites/project-pages.js` (2), `sites/stage-signoff.js` (2), `chat/chat.js` (1), `clients/more-jobs.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `clients/sign-offs.js` (1), `core/tabs-week.js` (1), `drawing/scaffold-jobs.js` (1), `files/files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `sales/job-costs.js` (1), `sales/sales-calc.js` (1), `sites/go-site.js` (1), `sites/roll-call.js` (1), `sites/summary.js` (1)
+- **Uses names from 24 files:** `core/helpers.js` (7), `core/state.js` (3), `owner/owner.js` (3), `owner/today.js` (3), `sales/job-costs.js` (3), `sites/job-details.js` (3), `clients/address-book.js` (2), `sales/cost-plus-statement.js` (2), `sites/project-pages.js` (2), `sites/stage-signoff.js` (2), `chat/chat.js` (1), `clients/more-jobs.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `clients/sign-offs.js` (1), `core/tabs-week.js` (1), `drawing/scaffold-jobs.js` (1), `files/files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `sales/sales-calc.js` (1), `sites/go-site.js` (1), `sites/roll-call.js` (1), `sites/summary.js` (1)
 - **Used by 2 files**
 
 ### `owner/leads.js`
@@ -2263,10 +2263,10 @@ CIS RETURNS (owner): the monthly CIS return – what each subcontractor was paid
 
 COST PLUS STATEMENTS: a signed statement of a cost-plus job's costs for a period, with every invoice copied in, made into the invoice
 
-- 874 lines, 36 KB. Declares 18 names, 2 used elsewhere.
-- **Used elsewhere:** `cpsAll` (1), `cpsView` (1)
-- **Uses names from 21 files:** `core/helpers.js` (9), `core/sheet.js` (4), `files/in-app-files.js` (3), `sales/job-costs.js` (3), `core/viewer.js` (2), `photos/photos.js` (2), `safety/site-inductions.js` (2), `sales/letterhead-setup.js` (2), `sales/sales-calc.js` (2), `sites/job-details.js` (2), `clients/stages-planner.js` (1), `core/company-names.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `sales/sales-edit.js` (1), `sales/sales-email.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
-- **Used by 1 files**
+- 951 lines, 38 KB. Declares 23 names, 2 used elsewhere.
+- **Used elsewhere:** `cpsAll` (2), `cpsView` (2)
+- **Uses names from 21 files:** `core/helpers.js` (9), `core/sheet.js` (4), `files/in-app-files.js` (3), `sales/job-costs.js` (3), `sales/sales-calc.js` (3), `core/viewer.js` (2), `photos/photos.js` (2), `safety/site-inductions.js` (2), `sales/letterhead-setup.js` (2), `sites/job-details.js` (2), `clients/stages-planner.js` (1), `core/company-names.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `sales/sales-edit.js` (1), `sales/sales-email.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
+- **Used by 2 files**
 
 ### `sales/doc-style.js`
 
@@ -2345,7 +2345,7 @@ JOB BUDGET: live profit per job – the quote against what's been spent, and a w
 JOB COSTS: what each job costs, what's been charged and the profit; cost-plus jobs invoiced from their costs
 
 - 890 lines, 37 KB. Declares 17 names, 5 used elsewhere.
-- **Used elsewhere:** `jcData` (6), `jcJob` (3), `jcSave` (3), `jcSites` (1), `jcView` (1)
+- **Used elsewhere:** `jcData` (6), `jcJob` (4), `jcSave` (4), `jcSites` (1), `jcView` (1)
 - **Uses names from 21 files:** `core/helpers.js` (7), `sales/sales-calc.js` (7), `core/sheet.js` (4), `sales/job-budget.js` (4), `owner/owner.js` (3), `sales/acct-data.js` (3), `sales/acct-receipts.js` (3), `sites/job-details.js` (3), `sales/cost-plus-statement.js` (2), `clients/stages-planner.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `people/employment-types.js` (1), `people/wage-calc.js` (1), `sales/acct-review.js` (1), `sales/sales-edit.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1), `timesheets/day-work-xlsx.js` (1), `timesheets/day-work.js` (1)
 - **Used by 8 files**
 
@@ -2435,7 +2435,7 @@ RECEIPT SMARTS: supplier rules, a duplicate warning, and checking a merchant's m
 SALES SUMS: estimates and invoices to clients – totals, VAT, CIS, status, numbers
 
 - 442 lines, 16 KB. Declares 34 names, 32 used elsewhere.
-- **Used elsewhere:** `sdR2` (30), `sdSet` (24), `sdCalc` (22), `sdSales` (21), `sdNo` (16), `sdSaveRec` (12), `sdStatus` (12), `sdTaxYear` (9), `SD_VATC` (6), `sdDueDate` (6), `sdIsPf` (6), `SD_IK` (5), `sdCounts` (5), `sdIk` (5), `sdSigned` (5), `sdTag` (5), `sdAmt` (3), `sdLines` (3), `sdVc` (3), `SD_KINDS` (2), `sdFinalLines` (2), `sdNextNumber` (2), `sdOptions` (2), `sdPlan` (2), `sdPricedHead` (2), `SD_ALLOW` (1), `sdAllowNote` (1), `sdAlTxt` (1), `sdGroups` (1), `sdJob` (1), `sdKind` (1), `sdPlain` (1)
+- **Used elsewhere:** `sdR2` (30), `sdSet` (24), `sdCalc` (22), `sdSales` (21), `sdNo` (16), `sdSaveRec` (12), `sdStatus` (12), `sdTaxYear` (9), `SD_VATC` (7), `sdDueDate` (6), `sdIsPf` (6), `SD_IK` (5), `sdCounts` (5), `sdIk` (5), `sdSigned` (5), `sdTag` (5), `sdAmt` (3), `sdLines` (3), `sdVc` (3), `SD_KINDS` (2), `sdFinalLines` (2), `sdNextNumber` (2), `sdOptions` (2), `sdPlan` (2), `sdPricedHead` (2), `SD_ALLOW` (1), `sdAllowNote` (1), `sdAlTxt` (1), `sdGroups` (1), `sdJob` (1), `sdKind` (1), `sdPlain` (1)
 - **Uses names from 3 files:** `core/helpers.js` (5), `core/state.js` (1), `files/outbox.js` (1)
 - **Used by 54 files**
 

@@ -14,7 +14,8 @@ import { allTeam, nameOf, teamIds } from "./owner.js";
 import { nlGo, nlOpenTab, nlSectionView } from "./today.js";
 import { EMP_TYPES } from "../people/employment-types.js";
 import { siteRec } from "../photos/photos.js";
-import { jcData } from "../sales/job-costs.js";
+import { cpsAll, cpsView } from "../sales/cost-plus-statement.js";
+import { jcData, jcJob, jcSave } from "../sales/job-costs.js";
 import { sdR2 } from "../sales/sales-calc.js";
 import { goSite } from "../sites/go-site.js";
 import { empTypeOf, jobNameOf, siteLabel } from "../sites/job-details.js";
@@ -169,10 +170,11 @@ function jbJobHtml(n, embed) {
         )}<button type="button" class="iconbtn jb-sted" id="jb-sted" aria-label="Change the stages">✎</button></div>
     </div>
     <div class="jb-card"><div class="jb-h3"><h3>Money on this job</h3><span class="nl-only">🔒 Only you can see this</span></div>
+      <div class="seg jb-mode" id="jb-mode" role="group" aria-label="How this job is charged"><button type="button" data-v="fixed" aria-pressed="${!d.cp}">Fixed price</button><button type="button" data-v="costplus" aria-pressed="${d.cp}">Cost plus</button></div>
       <div class="jb-money"><b>${gbp(d.cost)}</b><span class="who">spent of ${d.price ? gbp(d.price) + (d.cp ? " to charge (cost plus)" : " quoted") : "– no accepted estimate yet"}</span></div>
       ${d.price ? `<div class="jb-bar" role="img" aria-label="${pct}% of the price spent"><span style="width:${pct}%"${pct > 90 ? ' class="bad"' : ""}></span></div>` : ""}
       <div class="jb-split"><span>Materials and hire <b>${gbp(sum("mat"))}</b></span><span>Labour <b>${gbp(sum("lab"))}</b></span><span>Subcontractors <b>${gbp(sum("sub"))}</b></span><span>Invoiced <b>${gbp(d.invoiced)}</b></span></div>
-      <button type="button" class="btn" id="jb-costs">💷 Job costs</button>
+      <div class="actions"><button type="button" class="btn" id="jb-costs">💷 Job costs</button>${d.cp ? `<button type="button" class="btn" id="jb-cps">📋 Cost plus statements${cpsAll(n).length ? " (" + cpsAll(n).length + ")" : ""}</button>` : ""}</div>
     </div>
     <div class="jb-three">
       <div class="jb-card"><h3>Latest photos</h3>${photos.length ? `<div class="jb-ph">${photos.map((p) => `<img src="${esc(blobUrl(p.assetId))}" alt="${esc(p.caption || "Site photo")}" loading="lazy">`).join("")}</div>` : '<div class="who">No photos yet.</div>'}<button type="button" class="linkbtn" id="jb-photos">All photos ›</button></div>
@@ -199,6 +201,24 @@ function jbWireJob(n) {
     );
   };
   $("jb-photos").onclick = () => openSite("photos");
+  /* fixed price or cost plus: the same setting as on the Job costs page (sales/job-costs.js) */
+  document.querySelectorAll("#jb-mode button").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        try {
+          await jcSave(Object.assign({}, jcJob(n), { mode: b.dataset.v }));
+          toast(
+            b.dataset.v === "costplus"
+              ? "This job is cost plus now"
+              : "This job is fixed price now",
+          );
+          render();
+        } catch (e) {
+          toast("Couldn't save. Check your connection.");
+        }
+      }),
+  );
+  if ($("jb-cps")) $("jb-cps").onclick = () => cpsView(n);
   $("jb-costs").onclick = () => {
     S.f.act = "jobs";
     S.f.jcs = n;
