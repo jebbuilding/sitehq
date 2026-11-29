@@ -240,3 +240,5 @@
 .key-list{display:flex;flex-direction:column;gap:4px}
 .key-dlg{display:flex;flex-direction:column;gap:6px;max-width:480px}
 .cf-cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}
+.cs-look{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.cs-nophoto.cs-sw{border:1px solid var(--line)}

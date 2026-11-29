@@ -1,12 +1,15 @@
 /* ================= RECEIPT SMARTS: supplier rules, a duplicate warning, and checking a merchant's monthly statement ================= */
 import { $, addDays, esc, gbp, iso, parse } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
-import { S } from "../core/state.js";
+import { S, isArchivedSite } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { openViewer } from "../core/viewer.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { acPdfPicture, acReceipts } from "./acct-receipts.js";
 import { sdR2 } from "./sales-calc.js";
+import { jobNameOf, siteLabel } from "../sites/job-details.js";
+import { pcOf } from "../sites/maps-pins.js";
+import { projectSites } from "../sites/project-pages.js";
 export { rcsLearn, rcsNorm, rcsNoticeHtml, rcsWire };
 /* Supplier rules: when Claude reads a receipt from a supplier James has saved before, the category, how it was paid
    and the site come from his last one (he set them once; they're filled in from then on). Duplicates: a receipt with
@@ -28,13 +31,45 @@ function rcsLast(supplier, notId) {
   );
 }
 /* fill a freshly read receipt from the supplier's last one */
+/* the job it's for, from the delivery address, site or job reference Claude read off it (James, Nov 2026: "Invoices
+   upload picture, email, scan. Auto goes to right place"): a live site whose postcode, first line of address or job
+   name is written on it */
+function rcsSiteFrom(t) {
+  const txt = String(t || "")
+    .toLowerCase()
+    .replace(/s+/g, " ");
+  if (!txt.trim()) return "";
+  const flat = (x) =>
+    String(x || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+  const tf = flat(txt);
+  const live = projectSites().filter((s) => !isArchivedSite(s));
+  const pc = live.find((s) => pcOf(s) && tf.includes(flat(pcOf(s))));
+  if (pc) return pc;
+  const first = live.find((s) => {
+    const a = flat(String(s).split(",")[0]);
+    return a.length >= 6 && tf.includes(a);
+  });
+  if (first) return first;
+  return (
+    live.find(
+      (s) => jobNameOf(s) && flat(jobNameOf(s)).length >= 5 && tf.includes(flat(jobNameOf(s))),
+    ) || ""
+  );
+}
 function rcsLearn(got) {
-  const last = got && rcsLast(got.supplier);
-  if (!last) return got;
+  if (!got) return got;
+  const fromAddr = rcsSiteFrom(got.deliverTo);
+  const last = rcsLast(got.supplier);
+  if (!last)
+    return fromAddr ? Object.assign({}, got, { site: fromAddr, siteFrom: got.deliverTo }) : got;
   const o = Object.assign({}, got, { learned: last.supplier });
   if (last.cat && !last.multi) o.cat = last.cat;
   if (last.paid) o.paid = last.paid;
   if (last.site) o.site = last.site;
+  /* what's written on it beats where the last one went */
+  if (fromAddr) Object.assign(o, { site: fromAddr, siteFrom: got.deliverTo });
   return o;
 }
 /* another receipt that looks like the same one */
@@ -61,6 +96,10 @@ function rcsNoticeHtml(r) {
   if (d)
     parts.push(
       `<div class="notice warn rcs-dup">⚠ This looks like a receipt you already have: ${esc(d.supplier)}, ${gbp(+d.total || 0)} on ${esc(ukDate(d.date))}${d.ref ? " (ref " + esc(d.ref) + ")" : ""}. If it's the same one, delete this copy so it isn't counted twice. <button type="button" class="linkbtn rcs-open" data-id="${esc(d.id)}">See the other one</button></div>`,
+    );
+  if (r.siteFrom && r.site && r.status !== "done")
+    parts.push(
+      `<div class="who">📍 Booked to ${esc(siteLabel(r.site))} from what's written on it (“${esc(r.siteFrom)}”).</div>`,
     );
   if (r.learned && r.status !== "done")
     parts.push(

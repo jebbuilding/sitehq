@@ -218,3 +218,6 @@
 .emg-card .emg-999{display:flex;justify-content:center;margin:8px 0;font-weight:700}
 .emg-card .emg-hosp{padding:8px 0;border-bottom:1px solid var(--line)}
 .emg-card a.btn{text-decoration:none}
+.hsq-h{margin:0 0 4px}
+.hsq-docs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.hsq-docs .hsq-doc{display:flex;justify-content:space-between;text-align:left}

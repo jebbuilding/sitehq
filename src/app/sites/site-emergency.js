@@ -7,7 +7,7 @@ import { render } from "../core/tabs-week.js";
 import { coData } from "../owner/company-details.js";
 import { siteRec } from "../photos/photos.js";
 import { ensureSiteRec, siteLabel } from "./job-details.js";
-export { emgHtml, emgWire };
+export { emgHosp, emgHtml, emgWire };
 /* James (Nov 2026): "Site emergency procedures and hospital routes". A 🚑 In an emergency card on each site's page,
    for James and for the trades on the site, and in the site induction:
    - 999 first, then the nearest A&E (emergency department) worked out from the site's map pin among the main

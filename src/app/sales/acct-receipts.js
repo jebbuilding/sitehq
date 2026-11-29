@@ -95,6 +95,7 @@ async function acReadRcpt(blob) {
     .join("; ");
   const prompt = `This photo is a receipt or bill for a UK building company. Read it and reply with JSON only, no other words:
 {"supplier": shop or company name, "date": "YYYY-MM-DD", "total": total paid as a number, "vat": VAT amount as a number (0 if none shown), "vatNo": the seller's VAT number or "", "desc": a few words on what was bought, "cat": one of these codes: ${cats}, "paid": "card" or "cash" (as printed, else "card"), "lines": [{"desc": what the line is, "amt": the line total with VAT as a number, "cat": a code from the list}] – one for each item on it}
+Also include "deliverTo": the delivery address, site address, job name or job reference written on it (e.g. after "Deliver to", "Site", "Job" or "Your ref"), or "".
 If something can't be read, use "" (or 0 for numbers). UK dates are day/month/year.`;
   const j = await sample.json(prompt, { images: [blob], modelTier: "default" });
   if (!j || typeof j !== "object") return null;
@@ -111,6 +112,7 @@ If something can't be read, use "" (or 0 for numbers). UK dates are day/month/ye
       .replace(/\s/g, "")
       .slice(0, 14),
     desc: String(j.desc || "").slice(0, 120),
+    deliverTo: String(j.deliverTo || "").slice(0, 160),
     cat: AC_CATS.some((c) => c[0] === j.cat && c[2] === "out") ? j.cat : "oexp",
     paid: j.paid === "cash" ? "cash" : "card",
     /* every line read; split by category only when the lines go to different categories */

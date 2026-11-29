@@ -1,6 +1,7 @@
 /* ================= REMINDERS (owner asks someone to fill in a form) ================= */
 import { bossFirst, coShort } from "../core/company-names.js";
 import { $, addDays, esc, iso, monday, shortDay, stamp, store, toast } from "../core/helpers.js";
+import { quietNow } from "../core/quiet-hours.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -349,7 +350,8 @@ function wirePromptBanner() {
   });
 }
 function maybePopPrompts() {
-  if (ownerMode() || !$("sheet").hidden || !$("viewer").hidden) return;
+  /* not in the quiet hours (core/quiet-hours.js) – they wait for the morning */
+  if (ownerMode() || quietNow() || !$("sheet").hidden || !$("viewer").hidden) return;
   const fresh = myOpenPrompts().filter((p) => !S.promptsShown.has(p.id));
   const sd = mySchedDue().filter(
     (x) => !S.promptsShown.has("eq-" + x.eq.id + "-" + iso(new Date())),

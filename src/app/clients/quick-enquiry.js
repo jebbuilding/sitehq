@@ -38,6 +38,7 @@ import { vdWire } from "./visit-diary.js";
 import { webEnqFiled } from "./web-enquiries.js";
 import { WKU } from "./weekly-update.js";
 import { $, addDays, esc, gbp, iso, shortDay, stamp, toast } from "../core/helpers.js";
+import { quietNow } from "../core/quiet-hours.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { RAW, S, ownerMode, siteNames } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -246,7 +247,7 @@ function quickEnquiry(pre = {}) {
 /* while the app is open, pop up a reminder an hour before any planner entry that asks for one */
 /* (any entry with a reminder: James gets all of them, a trade the ones they're named on – planner/plan-remind.js) */
 function visitWatch() {
-  if (S.client || !S.me) return;
+  if (S.client || !S.me || quietNow()) return;
   const own = ownerMode();
   const now = Date.now();
   const all = (own ? RAW.planPrivate || [] : [])

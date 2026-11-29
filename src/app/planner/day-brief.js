@@ -1,6 +1,7 @@
 /* ================= DAY BRIEF: each trade gets "here's tomorrow" in the evening and "here's today" in the morning ================= */
 import { bossFirst } from "../core/company-names.js";
 import { $, addDays, esc, iso, parse, shortDay, store, toast } from "../core/helpers.js";
+import { quietNow } from "../core/quiet-hours.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { RAW, S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -55,7 +56,7 @@ function dbrHtml(due) {
 /* shown this session (also kept on the phone, so reopening the app later that evening does not show it again) */
 const dbrShown = new Set();
 function dbrCheck() {
-  if (!S.db || !S.me || S.client || ownerMode() || !S.settings) return;
+  if (!S.db || !S.me || S.client || ownerMode() || !S.settings || quietNow()) return;
   if (document.visibilityState === "hidden" || document.querySelector(".dbr-box")) return;
   if (!S.plan || !RAW.plan) return;
   const due = dbrDue(new Date());

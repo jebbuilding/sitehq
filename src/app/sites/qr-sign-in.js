@@ -8,6 +8,7 @@ import { pdfShow } from "../drawing/paving.js";
 import { coData } from "../owner/company-details.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { IND_DETAILS, indFor, loadJsPdf, openIndEditor } from "../safety/site-inductions.js";
+import { hsqPoster } from "./hs-qr.js";
 import { siteFull, siteLabel } from "./job-details.js";
 import { same } from "./project-pages.js";
 export { QRSITE };
@@ -95,8 +96,8 @@ const QRSITE = (() => {
     const r = recOf(site),
       ind = indFor(site);
     const stale = r && ind && (r.version || 0) < (ind.version || 1);
-    return `<div class="card qrcard${r ? "" : " todo"}"><div class="cardbody" style="border:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📱 QR sign-in for this site</b><div class="who">${r ? `Live since ${esc(shortDay(iso(new Date(r.at))))}${stale ? ' · <b style="color:var(--danger)">induction changed – send it again</b>' : ""}` : "Print a QR poster for the site office: anyone on SiteHQ scans it to sign in and out. For visitors who aren't on the app, set up the visitors' QR too."}</div></div>
-    <div class="actions" style="margin:0">${r ? "" : `<button type="button" class="btn primary qr-app" data-site="${esc(site)}">📄 QR poster</button>`}<button type="button" class="btn ${r && !stale ? "" : r ? "primary" : ""} qr-go" data-site="${esc(site)}">${r ? "Poster / update" : "Set up for visitors too"}</button></div></div></div></div>`;
+    return `<div class="card qrcard${r ? "" : " todo"}"><div class="cardbody" style="border:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📱 QR codes for this site</b><div class="who">${r ? `Live since ${esc(shortDay(iso(new Date(r.at))))}${stale ? ' · <b style="color:var(--danger)">induction changed – send it again</b>' : ""}` : "Print a QR poster for the site office: anyone on SiteHQ scans it to sign in and out. For visitors who aren't on the app, set up the visitors' QR too. 🦺 The H&amp;S QR opens this site's RAMS, health &amp; safety documents, emergency details and your company details."}</div></div>
+    <div class="actions" style="margin:0"><button type="button" class="btn hsq-poster" data-site="${esc(site)}">🦺 H&amp;S QR poster</button>${r ? "" : `<button type="button" class="btn primary qr-app" data-site="${esc(site)}">📄 QR poster</button>`}<button type="button" class="btn ${r && !stale ? "" : r ? "primary" : ""} qr-go" data-site="${esc(site)}">${r ? "Poster / update" : "Set up for visitors too"}</button></div></div></div></div>`;
   }
   function open(site) {
     const c = cfg();
@@ -392,11 +393,18 @@ const QRSITE = (() => {
       poster(a.dataset.site, a, true);
       return;
     }
+    /* 🦺 H&S QR poster: opens the site's health and safety page (sites/hs-qr.js) */
+    const h = e.target.closest && e.target.closest(".hsq-poster");
+    if (h) {
+      e.preventDefault();
+      hsqPoster(h.dataset.site, h);
+      return;
+    }
     const b = e.target.closest && e.target.closest(".qr-go");
     if (b) {
       e.preventDefault();
       open(b.dataset.site);
     }
   });
-  return { setupView, cardHtml, open, importDlg, sid };
+  return { setupView, cardHtml, open, importDlg, sid, qrOf };
 })();

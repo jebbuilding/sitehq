@@ -11,6 +11,8 @@ import { coData } from "../owner/company-details.js";
 import { shrinkImage } from "../safety/training.js";
 import { sdSet } from "../sales/sales-calc.js";
 import { vrNew, vrPrefill } from "../sales/variations.js";
+import { GLC } from "../survey/glass-colours.js";
+import { WDS } from "../survey/wood-samples.js";
 export {
   csClientHtml,
   csClientStart,
@@ -52,17 +54,19 @@ function csClientHtml(C) {
   const L = csList(C);
   if (!L.length)
     return `<div class="empty"><strong>Nothing to choose yet</strong>When there are finishes for you to pick, they'll be here with photos and prices.</div>`;
-  return L.map((pk) => {
-    const ch = csOpt(pk);
-    const locked = pk.status === "locked";
-    return `<div class="card cs-card"><div class="cs-head"><b>${esc(pk.title)}</b>${pk.room ? ` <span class="who">· ${esc(pk.room)}</span>` : ""}${ch ? ` <span class="tag ok">Chosen</span>` : pk.due ? ` <span class="tag day">Choose by ${esc(shortDay(pk.due))}</span>` : ""}${locked ? ` <span class="tag">Locked</span>` : ""}</div>
+  return (
+    `<div class="cs-look"><span class="who">Have a look through:</span><button type="button" class="pillbtn" id="cs-lral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cs-lwood">🪵 Woods</button></div>` +
+    L.map((pk) => {
+      const ch = csOpt(pk);
+      const locked = pk.status === "locked";
+      return `<div class="card cs-card"><div class="cs-head"><b>${esc(pk.title)}</b>${pk.room ? ` <span class="who">· ${esc(pk.room)}</span>` : ""}${ch ? ` <span class="tag ok">Chosen</span>` : pk.due ? ` <span class="tag day">Choose by ${esc(shortDay(pk.due))}</span>` : ""}${locked ? ` <span class="tag">Locked</span>` : ""}</div>
       ${+pk.allowance ? `<div class="who">Your allowance: <b>${gbp(+pk.allowance)}</b> (included in your price)</div>` : ""}
       ${pk.note ? `<div class="sub">${esc(pk.note)}</div>` : ""}
       <div class="cs-opts">${(pk.options || [])
         .map((o) => {
           const ov = csOver(pk, o);
           const on = ch && ch.id === o.id;
-          return `<div class="cs-opt${on ? " on" : ""}">${o.photo ? `<img src="${blobUrl(o.photo)}" alt="${esc(o.name)}" loading="lazy">` : `<span class="cs-nophoto" aria-hidden="true">🎨</span>`}
+          return `<div class="cs-opt${on ? " on" : ""}">${o.photo ? `<img src="${blobUrl(o.photo)}" alt="${esc(o.name)}" loading="lazy">` : o.hex ? `<span class="cs-nophoto cs-sw" style="background:${esc(o.hex)}" aria-hidden="true"></span>` : `<span class="cs-nophoto" aria-hidden="true">🎨</span>`}
           <b>${esc(o.name)}</b>${o.note ? `<span class="who">${esc(o.note)}</span>` : ""}
           <span>${gbp(+o.price || 0)}</span>
           <span class="who">${+pk.allowance ? (ov > 0 ? `${gbp(ov)} over your allowance – an extra for you to sign` : ov < 0 ? `${gbp(-ov)} under your allowance` : "Exactly your allowance") : ""}</span>
@@ -70,9 +74,12 @@ function csClientHtml(C) {
         })
         .join("")}</div>
       ${ch ? `<div class="who">You chose ${esc(ch.name)} on ${esc(stamp(pk.choice.at))}${locked ? "." : ". You can change it until we lock it in."}</div>` : ""}</div>`;
-  }).join("");
+    }).join("")
+  );
 }
 function csClientWire(C) {
+  if ($("cs-lral")) $("cs-lral").onclick = () => GLC.pick(() => {}, true);
+  if ($("cs-lwood")) $("cs-lwood").onclick = () => WDS.open();
   document.querySelectorAll(".cs-pick").forEach(
     (b) =>
       (b.onclick = () => {
@@ -206,7 +213,7 @@ function csEdit(c, p, pk) {
     <label for="cs-note">A note for them (optional)</label><textarea id="cs-note" rows="2" placeholder="e.g. Prices are for the whole worktop, fitted">${esc((pk && pk.note) || "")}</textarea>
     <div class="flabel">The options and what each costs them (fitted, with VAT)</div>
     <div id="cs-opts"></div>
-    <div class="actions">${samples.length ? `<select id="cs-samp" aria-label="Add from your samples"><option value="">+ Add from your samples…</option>${samples.map((x) => `<option value="${esc(x.id)}">${esc(x.name || "Sample")}${x.cat ? " (" + esc(x.cat) + ")" : ""}</option>`).join("")}</select>` : ""}<button type="button" class="btn" id="cs-addopt">+ Add an option</button></div>
+    <div class="actions">${samples.length ? `<select id="cs-samp" aria-label="Add from your samples"><option value="">+ Add from your samples…</option>${samples.map((x) => `<option value="${esc(x.id)}">${esc(x.name || "Sample")}${x.cat ? " (" + esc(x.cat) + ")" : ""}</option>`).join("")}</select>` : ""}<button type="button" class="btn" id="cs-addopt">+ Add an option</button><button type="button" class="btn" id="cs-ral">🎨 + RAL colour</button><button type="button" class="btn" id="cs-wood">🪵 + Wood</button></div>
     ${formFoot(false, pk ? "Save" : "Send to their portal")}`,
     async () => {
       const title = $("cs-title").value.trim();
@@ -234,6 +241,7 @@ function csEdit(c, p, pk) {
             photo: o.photo || "",
             note: (o.note || "").trim(),
             sampleId: o.sampleId || "",
+            hex: o.hex || "",
           })),
           updated: Date.now(),
         };
@@ -261,7 +269,7 @@ function csEdit(c, p, pk) {
           (
             o,
             i,
-          ) => `<div class="cs-orow" data-i="${i}">${o.photo ? `<img src="${blobUrl(o.photo)}" alt="">` : `<span class="cs-nophoto" aria-hidden="true">${o.file ? "📷" : "🎨"}</span>`}
+          ) => `<div class="cs-orow" data-i="${i}">${o.photo ? `<img src="${blobUrl(o.photo)}" alt="">` : o.hex && !o.file ? `<span class="cs-nophoto cs-sw" style="background:${esc(o.hex)}" aria-hidden="true"></span>` : `<span class="cs-nophoto" aria-hidden="true">${o.file ? "📷" : "🎨"}</span>`}
         <input class="cs-on" maxlength="80" placeholder="e.g. Oak block" value="${esc(o.name || "")}" aria-label="Option ${i + 1} name">
         <input class="cs-op" type="number" inputmode="decimal" min="0" step="0.01" placeholder="£" value="${esc(o.price != null && o.price !== "" ? o.price : "")}" aria-label="Option ${i + 1} price">
         <span class="btn cs-phbtn">📷<input type="file" accept="image/*" class="cs-fileinp" aria-label="Option ${i + 1} photo"></span>
@@ -295,6 +303,32 @@ function csEdit(c, p, pk) {
     const ins = $("cs-opts").querySelectorAll(".cs-on");
     if (ins.length) ins[ins.length - 1].focus();
   };
+  /* an option straight from the RAL chart (or his glass samples) or the woods (James, Nov 2026: "Under choices allow
+     client to see woods, ral …") – its colour or photo goes with it */
+  $("cs-ral").onclick = () =>
+    GLC.pick((c) => {
+      opts.push({
+        id: newId(),
+        name: c.col,
+        price: "",
+        hex: c.colHex || "",
+        photo: c.colPhoto || "",
+      });
+      draw();
+    });
+  $("cs-wood").onclick = () =>
+    WDS.open((v) => {
+      const ph = (v.photos && v.photos[0] && v.photos[0].assetId) || v.assetId || "";
+      opts.push({
+        id: newId(),
+        name: v.name,
+        price: "",
+        hex: v.hex || "",
+        photo: ph,
+        note: v.finish || "",
+      });
+      draw();
+    });
   if ($("cs-samp"))
     $("cs-samp").onchange = (e) => {
       const x = samples.find((y) => y.id === e.target.value);
