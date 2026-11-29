@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 328 files, 6425 KB, 152586 lines.
-- 2900 names declared at the top level (the shared scope); 1481 of them are used by a file other than the one that declares them.
-- 3479 file-to-file dependencies (file A uses at least one name from file B).
+- 328 files, 6430 KB, 152695 lines.
+- 2901 names declared at the top level (the shared scope); 1481 of them are used by a file other than the one that declares them.
+- 3483 file-to-file dependencies (file A uses at least one name from file B).
 - 30 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 281 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
 
@@ -24,8 +24,8 @@ The de facto shared API: names used by the most files.
 | `toast` | `core/helpers.js` | 217 files |
 | `render` | `core/tabs-week.js` | 171 files |
 | `closeForm` | `core/sheet.js` | 154 files |
+| `iso` | `core/helpers.js` | 154 files |
 | `openSheet` | `core/sheet.js` | 154 files |
-| `iso` | `core/helpers.js` | 153 files |
 | `formFoot` | `core/sheet.js` | 150 files |
 | `showErr` | `core/sheet.js` | 145 files |
 | `newId` | `files/outbox.js` | 117 files |
@@ -35,7 +35,7 @@ The de facto shared API: names used by the most files.
 | `ownerMode` | `core/state.js` | 86 files |
 | `coData` | `owner/company-details.js` | 77 files |
 | `openViewer` | `core/viewer.js` | 68 files |
-| `gbp` | `core/helpers.js` | 66 files |
+| `gbp` | `core/helpers.js` | 67 files |
 | `stamp` | `core/helpers.js` | 65 files |
 | `uploadFile` | `files/files.js` | 64 files |
 | `blobUrl` | `files/files.js` | 63 files |
@@ -53,9 +53,9 @@ The de facto shared API: names used by the most files.
 | `siteNames` | `core/state.js` | 44 files |
 | `shrinkImage` | `safety/training.js` | 43 files |
 | `siteFull` | `sites/job-details.js` | 43 files |
+| `sdR2` | `sales/sales-calc.js` | 31 files |
 | `store` | `core/helpers.js` | 31 files |
 | `pdfLogo` | `photos/photos.js` | 30 files |
-| `sdR2` | `sales/sales-calc.js` | 30 files |
 | `getFileBlob` | `files/in-app-files.js` | 29 files |
 | `submitJob` | `files/outbox.js` | 29 files |
 
@@ -545,7 +545,7 @@ GENERIC FIELDS
 HELPERS: page lookups, dates, money and hours formatting, toast, working-day times, local storage
 
 - 123 lines, 3.3 KB. Declares 21 names, 20 used elsewhere.
-- **Used elsewhere:** `esc` (262), `$` (238), `toast` (217), `iso` (153), `shortDay` (105), `gbp` (66), `stamp` (65), `parse` (62), `addDays` (58), `store` (31), `hrs` (24), `monday` (19), `toMin` (11), `nowHM` (8), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
+- **Used elsewhere:** `esc` (262), `$` (238), `toast` (217), `iso` (154), `shortDay` (105), `gbp` (67), `stamp` (65), `parse` (62), `addDays` (58), `store` (31), `hrs` (24), `monday` (19), `toMin` (11), `nowHM` (8), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
 - **Uses names from 0 files:** none
 - **Used by 283 files**
 
@@ -886,7 +886,7 @@ ROOM SKETCH: draw a room by hand, straighten it, measure it, make it to scale
 
 SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a plan, in 3D and as elevations, the parts list, picking list and client PDFs
 
-- 9436 lines, 359 KB. Declares 3 names, 3 used elsewhere.
+- 9441 lines, 360 KB. Declares 3 names, 3 used elsewhere.
 - **Used elsewhere:** `SCF_CSS` (1), `SCF_HTML` (1), `scfEngine` (1)
 - **Uses names from 0 files:** none
 - **Used by 1 files**
@@ -895,10 +895,10 @@ SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a 
 
 SCAFFOLD JOBS: the scaffold designer on each job – opening it, one design saved per job, the firm's scaffold settings
 
-- 671 lines, 29 KB. Declares 24 names, 2 used elsewhere.
-- **Used elsewhere:** `scfBlank` (1), `scfDesign` (1)
-- **Uses names from 18 files:** `files/files.js` (4), `files/in-app-files.js` (4), `core/helpers.js` (3), `core/state.js` (3), `drawing/scaffold-designer.js` (3), `sales/letterhead-setup.js` (3), `photos/photos.js` (2), `sites/project-pages.js` (2), `core/company-names.js` (1), `core/viewer.js` (1), `drawing/house-render.js` (1), `drawing/trade-drawings.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
-- **Used by 2 files**
+- 753 lines, 32 KB. Declares 25 names, 2 used elsewhere.
+- **Used elsewhere:** `scfBlank` (3), `scfDesign` (2)
+- **Uses names from 20 files:** `core/helpers.js` (5), `files/files.js` (4), `files/in-app-files.js` (4), `sales/sales-calc.js` (4), `core/state.js` (3), `drawing/scaffold-designer.js` (3), `sales/letterhead-setup.js` (3), `photos/photos.js` (2), `sites/project-pages.js` (2), `core/company-names.js` (1), `core/viewer.js` (1), `drawing/house-render.js` (1), `drawing/trade-drawings.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
+- **Used by 4 files**
 
 ### `drawing/section-buildups.js`
 
@@ -1381,7 +1381,7 @@ TODAY DESK: This week, Today's jobs, On site now, and the + Add sheet
 
 NEW LOOK (owner): Today home screen, five sections, bottom bar on phones / side menu on big screens
 
-- 765 lines, 29 KB. Declares 26 names, 12 used elsewhere.
+- 774 lines, 30 KB. Declares 26 names, 12 used elsewhere.
 - **Used elsewhere:** `nlGo` (6), `nlOpenTab` (5), `coTileOf` (3), `NL_BY` (2), `nlBrandHtml` (2), `nlOn` (2), `nlSectionView` (2), `NL_SECTIONS` (1), `NL_SUBS` (1), `nlApply` (1), `nlName` (1), `todayView` (1)
 - **Uses names from 39 files:** `owner/today-desk.js` (5), `owner/menus.js` (4), `owner/week-wrap.js` (4), `core/helpers.js` (3), `core/tabs-week.js` (3), `owner/today-cards.js` (3), `clients/address-book.js` (2), `clients/web-enquiries.js` (2), `core/state.js` (2), `owner/briefing.js` (2), `planner/weather-plan.js` (2), `sales/job-budget.js` (2), `sites/roll-call.js` (2), `timesheets/chase-hours.js` (2), `timesheets/overtime.js` (2), `clients/callbacks.js` (1), `clients/keys-log.js` (1), `clients/neighbours.js` (1), `clients/referrals.js` (1), `clients/reviews.js` (1), `clients/weekly-update.js` (1), `drawing/scaffold-jobs.js` (1), `owner/account-setup.js` (1), `owner/company-details.js` (1), `owner/if-im-off.js` (1), `owner/jobs-desk.js` (1), `owner/owner.js` (1), `owner/search.js` (1), `owner/social-posts.js` (1), `people/skills.js` (1), `planner/kit-out.js` (1), `planner/long-lead.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `planner/van-stock.js` (1), `safety/expiry-dates.js` (1), `safety/tip-run.js` (1), `sales/job-review.js` (1), `timesheets/lone-work.js` (1)
 - **Used by 16 files**
@@ -2435,9 +2435,9 @@ RECEIPT SMARTS: supplier rules, a duplicate warning, and checking a merchant's m
 SALES SUMS: estimates and invoices to clients – totals, VAT, CIS, status, numbers
 
 - 442 lines, 16 KB. Declares 34 names, 32 used elsewhere.
-- **Used elsewhere:** `sdR2` (30), `sdSet` (24), `sdCalc` (22), `sdSales` (21), `sdNo` (16), `sdSaveRec` (12), `sdStatus` (12), `sdTaxYear` (9), `SD_VATC` (7), `sdDueDate` (6), `sdIsPf` (6), `SD_IK` (5), `sdCounts` (5), `sdIk` (5), `sdSigned` (5), `sdTag` (5), `sdAmt` (3), `sdLines` (3), `sdVc` (3), `SD_KINDS` (2), `sdFinalLines` (2), `sdNextNumber` (2), `sdOptions` (2), `sdPlan` (2), `sdPricedHead` (2), `SD_ALLOW` (1), `sdAllowNote` (1), `sdAlTxt` (1), `sdGroups` (1), `sdJob` (1), `sdKind` (1), `sdPlain` (1)
+- **Used elsewhere:** `sdR2` (31), `sdSet` (25), `sdCalc` (22), `sdSales` (22), `sdNo` (16), `sdSaveRec` (13), `sdStatus` (12), `sdTaxYear` (9), `SD_VATC` (7), `sdDueDate` (6), `sdIsPf` (6), `SD_IK` (5), `sdCounts` (5), `sdIk` (5), `sdSigned` (5), `sdTag` (5), `sdAmt` (3), `sdLines` (3), `sdVc` (3), `SD_KINDS` (2), `sdFinalLines` (2), `sdNextNumber` (2), `sdOptions` (2), `sdPlan` (2), `sdPricedHead` (2), `SD_ALLOW` (1), `sdAllowNote` (1), `sdAlTxt` (1), `sdGroups` (1), `sdJob` (1), `sdKind` (1), `sdPlain` (1)
 - **Uses names from 3 files:** `core/helpers.js` (5), `core/state.js` (1), `files/outbox.js` (1)
-- **Used by 54 files**
+- **Used by 55 files**
 
 ### `sales/sales-docx.js`
 
@@ -2452,10 +2452,10 @@ SALES WORD IMPORT: bring in an estimate written in Word (client, number, wording
 
 SALES EDIT: one estimate or invoice, full screen – client, lines with amounts and VAT, totals
 
-- 1055 lines, 48 KB. Declares 8 names, 3 used elsewhere.
-- **Used elsewhere:** `sdEdit` (10), `sdPayment` (1), `sdToInvoice` (1)
-- **Uses names from 18 files:** `sales/sales-calc.js` (27), `core/helpers.js` (7), `core/sheet.js` (4), `sales/pay-plan.js` (3), `sales/sales-sign.js` (3), `core/viewer.js` (2), `sales/est-docs.js` (2), `sales/job-file.js` (2), `sales/payment-plan.js` (2), `sales/terms-setup.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `sales/est-files.js` (1), `sales/est-preview.js` (1), `sales/quote-watch.js` (1), `sales/sales-email.js` (1), `sales/sales-pdf.js` (1)
-- **Used by 10 files**
+- 1065 lines, 49 KB. Declares 8 names, 3 used elsewhere.
+- **Used elsewhere:** `sdEdit` (11), `sdPayment` (1), `sdToInvoice` (1)
+- **Uses names from 19 files:** `sales/sales-calc.js` (27), `core/helpers.js` (7), `core/sheet.js` (4), `sales/pay-plan.js` (3), `sales/sales-sign.js` (3), `core/viewer.js` (2), `drawing/scaffold-jobs.js` (2), `sales/est-docs.js` (2), `sales/job-file.js` (2), `sales/payment-plan.js` (2), `sales/terms-setup.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `sales/est-files.js` (1), `sales/est-preview.js` (1), `sales/quote-watch.js` (1), `sales/sales-email.js` (1), `sales/sales-pdf.js` (1)
+- **Used by 11 files**
 
 ### `sales/sales-email.js`
 
@@ -2821,9 +2821,9 @@ UK MAP DATA: a built-in outline map of the UK for when map pictures can't load
 
 DOOR & WINDOW SURVEY: designs, sizes, add-ons → schedule / order request PDF
 
-- 6287 lines, 241 KB. Declares 15 names, 8 used elsewhere.
+- 6290 lines, 241 KB. Declares 15 names, 8 used elsewhere.
 - **Used elsewhere:** `myName` (21), `openJob` (8), `DWS` (5), `jobsView` (2), `jobDraft` (1), `openJobEditor` (1), `renderJobDetail` (1), `siteFilePicker` (1)
-- **Uses names from 48 files:** `core/helpers.js` (10), `sites/job-sheets.js` (8), `core/sheet.js` (7), `photos/photos.js` (7), `files/files.js` (6), `files/in-app-files.js` (4), `owner/owner.js` (4), `planner/board.js` (4), `core/company-names.js` (3), `core/state.js` (3), `clients/clients.js` (2), `core/fields.js` (2), `core/viewer.js` (2), `drawing/paving.js` (2), `files/outbox.js` (2), `purchasing/materials-receipts.js` (2), `sales/letterhead-setup.js` (2), `sites/job-details.js` (2), `survey/wood-samples.js` (2), `clients/address-book.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `drawing/drawings-tab.js` (1), `drawing/trade-drawings.js` (1), `files/cut-outs.js` (1), `files/print.js` (1), `files/send-to.js` (1), `owner/company-details.js` (1), `owner/deleted-items.js` (1), `planner/time-off.js` (1), `purchasing/makers.js` (1), `safety/checklists.js` (1), `safety/checks.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `safety/waste-transfer-note.js` (1), `sites/plans-specs.js` (1), `sites/project-pages.js` (1), `sites/snag-quick.js` (1), `sites/summary.js` (1), `sites/trade-sites.js` (1), `survey/glass-colours.js` (1), `survey/glass-order.js` (1), `survey/glass-shapes.js` (1), `survey/ral-colours.js` (1), `survey/survey-track.js` (1)
+- **Uses names from 49 files:** `core/helpers.js` (10), `sites/job-sheets.js` (8), `core/sheet.js` (7), `photos/photos.js` (7), `files/files.js` (6), `files/in-app-files.js` (4), `owner/owner.js` (4), `planner/board.js` (4), `core/company-names.js` (3), `core/state.js` (3), `clients/clients.js` (2), `core/fields.js` (2), `core/viewer.js` (2), `drawing/paving.js` (2), `files/outbox.js` (2), `purchasing/materials-receipts.js` (2), `sales/letterhead-setup.js` (2), `sites/job-details.js` (2), `survey/wood-samples.js` (2), `clients/address-book.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `drawing/drawings-tab.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/trade-drawings.js` (1), `files/cut-outs.js` (1), `files/print.js` (1), `files/send-to.js` (1), `owner/company-details.js` (1), `owner/deleted-items.js` (1), `planner/time-off.js` (1), `purchasing/makers.js` (1), `safety/checklists.js` (1), `safety/checks.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `safety/waste-transfer-note.js` (1), `sites/plans-specs.js` (1), `sites/project-pages.js` (1), `sites/snag-quick.js` (1), `sites/summary.js` (1), `sites/trade-sites.js` (1), `survey/glass-colours.js` (1), `survey/glass-order.js` (1), `survey/glass-shapes.js` (1), `survey/ral-colours.js` (1), `survey/survey-track.js` (1)
 - **Used by 34 files**
 
 ### `survey/glass-colours.js`

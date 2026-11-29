@@ -21,6 +21,7 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { myDrawings } from "../drawing/drawings-tab.js";
 import { openNotePage, pdfShow } from "../drawing/paving.js";
+import { scfBlank } from "../drawing/scaffold-jobs.js";
 import { isSketch } from "../drawing/trade-drawings.js";
 import { CUT } from "../files/cut-outs.js";
 import { blobUrl, isImg, isWord, saveAsset, uploadErr, uploadFile } from "../files/files.js";
@@ -5296,7 +5297,7 @@ function jobsView() {
   );
   let html = `${
     owner
-      ? `<div class="actions"><button class="btn primary" id="newJob" type="button">+ New job sheet</button><button class="btn hv" id="newSnag" type="button">+ New snag list</button><button class="btn" id="ws-new" type="button">🪟 Door &amp; window survey</button><button class="btn" id="glo-new" type="button">🪟 Glass survey</button><button class="btn" id="ral-chart" type="button">🎨 RAL colours</button><button class="btn" id="glass-lib" type="button">🟦 Glass samples</button><button class="btn" id="wood-lib" type="button">🪵 Woods</button><button class="btn" id="ws-broch" type="button">📖 Brochures &amp; suppliers</button><button class="btn" id="wt-new" type="button">♻️ Waste transfer note</button></div><div class="flabel">✅ Checks &amp; inspections</div><div class="actions">${Object.entries(
+      ? `<div class="actions"><button class="btn primary" id="newJob" type="button">+ New job sheet</button><button class="btn hv" id="newSnag" type="button">+ New snag list</button><button class="btn" id="scf-forms" type="button">🏗️ Scaffold design</button><button class="btn" id="ws-new" type="button">🪟 Door &amp; window survey</button><button class="btn" id="glo-new" type="button">🪟 Glass survey</button><button class="btn" id="ral-chart" type="button">🎨 RAL colours</button><button class="btn" id="glass-lib" type="button">🟦 Glass samples</button><button class="btn" id="wood-lib" type="button">🪵 Woods</button><button class="btn" id="ws-broch" type="button">📖 Brochures &amp; suppliers</button><button class="btn" id="wt-new" type="button">♻️ Waste transfer note</button></div><div class="flabel">✅ Checks &amp; inspections</div><div class="actions">${Object.entries(
           KINDS,
         )
           .filter(([, K]) => (K.items || []).length)
@@ -5322,6 +5323,8 @@ function jobsView() {
   if (owner) html += DWS.jobsHtml() + GLO.jobsHtml() + WTN.jobsHtml();
   $("main").innerHTML = html;
   if (owner) {
+    /* the scaffold designer from Forms too (drawing/scaffold-jobs.js) */
+    if ($("scf-forms")) $("scf-forms").onclick = () => scfBlank();
     DWS.wireJobs();
     GLO.wireJobs();
     /* the RAL chart and the glass samples, for anything (survey/glass-colours.js) */

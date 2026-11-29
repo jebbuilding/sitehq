@@ -266,3 +266,4 @@ body>.dimask.cb3-sg{z-index:320}
 .scf-hpk input{position:absolute;top:6px;left:6px;width:24px;height:24px;z-index:1}
 .scf-hf:not(.primary){color:var(--ink);font-weight:600}
 .scf-hb .scf-ht{white-space:nowrap;min-height:44px;padding:0 10px}
+.scf-estpick{display:flex;flex-direction:column;gap:8px;margin:10px 0}

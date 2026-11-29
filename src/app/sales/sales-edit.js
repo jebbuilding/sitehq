@@ -4,6 +4,7 @@ import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
+import { scfBlank, scfDesign } from "../drawing/scaffold-jobs.js";
 import { coData } from "../owner/company-details.js";
 import { edcHtml, edcWire } from "./est-docs.js";
 import { efMount } from "./est-files.js";
@@ -269,7 +270,7 @@ function sdEdit(d0) {
       })()}</button>
       ${
         est
-          ? `<button type="button" class="btn" id="sd-sign">✍️ Ask the client to sign</button><button type="button" class="btn" id="sd-signhere">✍️ Client signs now on this device</button><button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-acc">✅ Accepted</button><button type="button" class="btn" id="sd-dec">✖ Declined</button><button type="button" class="btn" id="sd-toinv">🧾 Make an invoice</button>`
+          ? `<button type="button" class="btn" id="sd-sign">✍️ Ask the client to sign</button><button type="button" class="btn" id="sd-signhere">✍️ Client signs now on this device</button><button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-acc">✅ Accepted</button><button type="button" class="btn" id="sd-dec">✖ Declined</button><button type="button" class="btn" id="sd-scf">🏗️ Scaffold design</button><button type="button" class="btn" id="sd-toinv">🧾 Make an invoice</button>`
           : `<button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-pay">💷 Record a payment</button>${sdIsPf(d) && d0.id && d.status !== "converted" ? `<button type="button" class="btn primary" id="sd-pfconv">✅ Client's happy – make the proper invoice</button>` : ""}`
       }
       ${d0.id ? `<button type="button" class="linkdanger" id="sd-del">Delete</button>` : ""}
@@ -807,6 +808,15 @@ function sdEdit(d0) {
       const r = await save(null, true);
       if (r) sdAskSign(r, true);
     };
+    /* the scaffold designer for this estimate's job (drawing/scaffold-jobs.js) */
+    if ($("sd-scf"))
+      $("sd-scf").onclick = async () => {
+        const r = await save(null, true);
+        if (!r) return;
+        closeForm();
+        if (r.site) scfDesign(r.site);
+        else scfBlank();
+      };
     $("sd-toinv").onclick = async () => {
       const r = await save(null, true);
       if (r) sdToInvoice(r);

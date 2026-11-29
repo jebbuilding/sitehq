@@ -225,6 +225,15 @@ const NL_SUBS = [
     "scaffold scaffolding tube fittings boards picking list design 3d elevation",
     () => scfBlank(),
   ],
+  /* and in Estimating (James, Nov 2026: "Scaffold opens in estimating and forms") */
+  [
+    "scf-est",
+    "🏗️ Scaffold designer",
+    "estim",
+    "Estimating",
+    "scaffold scaffolding price estimate tube fittings design 3d",
+    () => scfBlank(),
+  ],
   [
     "veh",
     "🚐 Vehicles & plant",

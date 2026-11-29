@@ -1,6 +1,6 @@
 /* ================= SCAFFOLD JOBS: the scaffold designer on each job – opening it, one design saved per job, the firm's scaffold settings ================= */
 import { bossFirst } from "../core/company-names.js";
-import { $, esc, toast } from "../core/helpers.js";
+import { $, esc, gbp, iso, toast } from "../core/helpers.js";
 import { S, isArchivedSite, ownerMode } from "../core/state.js";
 import { openViewer } from "../core/viewer.js";
 import { hrLoad } from "./house-render.js";
@@ -14,6 +14,8 @@ import { BRGB, siteRec } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { shrinkImage } from "../safety/training.js";
 import { lhFinish, lhFrame, lhLogoId } from "../sales/letterhead-setup.js";
+import { sdR2, sdSales, sdSaveRec, sdSet } from "../sales/sales-calc.js";
+import { sdEdit } from "../sales/sales-edit.js";
 import { siteLabel } from "../sites/job-details.js";
 import { projectSites, same } from "../sites/project-pages.js";
 import { siteClient } from "../sites/summary.js";
@@ -266,6 +268,7 @@ async function scfOpen(o) {
     savePdf: (blob, fn) => S.dl.save({ filename: fn, data: blob }),
     pickCopy: (cb) => scfCopyPick(key, cb),
     pickOpen: () => scfPick(),
+    toEstimate: (k, name) => scfToEst(k, name || o.job, meta),
   };
   hostEl.innerHTML = "";
   const R = hostEl.attachShadow({ mode: "open" });
@@ -668,4 +671,83 @@ function scfHouse(meta, R) {
     };
   }
   draw();
+}
+/* the designer's Costing → an estimate (James, Nov 2026: "Scaffold ties to estimating"): a Scaffolding section – the
+   runs at his rate and each extra – added to the job's (or client's) open estimate, replacing what an earlier tap put
+   there, or a new draft estimate. The lines it adds carry scf:1. */
+async function scfToEst(k, name, meta) {
+  if (!(k.base > 0 || (k.ex || []).some((x) => +x.a))) {
+    toast("Put your rate in first, so there's a price");
+    return;
+  }
+  const site = meta.site || "";
+  const c = site
+    ? siteClient(site)
+    : meta.clientId
+      ? (S.clients || []).find((x) => x.id === meta.clientId)
+      : null;
+  const vc = sdSet().vatReg === false ? "NV" : "S20";
+  const lines = [
+    { h: 1, d: "Scaffolding", scf: 1 },
+    {
+      d: `Scaffold${name ? " to " + name : ""}: ${(+k.qty || 0).toFixed(1)} ${k.unit} of scaffold runs at ${gbp(k.rate)} per ${k.unit} – erect, hire and strike`,
+      a: sdR2(k.base),
+      vc,
+      k: "oth",
+      scf: 1,
+    },
+  ].concat(
+    (k.ex || [])
+      .filter((x) => +x.a)
+      .map((x) => ({ d: x.d || "Scaffolding extra", a: sdR2(+x.a), vc, k: "oth", scf: 1 })),
+  );
+  const open = sdSales().filter(
+    (x) =>
+      x.type === "estimate" &&
+      !["accepted", "declined", "invoiced"].includes(x.status) &&
+      ((site && same(x.site, site)) || (c && x.clientId === c.id)),
+  );
+  const put = async (e) => {
+    try {
+      const rec = e
+        ? Object.assign({}, e, { lines: (e.lines || []).filter((l) => !l.scf).concat(lines) })
+        : {
+            type: "estimate",
+            date: iso(new Date()),
+            clientId: c ? c.id : "",
+            client: c ? c.name : "",
+            email: c ? c.email || "" : "",
+            address: c ? [c.address, c.postcode].filter(Boolean).join("\n") : "",
+            title: "Scaffolding" + (name ? " – " + name : ""),
+            site,
+            lines,
+            status: "draft",
+          };
+      const saved = await sdSaveRec(rec);
+      toast(
+        e
+          ? `Scaffolding put on estimate ${saved.number}`
+          : `New estimate ${saved.number} made with the scaffolding`,
+      );
+      sdEdit(saved);
+    } catch (er) {
+      toast("Couldn't put it on the estimate. Check your connection.");
+    }
+  };
+  if (!open.length) return put(null);
+  const d = document.createElement("div");
+  d.className = "dimask";
+  d.style.zIndex = "130";
+  d.innerHTML = `<div class="dimbox"><b>🧾 Put the scaffolding on an estimate</b><div class="who">${gbp(sdR2(k.base + (k.ex || []).reduce((a, x) => a + (+x.a || 0), 0)))} before VAT. If it's already on the estimate, it's replaced with this price.</div>
+    <div class="scf-estpick">${open.map((e) => `<button type="button" class="btn sjbig scf-ep" data-id="${esc(e.id)}">Add to estimate ${esc(e.number)}${e.title ? " – " + esc(e.title) : ""}</button>`).join("")}<button type="button" class="btn scf-ep" data-id="">＋ A new estimate</button></div>
+    <div class="dimbtns"><button type="button" class="btn scf-epx">Cancel</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector(".scf-epx").onclick = () => d.remove();
+  d.querySelectorAll(".scf-ep").forEach(
+    (b) =>
+      (b.onclick = () => {
+        d.remove();
+        put(b.dataset.id ? open.find((e) => e.id === b.dataset.id) : null);
+      }),
+  );
 }

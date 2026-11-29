@@ -215,6 +215,7 @@ const SCF_HTML = `<div class="scaf"><div class="scf-main">
     <label class="chk"><input type="checkbox" id="cvat"> Add VAT at 20%</label>
     <label class="chk"><input type="checkbox" id="cpdf"> Show the price on the client PDF</label>
     <div id="ctot"></div>
+    <button id="ctoest" class="pri" style="margin-top:10px">🧾 Put this price on an estimate</button>
   </div>
 </section>
 </div>
@@ -7717,6 +7718,10 @@ function scfEngine(R, host) {
     } else if (t.dataset.xrm) {
       S.extra.splice(+t.dataset.xrm, 1);
       update(true);
+    } else if (t.id === "ctoest") {
+      /* SiteHQ: the price onto the job's estimate (drawing/scaffold-jobs.js) */
+      if (host.toEstimate) host.toEstimate(costCalc(), S.job);
+      else toast("Estimates are in SiteHQ");
     } else if (t.id === "cxadd") {
       S.cost.extras = [...(S.cost.extras || []), { d: "", a: "" }];
       costRows();
