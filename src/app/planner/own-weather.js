@@ -7,7 +7,7 @@ import { siteRec } from "../photos/photos.js";
 import { siteLabel } from "../sites/job-details.js";
 import { pcGeo, pcOf } from "../sites/maps-pins.js";
 import { projectSites, same } from "../sites/project-pages.js";
-export { initOwnWeather };
+export { initOwnWeather, owxNow };
 /* James (Nov 2026): "in site diary … I can't see the weather report". The forecast used to come from the "JEB weather
    forecast" routine, which only ever wrote into the old claude.ai copy – our own hosting never got any, so the site
    diary, the planner's weather warnings and the date bar had nothing. Now James's app (the owner's, so it's done once)
@@ -54,15 +54,27 @@ const OWX = (() => {
       if (ll) home = { name: co.town || "Base", lat: ll.lat, lon: ll.lon };
     } catch (e) {}
     out.push(home || Object.assign({}, HOME, { name: co.town || HOME.name }));
-    projectSites()
-      .filter((s) => !isArchivedSite(s))
-      .forEach((site) => {
-        const sr = siteRec(site) || {};
-        const cl = (S.clients || []).find((c) => c.site && same(c.site, site) && c.lat != null);
-        const ll = sr.lat != null ? sr : cl;
-        if (ll && ll.lat != null && out.length < 20)
-          out.push({ name: siteLabel(site), site, lat: +ll.lat, lon: +ll.lon });
-      });
+    /* each live site: its map pin, else its client's, else its postcode (James, Nov 2026: "weather forecast but for
+       different places and my sites") */
+    for (const site of projectSites().filter((s) => !isArchivedSite(s))) {
+      if (out.length >= 30) break;
+      const sr = siteRec(site) || {};
+      const cl = (S.clients || []).find((c) => c.site && same(c.site, site));
+      let ll = sr.lat != null ? sr : cl && cl.lat != null ? cl : null;
+      if (!ll) {
+        try {
+          const pc = pcOf(site) || (cl && pcOf((cl.postcode || "") + " " + (cl.address || "")));
+          ll = pc ? await pcGeo(pc) : null;
+        } catch (e) {}
+      }
+      if (ll && ll.lat != null)
+        out.push({ name: siteLabel(site), site, lat: +ll.lat, lon: +ll.lon });
+    }
+    /* and the places he's added himself (planner/forecast-view.js) */
+    ((S.settings || {}).wxPlaces || []).forEach((p) => {
+      if (p && p.lat != null && out.length < 40)
+        out.push({ name: p.name, extra: true, lat: +p.lat, lon: +p.lon });
+    });
     return out;
   }
   async function fetchAll(P) {
@@ -103,6 +115,7 @@ const OWX = (() => {
         if (!x) return;
         const base = { name: p.name, lat: p.lat, lon: p.lon };
         if (p.site) base.site = p.site;
+        if (p.extra) base.extra = true;
         if (x.current) {
           const [phrase, icon] = CODE(+x.current.weather_code);
           now.push(
@@ -157,6 +170,8 @@ const OWX = (() => {
   }
   return { tick, CODE };
 })();
+/* fetch now, e.g. after a place is added */
+const owxNow = () => OWX.tick(true);
 function initOwnWeather() {
   setTimeout(() => OWX.tick(), 8000);
   setInterval(() => OWX.tick(), 30 * 60000);

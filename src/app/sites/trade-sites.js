@@ -35,6 +35,7 @@ import {
   wireDocs,
 } from "./plans-specs.js";
 import { same } from "./project-pages.js";
+import { emgHtml } from "./site-emergency.js";
 import { openJob } from "../survey/door-window-survey.js";
 export { empSitesView, folderIcon, loadSitePhotos, openDoc, plansView0, sitePhotosFor, typeFor };
 function sitePhotosFor(site) {
@@ -228,7 +229,7 @@ function empSitesView() {
       );
     })(),
     induction: ind
-      ? indSectionWithId(site, false)
+      ? indSectionWithId(site, false) + emgHtml(site, false)
       : '<div class="nothing">There\'s no site induction for this site.</div>',
     chat: `<div class="actions"><button type="button" class="btn primary" id="es-chat">💬 Open the ${esc(siteLabel(site))} chat</button></div>`,
   };
@@ -257,6 +258,7 @@ function empSitesView() {
               })()
             : ""
         }
+      ${site !== "General" ? emgHtml(site, false) : ""}
       ${ramsTodo || indDue ? `<div class="notice warn"><b>To do here:</b> ${[indDue ? "site induction" : "", ramsTodo ? ramsTodo + " RAMS to read and sign" : ""].filter(Boolean).join(" and ")}.</div>` : ""}
       <div class="folders">${T.map(([k, l, ic, c]) => `<button type="button" class="folder pjtile es-tile" data-t="${k}"><span class="ricon" aria-hidden="true">${ic}</span><span class="fname">${esc(l)}</span><span class="who">${esc(String(c))}</span>${(k === "rams" && ramsTodo) || (k === "induction" && indDue) ? '<span class="tag bad">To sign</span>' : ""}</button>`).join("")}</div>`);
   $("es-all").onclick = () => {

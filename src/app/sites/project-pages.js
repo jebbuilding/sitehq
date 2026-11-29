@@ -47,6 +47,7 @@ import { QRSITE } from "./qr-sign-in.js";
 import { rfiHtml, rfiNoticeHtml, rfiWire } from "./rfi.js";
 import { sodHtml, sodWire } from "./signoff-due.js";
 import { sdiHtml, sdiWire } from "./site-diary.js";
+import { emgHtml, emgWire } from "./site-emergency.js";
 import { jhCardHtml, jhWire } from "./site-health.js";
 import { shrsHtml, shrsWire } from "./site-hours.js";
 import { sqMap, sqOpen } from "./snag-quick.js";
@@ -396,7 +397,7 @@ function ownerProjects() {
   if (!T.some((t) => t[0] === tab)) tab = "overview";
   const sr0 = siteRec(site) || {};
   /* the job at a glance (stages, money, photos, who is on it, paperwork, ✍️ sign-off sheet) tops the one site page */
-  P.overview = `${jbJobHtml(site, true)}${sodHtml(site)}${rfiNoticeHtml(site)}${QRSITE.cardHtml(site)}${siteSumHtml(site, false, siteJobCard(site, true, true))}${jhCardHtml(site)}
+  P.overview = `${jbJobHtml(site, true)}${sodHtml(site)}${rfiNoticeHtml(site)}${QRSITE.cardHtml(site)}${emgHtml(site, true)}${siteSumHtml(site, false, siteJobCard(site, true, true))}${jhCardHtml(site)}
     ${shrsHtml(ts, extra, people)}${cfmSiteHtml(site)}
     ${nextKd ? `<div class="notice"><b>Next key date:</b> ${esc(nextKd.title)} · ${esc(shortDay(nextKd.from))}</div>` : ""}
     <div class="folders">${T.slice(1)
@@ -573,6 +574,7 @@ function ownerProjects() {
   if (tab === "rfi") rfiWire(site);
   if (["plans", "rams", "specs"].includes(tab)) pjdWire(site);
   if (tab === "overview") {
+    emgWire(site);
     sodWire(site);
     if ($("rfi-go"))
       $("rfi-go").onclick = () => {

@@ -18,7 +18,12 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  const ctx=await b.newContext({viewport:{width:1100,height:900},deviceScaleFactor:1.5});ctx.setDefaultTimeout(8000);
  await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.newlook','true');localStorage.setItem('jeb.instLater','true');localStorage.setItem('jeb.splash','1')}catch(e){}});
  const html='<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>';
- await ctx.route(/^https?:\/\//,r=>r.request().url().startsWith('https://sitehq.test/')?r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}):r.abort());
+ await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();
+   if(u.startsWith('https://sitehq.test/'))return r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});
+   if(u.includes('geocoding-api.open-meteo.com'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results:[{name:'Sidmouth',admin2:'Devon',latitude:50.68,longitude:-3.24}]})});
+   if(u.includes('api.open-meteo.com/v1/forecast')){const n=new URL(u).searchParams.get('latitude').split(',').length;const one=()=>({current:{temperature_2m:8,weather_code:3,wind_speed_10m:10},daily:{time:[...Array(10).keys()].map(k=>day(k)),weather_code:Array(10).fill(61),temperature_2m_max:Array(10).fill(11),temperature_2m_min:Array(10).fill(5),precipitation_probability_max:Array(10).fill(80),precipitation_sum:Array(10).fill(6),wind_gusts_10m_max:Array(10).fill(30)}});return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(n>1?[...Array(n)].map(one):one())})}
+   if(u.includes('postcodes.io'))return r.fulfill({status:404,body:'{}'});
+   r.abort()});
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2500);await p.keyboard.press('Escape');
  await p.evaluate(()=>{const o=document.getElementById('ohq');if(o)o.hidden=true});
@@ -31,6 +36,15 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  await p.screenshot({path:OUT+'forecast.png'});
  await p.click('.fcv-pl[data-i="1"]');await p.waitForTimeout(300);
  ok(/14°/.test(await p.innerText('.fcv-days'))&&(await p.getAttribute('.fcv-pl[data-i="1"]','aria-pressed'))==='true','the site\'s own forecast from its chip');
+ /* ＋ Add a place */
+ await p.click('#fcv-add');await p.waitForTimeout(300);
+ await p.fill('#fcv-q','Sidmouth');await p.click('#f-save');await p.waitForTimeout(2500);
+ const S2=await p.evaluate(()=>({pl:(window.__S.settings||{}).wxPlaces,fc:(window.__S.wxFc.places||[]).map(x=>x.name+(x.extra?'*':''))}));
+ ok(S2.pl&&S2.pl[0].name==='Sidmouth, Devon'&&S2.fc.includes('Sidmouth, Devon*'),'＋ Add a place: Sidmouth is kept and gets its own forecast ('+S2.fc.join(', ')+')');
+ ok(await p.isVisible('.fcv-pl[aria-pressed=true]:has-text("Sidmouth")')&&await p.isVisible('#fcv-rm'),'it opens on Sidmouth, with Remove');
+ await p.screenshot({path:OUT+'forecast-place.png'});
+ await p.click('#fcv-rm');await p.waitForTimeout(600);
+ ok(((await p.evaluate(()=>(window.__S.settings||{}).wxPlaces))||[]).length===0,'and it can be removed');
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}
  console.log(bad?'h716: '+bad+' FAILED':'h716: all passed');
  await b.close();process.exit(bad?1:0)})();

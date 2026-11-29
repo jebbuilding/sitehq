@@ -215,3 +215,6 @@
 .jph-pickgrid .jph-pk[aria-pressed="true"]{border-color:var(--accent)}
 .jph-pickgrid .jph-pk[aria-pressed="true"] img{opacity:1}
 .jph-pickgrid .jph-pk[aria-pressed="true"] .jph-eye{display:block}
+.emg-card .emg-999{display:flex;justify-content:center;margin:8px 0;font-weight:700}
+.emg-card .emg-hosp{padding:8px 0;border-bottom:1px solid var(--line)}
+.emg-card a.btn{text-decoration:none}
