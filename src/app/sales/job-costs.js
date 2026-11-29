@@ -11,6 +11,7 @@ import { wcCalc } from "../people/wage-calc.js";
 import { acAllTx, acCatKind, acCatName } from "./acct-data.js";
 import { acRcptParts, acReceipts, acSaveRcpt } from "./acct-receipts.js";
 import { acRcptSheet } from "./acct-review.js";
+import { cpsAll, cpsView } from "./cost-plus-statement.js";
 import { jbBudget, jbCard, jbTag, jbWire } from "./job-budget.js";
 import { SD_VATC, sdCalc, sdCounts, sdNo, sdR2, sdSales, sdSaveRec } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
@@ -116,6 +117,9 @@ function jcData(site) {
           pct,
           charge: sdR2(p.net * (1 + pct / 100)),
           rcpt: r.id,
+          zero: !+p.vat,
+          asset: r.assetId || "",
+          supplier: r.supplier || "",
         });
       }),
     );
@@ -128,6 +132,7 @@ function jcData(site) {
       who: v.who,
       desc: nameOf(v.who) + (v.number ? " – invoice " + v.number : ""),
       cost: +v.amount || 0,
+      asset: v.assetId || "",
       pct: +j.subPct || 0,
       charge: sdR2((+v.amount || 0) * (1 + (+j.subPct || 0) / 100)),
     }),
@@ -139,6 +144,7 @@ function jcData(site) {
       (b.lines || []).forEach((l, li) => {
         let n = sdR2((l.q === "" || l.q == null ? 1 : +l.q) * (+l.r || 0));
         const v = SD_VATC[l.vc] || SD_VATC.S20;
+        const zero = !v.r;
         if (b.inc && v.r && !v.rc) n = sdR2(n / (1 + v.r / 100));
         const k = l.acct === "lab" ? "sub" : "mat";
         const pct = +(k === "sub" ? j.subPct : j.matPct) || 0;
@@ -149,6 +155,7 @@ function jcData(site) {
           who: b.who,
           desc: [nameOf(b.who), l.d].filter(Boolean).join(" – "),
           cost: n,
+          zero,
           pct,
           charge: sdR2(n * (1 + pct / 100)),
         });
@@ -169,6 +176,7 @@ function jcData(site) {
       date: t.date,
       desc: "Bank: " + t.desc,
       cat: t.cat ? acCatName(t.cat) : "",
+      zero: t.vat != null && t.vat !== "" && !+t.vat,
       cost: net,
       pct,
       charge: sdR2(net * (1 + pct / 100)),
@@ -392,7 +400,7 @@ function jcJobView(tabs, site) {
       ${d.cp ? `<div class="sd-box${d.notInv.length ? " bad" : " ok"}"><small>Not invoiced yet</small><b>${gbp(d.notInvCharge)}</b><span>${d.notInv.length} cost${d.notInv.length === 1 ? "" : "s"}</span></div>` : ""}
     </div>
     ${jbCard(d)}
-    <div class="actions">${d.cp && d.notInv.length ? `<button type="button" class="btn primary" id="jc-inv">🧾 Invoice what's not been charged (${gbp(d.notInvCharge)})</button>` : ""}<button type="button" class="btn" id="jc-addx">＋ Add a cost</button><button type="button" class="btn" id="jc-xls">⬇ Spreadsheet</button><button type="button" class="btn" id="jc-rates">⚙️ Cost rates</button></div>
+    <div class="actions">${d.cp && d.notInv.length ? `<button type="button" class="btn primary" id="jc-inv">🧾 Invoice what's not been charged (${gbp(d.notInvCharge)})</button>` : ""}${d.cp ? `<button type="button" class="btn" id="jc-cps">📋 Cost plus statements${cpsAll(site).length ? " (" + cpsAll(site).length + ")" : ""}</button>` : ""}<button type="button" class="btn" id="jc-addx">＋ Add a cost</button><button type="button" class="btn" id="jc-xls">⬇ Spreadsheet</button><button type="button" class="btn" id="jc-rates">⚙️ Cost rates</button></div>
     <section class="card"><div class="cardbody"><b>Labour</b><div class="tablewrap"><table class="jc-tbl"><thead><tr><th>Who</th><th class="num">Hours</th><th class="num">Cost £/h</th><th class="num">Cost</th>${d.cp ? `<th class="num">Charge £/h</th><th class="num">Charge</th><th class="num">Not invoiced</th>` : ""}</tr></thead><tbody>${
       Object.values(labBy)
         .map(
@@ -440,6 +448,7 @@ function jcJobView(tabs, site) {
   $("jc-xls").onclick = () => jcXlsx(site);
   if ($("jc-addx")) $("jc-addx").onclick = () => jcAddCost(site);
   if ($("jc-inv")) $("jc-inv").onclick = () => jcInvoice(site);
+  if ($("jc-cps")) $("jc-cps").onclick = () => cpsView(site);
   document
     .querySelectorAll("#main .jc-rc")
     .forEach(

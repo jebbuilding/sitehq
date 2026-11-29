@@ -259,6 +259,7 @@ initOpening();
         S.siteDiary = all.filter((t) => t.kind === "sitediary");
         S.bcReports = all.filter((t) => t.kind === "bcreport");
         S.rfis = all.filter((t) => t.kind === "rfi");
+        S.cpStates = all.filter((t) => t.kind === "cpstate");
         S.docFolds = all.filter((t) => t.kind === "docfolders");
         S.wnSnooze = all.find((t) => t.kind === "wnsnooze") || null;
         S.stageTpls = all.filter((t) => t.kind === "stagetpl");

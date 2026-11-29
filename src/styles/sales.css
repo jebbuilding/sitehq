@@ -403,3 +403,16 @@ button.sd-jobrow,button.jf-sale{cursor:pointer}
 .jrv-st{color:#c8a200;letter-spacing:1px}
 .jrv-l{white-space:pre-wrap}
 .jrv-row .linkbtn{align-self:flex-start;min-height:44px}
+.cps-h{margin:0 0 4px}
+.cps-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cps-list .cps-row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.cps-list .cps-amt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.cps-page .cps-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.cps-page .cps-tbl th,.cps-page .cps-tbl td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cps-page .cps-tbl .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cps-page .cps-due{font-weight:700;font-size:17px}
+.cps-page textarea{width:100%}
+.cps-page .cps-sigs{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.cps-page .cps-sig{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.cps-page .cps-sig img{width:150px;height:48px;object-fit:contain;background:#fff;border-radius:6px}
+.cps-page .cps-sig .who{display:block}
