@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 328 files, 6430 KB, 152695 lines.
-- 2901 names declared at the top level (the shared scope); 1481 of them are used by a file other than the one that declares them.
-- 3483 file-to-file dependencies (file A uses at least one name from file B).
+- 328 files, 6431 KB, 152718 lines.
+- 2902 names declared at the top level (the shared scope); 1482 of them are used by a file other than the one that declares them.
+- 3484 file-to-file dependencies (file A uses at least one name from file B).
 - 30 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 281 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
 
@@ -256,9 +256,9 @@ CLIENT MONEY: every estimate, variation and invoice for a client, on their page,
 
 CLIENTS (owner only, stored in the private todos collection as kind:"client")
 
-- 903 lines, 40 KB. Declares 17 names, 12 used elsewhere.
+- 916 lines, 40 KB. Declares 17 names, 12 used elsewhere.
 - **Used elsewhere:** `saveClient` (20), `clStage` (14), `clAddNote` (5), `openClientForm` (4), `CL_WORK` (3), `clList` (3), `CL_STAGES` (2), `newEnquiryFor` (2), `nmSortKey` (2), `CL_SOURCE` (1), `clInitials` (1), `nmParts` (1)
-- **Uses names from 23 files:** `core/helpers.js` (5), `core/sheet.js` (5), `photos/photos.js` (5), `clients/gdpr-consent.js` (4), `clients/quick-enquiry.js` (4), `core/state.js` (3), `files/files.js` (3), `sites/maps-pins.js` (3), `clients/source-pick.js` (2), `files/outbox.js` (2), `chat/chat.js` (1), `clients/documents.js` (1), `clients/portal.js` (1), `clients/property-info.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/visit-diary.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/storage.js` (1), `survey/door-window-survey.js` (1)
+- **Uses names from 24 files:** `core/helpers.js` (5), `core/sheet.js` (5), `photos/photos.js` (5), `clients/gdpr-consent.js` (4), `clients/quick-enquiry.js` (4), `core/state.js` (3), `files/files.js` (3), `sites/maps-pins.js` (3), `clients/source-pick.js` (2), `files/outbox.js` (2), `chat/chat.js` (1), `clients/documents.js` (1), `clients/portal.js` (1), `clients/property-info.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/visit-diary.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `drawing/scaffold-jobs.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/storage.js` (1), `survey/door-window-survey.js` (1)
 - **Used by 31 files**
 
 ### `clients/documents.js`
@@ -895,10 +895,10 @@ SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a 
 
 SCAFFOLD JOBS: the scaffold designer on each job – opening it, one design saved per job, the firm's scaffold settings
 
-- 753 lines, 32 KB. Declares 25 names, 2 used elsewhere.
-- **Used elsewhere:** `scfBlank` (3), `scfDesign` (2)
+- 763 lines, 33 KB. Declares 26 names, 3 used elsewhere.
+- **Used elsewhere:** `scfBlank` (3), `scfDesign` (2), `scfForClient` (1)
 - **Uses names from 20 files:** `core/helpers.js` (5), `files/files.js` (4), `files/in-app-files.js` (4), `sales/sales-calc.js` (4), `core/state.js` (3), `drawing/scaffold-designer.js` (3), `sales/letterhead-setup.js` (3), `photos/photos.js` (2), `sites/project-pages.js` (2), `core/company-names.js` (1), `core/viewer.js` (1), `drawing/house-render.js` (1), `drawing/trade-drawings.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
-- **Used by 4 files**
+- **Used by 5 files**
 
 ### `drawing/section-buildups.js`
 

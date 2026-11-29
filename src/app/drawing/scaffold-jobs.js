@@ -19,7 +19,7 @@ import { sdEdit } from "../sales/sales-edit.js";
 import { siteLabel } from "../sites/job-details.js";
 import { projectSites, same } from "../sites/project-pages.js";
 import { siteClient } from "../sites/summary.js";
-export { scfBlank, scfDesign };
+export { scfBlank, scfDesign, scfForClient };
 /* James (Nov 2026): "add the scaffolding software into the app". His Scaffold Designer (drawing/scaffold-designer.js)
    opens full-page in the viewer from 🏗️ Design scaffold on a job, or from Jobs & clients › Vans, tools and plant ›
    🏗️ Scaffold designer (pick the job). Only James: the designer has his costing in it, and what it saves is
@@ -449,6 +449,16 @@ function scfNew() {
     const o = { name, clientId: c ? c.id : "" };
     scfOther(key, o, true);
   };
+}
+/* a new scaffold design for a client, straight from the new client form (clients/clients.js) */
+function scfForClient(c) {
+  if (!ownerMode()) return toast("Only " + bossFirst() + " can open the scaffold designer");
+  const key = "est-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return scfOther(
+    key,
+    { name: [c.name, c.work].filter(Boolean).join(" – ") || "New scaffold", clientId: c.id },
+    true,
+  );
 }
 /* 🏗️ Scaffold designer from the tools list opens straight on a blank design (James, Nov 2026: "when i open the
    scaffold tab it should open blank ready for a new design"); it's only kept once something is drawn, and
