@@ -6,6 +6,7 @@ import { coData } from "../owner/company-details.js";
 import { BRGB } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhLogoId, lhPics, lhPutBot, lhPutTop } from "./letterhead-setup.js";
+import { pplTermsText } from "./payment-plan.js";
 import {
   SD_VATC,
   sdAlTxt,
@@ -403,6 +404,8 @@ async function sdPdf(d) {
     }
     if (sdAllowNote(d)) paras(sdAllowNote(d), { gap: 4.4 });
     if (d.notes) paras(d.notes, { gap: 4.4 });
+    /* the payment plan as the payment terms (sales/payment-plan.js) */
+    if (est && pplTermsText(d)) paras(pplTermsText(d), { gap: 4.4 });
     paras(d.closing != null ? d.closing : set.closing, { gap: 5 });
     /* sign-off: e.g. "Yours sincerely," then "Kind Regards", the signature, the name */
     const so = String((d.signoff != null ? d.signoff : set.signoff) || "")

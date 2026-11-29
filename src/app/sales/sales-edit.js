@@ -10,6 +10,7 @@ import { efMount } from "./est-files.js";
 import { epvOpen } from "./est-preview.js";
 import { jfFor, jfOpen } from "./job-file.js";
 import { spnHtml, spnRead, spnWire } from "./pay-plan.js";
+import { pplHtml, pplWire } from "./payment-plan.js";
 import { QTW } from "./quote-watch.js";
 import {
   SD_ALLOW,
@@ -199,6 +200,7 @@ function sdEdit(d0) {
           : `<div class="notice">Waiting for ${esc(d.client)} to sign (sent ${esc(stamp(x.created))}).</div>`;
     })()}
     ${sdJobHtml(d)}
+    ${est && d.id ? pplHtml(d) : ""}
     ${edcHtml(d)}
     <div class="grid2">
       <label for="sd-no">${est ? "Estimate" : "Invoice"} number<input id="sd-no" maxlength="20" value="${esc(d.number)}"></label>
@@ -715,6 +717,13 @@ function sdEdit(d0) {
   document
     .querySelectorAll(".sd-jobrow")
     .forEach((b) => (b.onclick = () => sdEdit(sdSales().find((x) => x.id === b.dataset.id))));
+  /* the payment plan: stages as a % of the estimate, each one a tap to invoice (sales/payment-plan.js) */
+  if (est && d.id)
+    pplWire(
+      d,
+      () => save(null, true),
+      (e) => sdEdit(sdSales().find((x) => x.id === e.id) || e),
+    );
   /* quotes, drawings and other files for the estimate, on the estimate itself */
   const efRedraw = est
     ? efMount({

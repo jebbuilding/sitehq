@@ -260,6 +260,7 @@ initOpening();
         S.bcReports = all.filter((t) => t.kind === "bcreport");
         S.rfis = all.filter((t) => t.kind === "rfi");
         S.cpStates = all.filter((t) => t.kind === "cpstate");
+        S.payPlans = all.filter((t) => t.kind === "payplan");
         S.docFolds = all.filter((t) => t.kind === "docfolders");
         S.wnSnooze = all.find((t) => t.kind === "wnsnooze") || null;
         S.stageTpls = all.filter((t) => t.kind === "stagetpl");
