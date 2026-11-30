@@ -46,19 +46,21 @@ function binTitleFor(path, d) {
                   ? "Your window & door designs"
                   : d.kind === "nptpl"
                     ? "Drawing templates"
-                    : d.kind === "sitejob"
-                      ? "Sites"
-                      : d.kind === "dwline"
-                        ? "Day work"
-                        : d.kind === "cdm"
-                          ? "CDM records"
-                          : d.kind === "sitedoc"
-                            ? "Documents"
-                            : d.kind === "seen"
-                              ? "App"
-                              : d.text
-                                ? "My to-do"
-                                : "Records",
+                    : d.kind === "worktop"
+                      ? "Worktop designs"
+                      : d.kind === "sitejob"
+                        ? "Sites"
+                        : d.kind === "dwline"
+                          ? "Day work"
+                          : d.kind === "cdm"
+                            ? "CDM records"
+                            : d.kind === "sitedoc"
+                              ? "Documents"
+                              : d.kind === "seen"
+                                ? "App"
+                                : d.text
+                                  ? "My to-do"
+                                  : "Records",
       sites: "Sites",
       jobs: "Forms (jobs & to-dos)",
       plan: "Planner",

@@ -315,7 +315,7 @@ function initSheet() {
         !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
       if (desk) {
         try {
-          navigator.clipboard && navigator.clipboard.writeText(num);
+          if (navigator.clipboard) navigator.clipboard.writeText(num).catch(() => {});
         } catch (x) {}
         toast(
           (isMail ? "Email address" : "Number") +

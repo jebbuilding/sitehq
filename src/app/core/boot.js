@@ -219,6 +219,7 @@ initOpening();
         S.cdmRecs = all.filter((t) => t.kind === "cdm");
         S.winSurveys = all.filter((t) => t.kind === "winsurvey");
         S.wsDesigns = all.filter((t) => t.kind === "wsdesign");
+        S.worktops = all.filter((t) => t.kind === "worktop");
         S.wtns = all.filter((t) => t.kind === "wtn");
         S.glassOrders = all.filter((t) => t.kind === "glassorder");
         S.glassColours = all.filter((t) => t.kind === "glasscolour");

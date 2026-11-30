@@ -14,6 +14,7 @@ import { openRoomSketch } from "./room-sketch.js";
 import { SIGNSHEET } from "./sign-off-sheet.js";
 import { dwSendForSign, dwSignStatus } from "./sign-off.js";
 import { SK_CAT, isSketch } from "./trade-drawings.js";
+import { wtdHome } from "./worktop-designer.js";
 import { drawPdfFile } from "../files/attachment-picker.js";
 import { blobUrl, saveAsset, uploadErr, uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
@@ -35,7 +36,7 @@ function drawView() {
   const own = ownerMode();
   const list = myDrawings();
   $("main").innerHTML =
-    `<button type="button" class="btn primary drawnew" id="dw-new">✏️ Start a new drawing</button>
+    `<button type="button" class="btn primary drawnew" id="dw-new">✏️ Start a new drawing</button>${own ? `<button type="button" class="btn drawnew" id="dw-wtd">🪨 Worktop designer</button>` : ""}
     <div class="who" style="margin:6px 0 12px">Starts on A3 at 1:50 (change it with <b>📐 Paper</b>). To draw a room by hand and measure it, tap <b>✍️ Room sketch</b> in the drawing. Walls, doors, kitchen and bathroom symbols drop in at real size, 🧲 snap keeps lines straight and joined, and you can add pages, photos and measurements. Tap <b>📄 PDF</b> for a printable copy with your logo, and <b>Save</b> to keep it here.</div>
     ${
       list.length
@@ -56,6 +57,7 @@ function drawView() {
             .join("")}</div>`
         : `<div class="empty"><strong>No drawings yet</strong>Tap "Start a new drawing" to sketch something out.</div>`
     }`;
+  if ($("dw-wtd")) $("dw-wtd").onclick = () => wtdHome();
   $("dw-new").onclick = () => {
     if (!S.assets) {
       toast(uploadErr({ code: "not_granted" }));
