@@ -1,5 +1,6 @@
 /* ================= SPAN CHART: span tables James brings in (his TDUK / TRADA sheets), and which timber does a span ================= */
 import { calcSave, calcState, fmtN, numv } from "./calculator.js";
+import { spsTables } from "./span-sums.js";
 import { bossFirst } from "../core/company-names.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
@@ -50,7 +51,8 @@ async function calcSpans() {
   const C = calcState();
   if (!C.spn) C.spn = { t: 0, load: 0, span: "" };
   const O = C.spn;
-  const T = (D.tables || []).filter((t) => t && (t.rows || []).length);
+  /* the app's own worked-out tables first (calculators/span-sums.js), then any James has added */
+  const T = spsTables().concat((D.tables || []).filter((t) => t && (t.rows || []).length));
   const owner = ownerMode();
   if (!T.length) {
     B.innerHTML = `<div class="notice">No span tables yet. ${owner ? "Add your span table sheet (a PDF, or a photo of a page) – the app reads every table on it for you to check – or type one in." : "Ask " + esc(bossFirst()) + " to add the span tables."}</div>
@@ -85,8 +87,8 @@ async function calcSpans() {
         : `<div class="who">Put in the span to see the sizes that do it.</div>`
     }</div>
     <details class="spc-full"><summary>The whole table</summary><div class="tblwrap"><table class="fltbl"><thead><tr><th>Size</th>${spc.map((sp) => `<th style="text-align:right">${sp}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(spcSize(r.size))}</td>${spc.map((sp, si) => `<td style="text-align:right"${need > 0 && val(r, si) >= need ? ' class="spc-ok"' : ""}>${val(r, si) ? fmtN(val(r, si), 2) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
-    <div class="who" style="margin-top:10px">Maximum clear spans from ${t.source ? esc(t.source) : "your span table"}. A guide only: the sheet's own notes and loads apply; anything unusual (point loads, openings, notches, other loads) needs an engineer.</div>
-    <div class="actions">${D.assetId ? `<button type="button" class="btn" id="spc-src">📄 Open the sheet</button>` : ""}${owner ? `<label class="btn fpkw">📄 Add another sheet<input type="file" class="fpick" id="spc-file" accept="application/pdf,image/*,.json,application/json" aria-label="Add a span table sheet"></label><button type="button" class="btn" id="spc-type">✎ Type one in</button><button type="button" class="linkdanger" id="spc-del">Remove this table</button>` : ""}</div>`;
+    <div class="who" style="margin-top:10px">${t.builtin ? "Maximum clear spans worked out by the app (Eurocode 5, solid C24 timber, simply supported, joists at the centres shown, load-sharing). Our own sums, kept on the safe side – not a published table. A guide only: anything unusual (point loads, openings, notches, trimmers, other loads) needs an engineer, and Building Control may ask for calculations." : `Maximum clear spans from ${t.source ? esc(t.source) : "your span table"}. A guide only: the sheet's own notes and loads apply; anything unusual (point loads, openings, notches, other loads) needs an engineer.`}</div>
+    <div class="actions">${D.assetId ? `<button type="button" class="btn" id="spc-src">📄 Open the sheet</button>` : ""}${owner ? `<label class="btn fpkw">📄 Add another sheet<input type="file" class="fpick" id="spc-file" accept="application/pdf,image/*,.json,application/json" aria-label="Add a span table sheet"></label><button type="button" class="btn" id="spc-type">✎ Type one in</button>${t.builtin ? "" : `<button type="button" class="linkdanger" id="spc-del">Remove this table</button>`}` : ""}</div>`;
   B.querySelectorAll(".spc-t").forEach(
     (b) =>
       (b.onclick = () => {
@@ -278,6 +280,10 @@ function spcConfirm(found, assetId, fileName) {
         );
         closeForm();
         toast("Span tables saved");
+        /* open the first one just added (the app's own tables come first) */
+        const C = calcState();
+        C.spn = Object.assign({}, C.spn, { t: spsTables().length + keep.length, load: 0 });
+        calcSave();
         calcSpans();
       } catch (e) {
         showErr("Couldn't save. Check your connection.");
@@ -337,6 +343,12 @@ function spcType() {
         );
         closeForm();
         toast("Saved to the span chart");
+        const C = calcState();
+        C.spn = Object.assign({}, C.spn, {
+          t: spsTables().length + (D.tables || []).length,
+          load: 0,
+        });
+        calcSave();
         calcSpans();
       } catch (e) {
         showErr("Couldn't save. Check your connection.");

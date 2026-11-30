@@ -22,7 +22,15 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
  await p.evaluate(()=>{const o=document.getElementById('ohq');if(o)o.hidden=true;window.__S.otab='calc';window.render()});await p.waitForTimeout(400);
  await p.click('.calcmodes button[data-m=spans]');await p.waitForTimeout(600);
- ok(/No span tables yet/.test(await p.innerText('#calcbody'))&&await p.locator('#spc-file').count()===1,'Span chart starts empty, with 📄 Add a span table sheet');
+ /* James (Nov 2026: "build our own tables"): the app's own C24 tables are there from the start (calculators/span-sums.js) */
+ const tabs0=await p.evaluate(()=>[...document.querySelectorAll('.spc-t')].map(b=>b.textContent));
+ ok(tabs0.length===6&&/Floor joists · C24/.test(tabs0[0])&&tabs0.some(t=>/Rafters/.test(t))&&tabs0.some(t=>/Ceiling joists/.test(t))&&tabs0.some(t=>/Flat roof joists/.test(t))&&await p.locator('#spc-file').count()===1,'Span chart starts with the app’s own tables (floor, ceiling, flat roof, rafters), and 📄 Add a span table sheet: '+tabs0.join(', '));
+ ok(/worked out by the app .Eurocode 5/.test(await p.innerText('#calcbody'))&&!(await p.locator('#spc-del').count()),'it says they’re the app’s own sums, and they can’t be removed');
+ await p.evaluate(()=>{const i=document.getElementById('spc-span');i.value='3.6';i.dispatchEvent(new Event('change'))});await p.waitForTimeout(400);
+ const own=await p.evaluate(()=>[...document.querySelectorAll('.spc-col')].map(c=>c.innerText.replace(/\s+/g,' ')));
+ ok(own.length===3&&/400 mm centres 38×184 3.64 m/.test(own[0]),'a 3.6 m floor: 38×184 at 400 centres is the smallest that does it ('+own.join(' / ')+')');
+ await p.screenshot({path:OUT+'spans-own.png'});
+ await p.evaluate(()=>{const i=document.getElementById('spc-span');i.value='';i.dispatchEvent(new Event('change'))});await p.waitForTimeout(300);
  /* James (Nov 2026: "it's stuck on span chart and I can't move off it"): the file box covers only its button */
  const free=async()=>p.evaluate(()=>{window.scrollTo(0,0);const b=document.querySelector('.calcmodes button[data-m=sum]');const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);const f=document.getElementById('spc-file').getBoundingClientRect();const lab=document.getElementById('spc-file').closest('label').getBoundingClientRect();return (e===b||b.contains(e))&&Math.abs(f.width-lab.width)<4&&Math.abs(f.height-lab.height)<4;});
  ok(await free(),'the other calculator buttons can still be tapped (the file box covers only its own button)');
@@ -30,7 +38,7 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  ok(/1 span table found/.test(await p.innerText('#sheet'))&&/Floor joists \(test\)/.test(await p.innerText('#sheet')),'Claude reads the sheet: 1 table found, to check');
  await p.click('#f-save');await p.waitForTimeout(800);
  const st=await p.evaluate(()=>window.__st['settings/spans']);
- ok(st&&st.tables.length===1&&st.tables[0].rows[1].size==='47×195'&&st.assetId,'saved to settings/spans, with the sheet kept to open');
+ ok(st&&st.tables.length===1&&st.tables[0].rows[1].size==='47×195'&&st.assetId&&/Floor joists .test./.test(await p.evaluate(()=>document.querySelector('.spc-t[aria-pressed=true]').textContent)),'saved to settings/spans, with the sheet kept to open – and it opens on the table just added');
  await p.waitForTimeout(2500);await p.evaluate(()=>document.querySelector('.spc-l[data-i="1"]').click());await p.waitForTimeout(400);await p.waitForTimeout(300);
  await p.evaluate(()=>{const i=document.getElementById('spc-span');i.value='3.5';i.dispatchEvent(new Event('change'))});await p.waitForTimeout(400);
  const cols=await p.evaluate(()=>[...document.querySelectorAll('.spc-col')].map(c=>c.innerText.replace(/\s+/g,' ')));
