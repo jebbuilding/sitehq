@@ -26,8 +26,19 @@ function inviteErrMsg(e) {
   const c = e && e.code;
   if (c === "already_exists")
     return "That email address already has an account on the app. Check it, or find them in the list.";
-  if (c === "invalid_argument")
-    return "That email address doesn't look right. Check it and try again.";
+  /* the server says which part it refused (James, Nov 2026: re-adding Kahn with only his email said the email "doesn't
+     look right" when it was the missing name) */
+  if (c === "invalid_argument") {
+    const m = String((e && e.message) || "");
+    if (/name/i.test(m)) return "Put in their full name – the invite needs it.";
+    if (/email/i.test(m) || !m)
+      return "That email address doesn't look right. Check it and try again.";
+    return (
+      "Their details couldn't be saved with the invite (" +
+      m +
+      "). Take out anything unusual and try again."
+    );
+  }
   if (c === "forbidden") return "Only the owner can invite people.";
   return "Couldn't send the invite. Check your connection and try again.";
 }
@@ -40,6 +51,10 @@ async function invitePerson(out, rec, role, roleCompany) {
     return false;
   }
   out.email = out.email.toLowerCase();
+  if (!String(out.fullName || "").trim()) {
+    showErr("Put in their full name as well – the invite needs it.");
+    return false;
+  }
   const co = coData();
   let r;
   try {

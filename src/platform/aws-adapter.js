@@ -403,6 +403,9 @@
   // "already_exists", "invalid_argument", "forbidden", "not_available", "unavailable".
   const people = {
     invite: (request) => http("POST", "/people", request).catch((e) => { throw fail(e.status === 0 ? "unavailable" : e.code, e.message); }),
+    // resend({ id, email, reset?, company, ownerName }) → { emailed, reset }. Rejects with { code, message }:
+    // "not_found" (no sign-in account), "other_person" (the address signs in as someone else), "invalid_argument", "forbidden".
+    resend: (request) => http("POST", "/people/resend", request).catch((e) => { throw fail(e.status === 0 ? "unavailable" : e.code, e.message); }),
   };
 
   /* ---------- social media accounts (owner only; docs/specs/social-linking.md – the server side is still to do) ----------

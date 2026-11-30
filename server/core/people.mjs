@@ -67,7 +67,7 @@ export function welcomeEmail({ name, email, company, ownerName, appUrl }) {
  */
 export function createPeople({ store, directory, mailer, appUrl, changed, checkDoc }) {
   /** POST /api/people { email, name, role, profile?, company?, ownerName? } → { id, emailed } */
-  return async function invite(caller, body) {
+  const invite = async function invite(caller, body) {
     if (caller.role !== "owner") throw forbidden("Only the owner can invite people");
     if (!directory || !mailer || !appUrl) throw new ApiError(501, "not_available", "Inviting people is not set up here");
     const email = String(body.email || "").trim().toLowerCase();
@@ -114,4 +114,37 @@ export function createPeople({ store, directory, mailer, appUrl, changed, checkD
     }
     return back ? { id, emailed, back: true } : { id, emailed };
   };
+
+  /** POST /api/people/resend { id, email, reset?, company?, ownerName? } → { emailed, reset }
+   *  James (Nov 2026): "a button on each profile to be able to resend or reset their login". The address must be the
+   *  one that person's sign-in account has (so the owner can't send someone else's login to any address); reset
+   *  signs them out everywhere, switches the account back on and puts it right if it was left half set up. */
+  invite.resend = async function resend(caller, body) {
+    if (caller.role !== "owner") throw forbidden("Only the owner can do this");
+    if (!directory || !mailer || !appUrl) throw new ApiError(501, "not_available", "Sign-in emails are not set up here");
+    const id = String(body.id || "");
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!id) throw invalid("id is required");
+    if (email.length > 254 || !EMAIL.test(email)) throw invalid("email must be an email address");
+    const had = directory.find ? await directory.find(email) : null;
+    if (!had) throw new ApiError(404, "not_found", "That email address has no sign-in account");
+    if (had.id !== id) throw new ApiError(409, "other_person", "That email address signs in as someone else");
+    if (had.groups.includes("owner")) throw forbidden("Not for the owner's own account");
+    let reset = false;
+    if (body.reset) {
+      if (!directory.reset) throw new ApiError(501, "not_available", "Resetting a login is not set up here");
+      await directory.reset(email);
+      reset = true;
+    }
+    const prof = (await store.get("sheets", id)) || {};
+    let emailed = true;
+    try {
+      await mailer.send({ to: email, ...welcomeEmail({ name: prof.name || "", email, company: body.company, ownerName: body.ownerName, appUrl }) });
+    } catch (e) {
+      emailed = false;
+      console.error("people: sign-in email not sent:", e && e.name);
+    }
+    return { emailed, reset };
+  };
+  return invite;
 }

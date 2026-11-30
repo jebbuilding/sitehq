@@ -29,3 +29,4 @@
 .spc-best .spc-hit span{color:var(--muted)}
 .spc-best .spc-first b{font-size:18px;color:var(--accent)}
 .spc-full td.spc-ok{font-weight:700;color:var(--ok,#1e7b3c)}
+.tri-svg{width:100%;max-width:420px;height:auto;margin-top:10px;display:block}.tri-svg polygon{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:2}.tri-svg text{fill:var(--ink);font-size:13px;font-family:var(--f-mono,monospace)}

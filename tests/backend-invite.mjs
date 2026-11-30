@@ -105,6 +105,15 @@ try {
   await owner.click("#f-save");
   const err2 = await owner.waitForSelector(".err:not(:empty), #f-err:not(:empty)").then((e) => e.textContent(), () => "");
   check(/Put in their email address/.test(err2) && /untick/.test(err2), "no email address: asked for one, or to untick");
+  /* an email but no name (James re-adding Kahn): asked for the name, not told the email is wrong; nothing sent */
+  await owner.fill("#dt-fullName", "");
+  await owner.fill("#dt-email", "kahn.again@example.test");
+  await owner.click("#f-save");
+  await owner.waitForTimeout(300);
+  const err3 = await owner.textContent("#f-err").catch(() => "");
+  check(/full name/.test(err3) && !/doesn't look right/.test(err3) && local.mail.length === 1, "an email but no name: asked for their full name: " + JSON.stringify(err3));
+  await owner.fill("#dt-fullName", "No Email");
+  await owner.fill("#dt-email", "");
   /* unticked: kept as "not on the app", as before – no account, no email */
   await owner.uncheck("#dt-inv");
   await owner.click("#f-save");
@@ -130,6 +139,27 @@ try {
   check(!(await local.store.get("offapp", "t-old")), "and their “not on the app” record is gone");
   const trash = (await local.store.list("todos")).filter((d) => JSON.stringify(d.data).includes("Pat Older"));
   check(trash.length === 0, "moving them does not put anything in Deleted items");
+
+  /* 🔑 Login on Alex's card: send the sign-in email again, then reset his login */
+  const sentBefore = local.mail.length;
+  await owner.waitForSelector(`.pp-login[data-w="${person.sub}"]`, { state: "attached" });
+  await owner.evaluate((id) => document.querySelector(`.pp-login[data-w="${id}"]`).click(), person.sub);
+  await owner.waitForSelector("#lgh-em");
+  check((await owner.inputValue("#lgh-em")) === "alex.newman@example.test", "🔑 Login on his card has the address he signs in with");
+  await shot(owner, "login");
+  await owner.click("#lgh-send");
+  await owner.waitForSelector("#lgh-em", { state: "detached" });
+  check(local.mail.length === sentBefore + 1 && local.mail[local.mail.length - 1].to === "alex.newman@example.test", "📧 the sign-in email goes to him again");
+  await owner.evaluate((id) => document.querySelector(`.pp-login[data-w="${id}"]`).click(), person.sub);
+  await owner.waitForSelector("#lgh-em");
+  await owner.fill("#lgh-em", "someone.else@example.test");
+  await owner.click("#lgh-reset");
+  await owner.waitForSelector("#lgh-err:not([hidden])");
+  check(/isn't set up to sign in/.test(await owner.textContent("#lgh-err")) && local.mail.length === sentBefore + 1, "an address that isn't his is refused, nothing sent");
+  await owner.fill("#lgh-em", "alex.newman@example.test");
+  await owner.click("#lgh-reset");
+  await owner.waitForSelector("#lgh-em", { state: "detached" });
+  check(local.mail.length === sentBefore + 2, "🔄 reset: his login is reset and he's emailed to sign in again");
 
   check(owner.errors.length === 0 && alex.errors.length === 0, "no page errors: " + JSON.stringify([...owner.errors, ...alex.errors]));
 } catch (e) {

@@ -239,3 +239,35 @@ test("production account-maker: finding the account an address already has", asy
     ["AdminListGroupsForUserCommand", "pool-1", "kahn@example.test"],
   ]);
 });
+
+test("the owner resends someone's sign-in email, or resets their login (James: a button on each profile)", async () => {
+  const { call, mailer } = await setup();
+  const r = await call("dev:owner", "/api/people", SAM2);
+  const id = r.body.id;
+  const again = await call("dev:owner", "/api/people/resend", { id, email: "SAM.two@example.test", company: "JEB Building Services", ownerName: "James Bray" });
+  assert.equal(again.status, 200);
+  assert.deepEqual(again.body, { emailed: true, reset: false });
+  assert.equal(mailer.sent.length, 2);
+  assert.equal(mailer.sent[1].to, "sam.two@example.test");
+  assert.match(mailer.sent[1].text, /^Hi Sam,/);
+  const rs = await call("dev:owner", "/api/people/resend", { id, email: "sam.two@example.test", reset: true });
+  assert.deepEqual(rs.body, { emailed: true, reset: true });
+  // not to an address that is someone else's, or has no account, and only the owner can
+  assert.equal((await call("dev:owner", "/api/people/resend", { id: "someone-else", email: "sam.two@example.test" })).body.error.code, "other_person");
+  assert.equal((await call("dev:owner", "/api/people/resend", { id, email: "nobody@example.test" })).body.error.code, "not_found");
+  assert.equal((await call("dev:owner", "/api/people/resend", { id, email: "nonsense" })).body.error.code, "invalid_argument");
+  assert.equal((await call("dev:" + id, "/api/people/resend", { id, email: "sam.two@example.test" })).status, 403);
+  assert.equal(mailer.sent.length, 3, "nothing else was emailed");
+});
+
+test("production account-maker: resetting a login switches it on, confirms it and signs them out everywhere", async () => {
+  const sent = [];
+  const client = { async send(cmd) { sent.push([cmd.constructor.name, cmd.input.UserPoolId, cmd.input.Username, cmd.input.Permanent]); return {}; } };
+  const d = createCognitoDirectory({ userPoolId: "pool-1", client });
+  await d.reset("kahn@example.test");
+  assert.deepEqual(sent, [
+    ["AdminEnableUserCommand", "pool-1", "kahn@example.test", undefined],
+    ["AdminSetUserPasswordCommand", "pool-1", "kahn@example.test", true],
+    ["AdminUserGlobalSignOutCommand", "pool-1", "kahn@example.test", undefined],
+  ]);
+});

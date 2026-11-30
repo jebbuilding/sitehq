@@ -13,6 +13,7 @@
 //   POST   /api/assets/<id>/complete     finish an upload      DELETE /api/assets/<id>   delete a file
 //   GET    /_blob/<id>                   the file itself
 //   POST   /api/people                   the owner invites someone: sign-in account, profile, welcome email (core/people.mjs)
+//   POST   /api/people/resend            the owner sends someone their sign-in email again, or resets their login (core/people.mjs)
 //   POST   /api/public/enquiry|hit       the public website's contact form and page counter (core/public.mjs)
 //
 // Every route but /api/public/* needs a signed-in caller. A read the rules refuse answers exactly like a read of something that is
@@ -267,6 +268,7 @@ export function createApi({ store, rules, auth, blobs, live, onRefused, now, dir
     if (path === "/api/me" && method === "GET") return json(200, { id: caller.id, role: caller.role, isOwner: caller.role === "owner", name: await nameOfCaller(user, caller), canUpload: caller.uploads !== "none" });
     if (path === "/api/profiles" && method === "POST") return json(200, await profiles(caller, body()));
     if (path === "/api/people" && method === "POST") return json(200, await invite(caller, body()));
+    if (path === "/api/people/resend" && method === "POST") return json(200, await invite.resend(caller, body()));
     let m = /^\/api\/db\/(get|list|set|update|delete|add)$/.exec(path);
     if (m && method === "POST") return json(200, await db[m[1]](caller, body(), origin));
     if (path === "/api/assets" && method === "GET") return json(200, await assets.list(caller));

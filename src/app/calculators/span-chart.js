@@ -54,7 +54,7 @@ async function calcSpans() {
   const owner = ownerMode();
   if (!T.length) {
     B.innerHTML = `<div class="notice">No span tables yet. ${owner ? "Add your span table sheet (a PDF, or a photo of a page) – the app reads every table on it for you to check – or type one in." : "Ask " + esc(bossFirst()) + " to add the span tables."}</div>
-      ${owner ? `<div class="actions"><span class="btn primary fpkw">📄 Add a span table sheet<input type="file" class="fpick" id="spc-file" accept="application/pdf,image/*" aria-label="Add a span table sheet"></span><button type="button" class="btn" id="spc-type">✎ Type one in</button></div>` : ""}`;
+      ${owner ? `<div class="actions"><label class="btn primary fpkw">📄 Add a span table sheet<input type="file" class="fpick" id="spc-file" accept="application/pdf,image/*,.json,application/json" aria-label="Add a span table sheet"></label><button type="button" class="btn" id="spc-type">✎ Type one in</button></div>` : ""}`;
     spcWireAdd();
     return;
   }
@@ -86,7 +86,7 @@ async function calcSpans() {
     }</div>
     <details class="spc-full"><summary>The whole table</summary><div class="tblwrap"><table class="fltbl"><thead><tr><th>Size</th>${spc.map((sp) => `<th style="text-align:right">${sp}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(spcSize(r.size))}</td>${spc.map((sp, si) => `<td style="text-align:right"${need > 0 && val(r, si) >= need ? ' class="spc-ok"' : ""}>${val(r, si) ? fmtN(val(r, si), 2) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
     <div class="who" style="margin-top:10px">Maximum clear spans from ${t.source ? esc(t.source) : "your span table"}. A guide only: the sheet's own notes and loads apply; anything unusual (point loads, openings, notches, other loads) needs an engineer.</div>
-    <div class="actions">${D.assetId ? `<button type="button" class="btn" id="spc-src">📄 Open the sheet</button>` : ""}${owner ? `<span class="btn fpkw">📄 Add another sheet<input type="file" class="fpick" id="spc-file" accept="application/pdf,image/*" aria-label="Add a span table sheet"></span><button type="button" class="btn" id="spc-type">✎ Type one in</button><button type="button" class="linkdanger" id="spc-del">Remove this table</button>` : ""}</div>`;
+    <div class="actions">${D.assetId ? `<button type="button" class="btn" id="spc-src">📄 Open the sheet</button>` : ""}${owner ? `<label class="btn fpkw">📄 Add another sheet<input type="file" class="fpick" id="spc-file" accept="application/pdf,image/*,.json,application/json" aria-label="Add a span table sheet"></label><button type="button" class="btn" id="spc-type">✎ Type one in</button><button type="button" class="linkdanger" id="spc-del">Remove this table</button>` : ""}</div>`;
   B.querySelectorAll(".spc-t").forEach(
     (b) =>
       (b.onclick = () => {
@@ -147,6 +147,9 @@ function spcWireAdd() {
 }
 /* the sheet → pictures of its pages → Claude reads the tables */
 async function spcRead(file) {
+  /* a span table file (the tables already read, e.g. from Claude Code) – works on our own hosting too, where the app
+     can't read a PDF itself */
+  if (/json/i.test(file.type) || /.json$/i.test(file.name || "")) return spcReadFile(file);
   let sample = null;
   try {
     sample = await window.claude.use("sample");
@@ -217,6 +220,44 @@ Copy every number exactly as printed. If the page has no span table, reply {"tab
   try {
     assetId = (await uploadFile(file, file.name || "Span tables.pdf")).id;
   } catch (e) {}
+  spcConfirm(found, assetId, file.name);
+}
+function spcClean(t, src) {
+  const rows = (t.rows || [])
+    .map((r) => ({
+      size: spcSize(r.size),
+      spans: (r.spans || []).map((a) => (Array.isArray(a) ? a.map((x) => +x || 0) : [])),
+    }))
+    .filter((r) => r.size && r.spans.length);
+  return rows.length
+    ? {
+        id: newId(),
+        title: String(t.title || "Span table").slice(0, 60),
+        grade: String(t.grade || "").slice(0, 10),
+        note: String(t.note || "").slice(0, 200),
+        loads: (t.loads || []).map((x) => String(x).slice(0, 40)),
+        spacings: (t.spacings || []).map((x) => +x || 0).filter(Boolean),
+        rows,
+        source: String(t.source || src || "").slice(0, 120),
+      }
+    : null;
+}
+async function spcReadFile(file) {
+  let j = null;
+  try {
+    j = JSON.parse(await file.text());
+  } catch (e) {}
+  const found = ((j && Array.isArray(j.tables) && j.tables) || [])
+    .map((t) => spcClean(t, file.name))
+    .filter(Boolean);
+  if (!found.length) {
+    toast("No span tables in that file");
+    return;
+  }
+  spcConfirm(found, "", file.name);
+}
+function spcConfirm(found, assetId, fileName) {
+  const file = { name: fileName || "" };
   openSheet(
     `<h3 id="sheettitle">🪵 ${found.length} span table${found.length === 1 ? "" : "s"} found</h3>
     <div class="who">Check them against the sheet, then save. You can open the sheet from the chart any time.</div>

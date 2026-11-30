@@ -3,6 +3,7 @@
 //   create({ email, role }) → { id }   the account, in the one group that is its role; id is Cognito's `sub`
 //   remove(email)                      deletes it again (used when the rest of an invite fails)
 //   find(email) → { id, groups } | null the account an address already has (re-adding someone deleted from the app)
+//   reset(email)                       signs them out everywhere, switches the account on, and confirms it again
 //
 // Cognito sends nothing itself (MessageAction SUPPRESS): the welcome email is ours (core/people.mjs). An account
 // an administrator creates starts in FORCE_CHANGE_PASSWORD, a state built for temporary passwords; it is given a
@@ -14,9 +15,11 @@ import {
   AdminAddUserToGroupCommand,
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
+  AdminEnableUserCommand,
   AdminGetUserCommand,
   AdminListGroupsForUserCommand,
   AdminSetUserPasswordCommand,
+  AdminUserGlobalSignOutCommand,
   CognitoIdentityProviderClient,
 } from "@aws-sdk/client-cognito-identity-provider";
 
@@ -58,6 +61,11 @@ export function createCognitoDirectory({ userPoolId, client = new CognitoIdentit
       return { id };
     },
     remove,
+    async reset(email) {
+      await client.send(new AdminEnableUserCommand({ UserPoolId: userPoolId, Username: email }));
+      await client.send(new AdminSetUserPasswordCommand({ UserPoolId: userPoolId, Username: email, Password: unusablePassword(), Permanent: true }));
+      await client.send(new AdminUserGlobalSignOutCommand({ UserPoolId: userPoolId, Username: email }));
+    },
     async find(email) {
       let u;
       try {

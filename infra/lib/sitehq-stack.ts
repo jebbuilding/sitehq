@@ -413,6 +413,9 @@ export class SiteHqStack extends Stack {
           "cognito-idp:AdminDeleteUser",
           "cognito-idp:AdminGetUser",
           "cognito-idp:AdminListGroupsForUser",
+          // the owner resetting someone's login: switch it back on, confirm it, sign them out everywhere
+          "cognito-idp:AdminEnableUser",
+          "cognito-idp:AdminUserGlobalSignOut",
         ],
         resources: [userPool.userPoolArn],
       }),

@@ -12,6 +12,7 @@ import { companyOf, nameOf, roleOf, roleTag, startPreview, teamIds } from "../ow
 import { EMP_TYPES } from "./employment-types.js";
 import { canInvite } from "./invite.js";
 import { accessNotice, leaversBlock, openLeaver, wireLeavers } from "./leavers.js";
+import { lghCanUse, lghOpen } from "./login-help.js";
 import { DET_SECTIONS, detailsDone, myDetails, openDetails } from "./personal-details.js";
 import {
   PDOC_TYPES,
@@ -326,8 +327,9 @@ function peopleView() {
         const fm = !!S.team[id].foreman;
         a.insertAdjacentHTML(
           "afterbegin",
-          `<button type="button" class="btn pp-msg" data-w="${esc(id)}">💬 Message</button><button type="button" class="btn pp-day" data-w="${esc(id)}" title="${esc(dayLine(dayFor(id)))}">⏰ Working day${dayFor(id).own ? " (" + esc(dayFor(id).s) + "–" + esc(dayFor(id).e) + ")" : ""}</button>`,
+          `<button type="button" class="btn pp-msg" data-w="${esc(id)}">💬 Message</button><button type="button" class="btn pp-day" data-w="${esc(id)}" title="${esc(dayLine(dayFor(id)))}">⏰ Working day${dayFor(id).own ? " (" + esc(dayFor(id).s) + "–" + esc(dayFor(id).e) + ")" : ""}</button>${lghCanUse() ? `<button type="button" class="btn pp-login" data-w="${esc(id)}">🔑 Login</button>` : ""}`,
         );
+        if (a.querySelector(".pp-login")) a.querySelector(".pp-login").onclick = () => lghOpen(id);
         a.querySelector(".pp-msg").onclick = () => openDM(id);
         a.querySelector(".pp-day").onclick = () => openMyDay(id);
         a.insertAdjacentHTML(

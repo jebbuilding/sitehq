@@ -71,3 +71,4 @@
 .skl-txt{white-space:pre-wrap;margin-top:4px}
 .skl-hist{max-height:90vh;overflow:auto;width:min(520px,96vw)}
 .skl-h{padding:8px 0;border-bottom:1px solid var(--line)}
+.lgh-box{display:flex;flex-direction:column;gap:10px;max-width:440px}.lgh-b{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:56px;gap:2px}.lgh-b small{font-weight:400;opacity:.8;font-size:13px}

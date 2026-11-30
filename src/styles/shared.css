@@ -491,3 +491,4 @@ select{min-height:44px}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 .nb-wxb{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0 4px;min-height:44px;text-align:right}
 @media (max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+input[required]:invalid:not([type="file"]),select[required]:invalid,textarea[required]:invalid{background:color-mix(in srgb,var(--danger) 9%,var(--surface));border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}

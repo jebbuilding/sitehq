@@ -23,6 +23,9 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  await p.evaluate(()=>{const o=document.getElementById('ohq');if(o)o.hidden=true;window.__S.otab='calc';window.render()});await p.waitForTimeout(400);
  await p.click('.calcmodes button[data-m=spans]');await p.waitForTimeout(600);
  ok(/No span tables yet/.test(await p.innerText('#calcbody'))&&await p.locator('#spc-file').count()===1,'Span chart starts empty, with 📄 Add a span table sheet');
+ /* James (Nov 2026: "it's stuck on span chart and I can't move off it"): the file box covers only its button */
+ const free=async()=>p.evaluate(()=>{window.scrollTo(0,0);const b=document.querySelector('.calcmodes button[data-m=sum]');const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);const f=document.getElementById('spc-file').getBoundingClientRect();const lab=document.getElementById('spc-file').closest('label').getBoundingClientRect();return (e===b||b.contains(e))&&Math.abs(f.width-lab.width)<4&&Math.abs(f.height-lab.height)<4;});
+ ok(await free(),'the other calculator buttons can still be tapped (the file box covers only its own button)');
  await p.setInputFiles('#spc-file','fixtures/ld1.png');await p.waitForTimeout(1500);
  ok(/1 span table found/.test(await p.innerText('#sheet'))&&/Floor joists \(test\)/.test(await p.innerText('#sheet')),'Claude reads the sheet: 1 table found, to check');
  await p.click('#f-save');await p.waitForTimeout(800);
@@ -33,6 +36,9 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  const cols=await p.evaluate(()=>[...document.querySelectorAll('.spc-col')].map(c=>c.innerText.replace(/\s+/g,' ')));
  ok(/400 mm centres 47×195 3\.6 m · 0\.1 m spare/.test(cols[0])&&/600 mm centres 47×225 3\.6 m · 0\.1 m spare/.test(cols[1]),'3.5 m on the heavy load: 47×195 at 400, 47×225 at 600 ('+cols.join(' | ')+')');
  await p.screenshot({path:OUT+'spans.png'});
+ ok(await free(),'and with tables in it, too');
+ /* a span table file (the tables already read) adds them on our own hosting too */
+ await p.evaluate(()=>{window.__spcFile=1});
  await p.evaluate(()=>{const i=document.getElementById('spc-span');i.value='9';i.dispatchEvent(new Event('change'))});await p.waitForTimeout(300);
  ok(/Nothing in this table spans 9 m/.test(await p.innerText('#calcbody')),'too far: it says nothing does it');
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}
