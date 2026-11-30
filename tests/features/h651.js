@@ -13,7 +13,7 @@ const DD='function detailsDone(d) {\n  return !!(d && d.confirmedAt);\n}';
 let page_src=fs.readFileSync('timesheets.html','utf8');
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 ok(page_src.split(HOOK).length===2&&page_src.split(DD).length===2,'hooks found once');
-page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null').replace(DD,'function detailsDone(d){return true}').replace(HOOK,'window.render=render;window.__T=()=>({qaOpen,QNOTE,openPlanEditor,openPlanDetail,visitWatch,openCheck});'+HOOK);
+page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null').replace(DD,'function detailsDone(d){return true}').replace('const quietNow = (d) => {','const quietNow = (d) => {return false;').replace(HOOK,'window.render=render;window.__T=()=>({qaOpen,QNOTE,openPlanEditor,openPlanDetail,visitWatch,openCheck});'+HOOK);
 function mk(mode,storeDump){let src=src0.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+(storeDump?'Object.assign(store,'+storeDump+');':''));eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));return global.fake(mode==='owner');}
 const soon=(m)=>{const d=new Date(Date.now()+m*60000);const p=n=>String(n).padStart(2,'0');return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes())};};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1000,height:1000}});ctx.setDefaultTimeout(8000);await ctx.route(/^https?:\/\//,r=>r.abort());

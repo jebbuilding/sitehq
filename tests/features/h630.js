@@ -20,7 +20,7 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  await p.click('.jb-tabs [data-v="more"]');await p.waitForTimeout(400);
  const rows=async h=>p.evaluate(h=>{const g=[...document.querySelectorAll('#main .nl-grp')].find(x=>x.querySelector('h2').textContent===h);return g?[...g.querySelectorAll('.nl-row2')].map(b=>b.dataset.t||b.dataset.s):[]},h);
  const js=await rows('Jobs and sites');
- ok(js.join()==='projects,signin,daywork,planner,photos,hs,draw','Jobs and sites: '+js.join());
+ ok(js.join()==='projects,signin,daywork,planner,photos,hs,draw,wxfc','Jobs and sites: '+js.join());
  const cl=await rows('Clients');
  ok(cl.join()==='clients,addrbook,leads,samples,reviews,social,portal,portalset','Clients: '+cl.join());
  await p.screenshot({path:'h630-more.png'});
