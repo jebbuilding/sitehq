@@ -148,6 +148,31 @@ const triRows = (rows) =>
   rows.map(([l, v]) => `<div><span>${esc(l)}</span><b>${v}</b></div>`).join("");
 const triMm = (m) => fmtN(m, 1) + " mm";
 const triA = (d) => fmtN(d, 2) + "°";
+/* small areas in mm² rather than "0 m²" */
+const triM2 = (mm2) => (mm2 / 1e6 >= 0.01 ? fmtN(mm2 / 1e6, 3) + " m²" : fmtN(mm2, 0) + " mm²");
+/* James: "show a drawing with which angle or side each box is for" – a fixed key drawing above the boxes */
+function triKey(kind) {
+  if (kind === "right")
+    return `<svg class="tri-key" viewBox="0 0 420 200" role="img" aria-label="Which side and angle is which: the base along the bottom, the height up the right, the sloping side between them, the angle at the base on the left and the angle at the top">
+      <polygon points="40,160 280,160 280,40"/><path class="tri-sq" d="M266 160 V146 H280"/>
+      <path class="tri-arc" d="M82 160 A42 42 0 0 0 77.6 141.2"/><path class="tri-arc" d="M280 74 A34 34 0 0 1 249.6 55.2"/>
+      <text x="160" y="186" text-anchor="middle">Base / run</text>
+      <text x="290" y="106">Height / rise</text>
+      <text x="146" y="84" text-anchor="middle" transform="rotate(-26.57 146 84)">Sloping side</text>
+      <text x="90" y="154" class="tri-sm">Angle at the base</text>
+      <text x="290" y="44" class="tri-sm">Angle at the top</text>
+    </svg>`;
+  if (kind === "any")
+    return `<svg class="tri-key" viewBox="0 0 360 200" role="img" aria-label="Which side and angle is which: corners A, B and C, and each side named after the corner opposite it – side a opposite A, b opposite B, c opposite C">
+      <polygon points="40,165 320,165 220,35"/>
+      <path class="tri-arc" d="M80 165 A40 40 0 0 0 72 141"/><path class="tri-arc" d="M285 165 A35 35 0 0 1 299 138"/><path class="tri-arc" d="M200 61 A32 32 0 0 0 238 59"/>
+      <text x="26" y="180" class="tri-big">A</text><text x="326" y="180" class="tri-big">B</text><text x="214" y="27" class="tri-big">C</text>
+      <text x="180" y="188" text-anchor="middle">side c</text>
+      <text x="282" y="96">side a</text>
+      <text x="108" y="94" text-anchor="end">side b</text>
+    </svg>`;
+  return "";
+}
 function calcTri() {
   const C = calcState(),
     B = $("calcbody");
@@ -163,10 +188,10 @@ function calcTri() {
     `<label for="${id}">${l}<input id="${id}" data-k="${k}" inputmode="decimal" value="${esc(O[k] || "")}" placeholder="${esc(ph || "")}"></label>`;
   let body = "";
   if (O.k === "right")
-    body = `<div class="notice">Put in <b>any two</b> – lengths in mm, the angle in degrees. Clear a box to work it out instead.</div>
+    body = `<div class="notice">Put in <b>any two</b> – lengths in mm, the angle in degrees. Clear a box to work it out instead.</div>${triKey("right")}
       <div class="cv-in">${inp("tr-a", "a", "Base / run (mm)", "e.g. 3000")}${inp("tr-b", "b", "Height / rise (mm)", "")}${inp("tr-c", "c", "Sloping side (mm)", "")}${inp("tr-A", "A", "Angle at the base (°)", "e.g. 35")}</div>`;
   else if (O.k === "any")
-    body = `<div class="notice">Put in <b>any three</b>, with at least one side. Side a is opposite angle A, and so on. Lengths in mm, angles in degrees.</div>
+    body = `<div class="notice">Put in <b>any three</b>, with at least one side. Each side is named after the corner opposite it. Lengths in mm, angles in degrees.</div>${triKey("any")}
       <div class="cv-in">${inp("tr-sa", "sa", "Side a (mm)", "")}${inp("tr-sb", "sb", "Side b (mm)", "")}${inp("tr-sc", "sc", "Side c (mm)", "")}</div>
       <div class="cv-in">${inp("tr-ga", "ga", "Angle A (°)", "")}${inp("tr-gb", "gb", "Angle B (°)", "")}${inp("tr-gc", "gc", "Angle C (°)", "")}</div>`;
   else if (O.k === "slope")
@@ -186,12 +211,12 @@ function calcTri() {
       if (r.err) rows = [["Triangle", esc(r.err)]];
       else {
         rows = [
+          ["Area of the triangle", triM2(r.area)],
           ["Base / run", triMm(r.a)],
           ["Height / rise", triMm(r.b)],
           ["Sloping side", triMm(r.c)],
           ["Angle at the base", triA(r.A)],
           ["Angle at the top", triA(r.B)],
-          ["Area", fmtN(r.area / 1e6, 3) + " m²"],
         ];
         pic = triSvg(
           [
@@ -212,9 +237,9 @@ function calcTri() {
       else {
         const one = (t, h) => [
           ...(h ? [[h, ""]] : []),
+          ["Area of the triangle", triM2(t.area)],
           ["Sides a · b · c", t.s.map((x) => fmtN(x, 1)).join(" · ") + " mm"],
           ["Angles A · B · C", t.g.map((x) => fmtN(x, 2) + "°").join(" · ")],
-          ["Area", fmtN(t.area / 1e6, 3) + " m²"],
         ];
         rows = r.two
           ? [...one(r.one, "Two triangles fit – the first:"), ...one(r.two, "…and the second:")]
@@ -260,6 +285,7 @@ function calcTri() {
         const d = Math.hypot(w, h);
         rows = [
           ["Diagonal, corner to corner", triMm(d)],
+          ["Area of the rectangle", triM2(w * h)],
           ["Both diagonals equal = square", ""],
           [
             "3-4-5 check",

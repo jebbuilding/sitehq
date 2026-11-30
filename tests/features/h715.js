@@ -26,7 +26,7 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  await p.fill('#cv-v','1');await p.waitForTimeout(200);
  const tv=await p.innerText('#cv-out');
  ok(/gallons \(UK\)\s+219\.97/.test(tv),'1 m³ = 219.97 UK gallons');
- await p.click('.calcmodes button[data-m=circ]');await p.waitForTimeout(300);
+ await p.click('.calcmodes button[data-m=circ]');await p.waitForTimeout(300); ok(/Diameter .outside./.test(await p.locator('.ci-key').textContent())&&/Wall thickness/.test(await p.locator('.ci-key').textContent()),'a drawing shows which size is which');await p.locator('.ci-key').screenshot({path:'C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da0-486e-8003-08318ed39e60/scratchpad/ci-key.png'});
  await p.fill('#ci-d','300');await p.fill('#ci-len','900');await p.fill('#ci-n','4');await p.waitForTimeout(200);
  t=await p.innerText('#ci-total');
  ok(/Volume of 4\s+0\.254 m³ · 254\.5 litres/.test(t)&&/Circumference\s+942 mm/.test(t),'four 300 mm post holes 900 deep: 0.254 m³, 254.5 litres');

@@ -111,6 +111,22 @@ function calcConv() {
   };
   out();
 }
+/* James: "for circles and tube do a visual also" – which box is which, on a drawing */
+function ciKey() {
+  return `<svg class="ci-key" viewBox="0 0 430 215" role="img" aria-label="Which size is which: the diameter across the outside, the depth or length from top to bottom, and for a tube the wall thickness and the inside diameter">
+    <defs><marker id="ci-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+    <path class="ci-body" d="M70 55 V185 A70 18 0 0 0 210 185 V55"/>
+    <path class="ci-back" d="M70 185 A70 18 0 0 1 210 185"/>
+    <ellipse class="ci-top" cx="140" cy="55" rx="70" ry="18"/>
+    <ellipse class="ci-in" cx="140" cy="55" rx="54" ry="13"/>
+    <line class="ci-dim" x1="70" y1="24" x2="210" y2="24" marker-start="url(#ci-ar)" marker-end="url(#ci-ar)"/><text x="140" y="16" text-anchor="middle">Diameter (outside)</text>
+    <line class="ci-dim" x1="232" y1="55" x2="232" y2="185" marker-start="url(#ci-ar)" marker-end="url(#ci-ar)"/><text x="242" y="124">Depth or length</text>
+    <line class="ci-dim" x1="88" y1="55" x2="192" y2="55" marker-start="url(#ci-ar)" marker-end="url(#ci-ar)"/>
+    <path class="ci-lead" d="M168 60 L300 92"/><text x="304" y="96">Inside diameter</text>
+    <path class="ci-lead" d="M202 50 L300 40"/><text x="304" y="44">Wall thickness</text>
+    <text x="304" y="60" class="ci-sm">(tube or pipe only)</text>
+  </svg>`;
+}
 function calcCirc() {
   const C = calcState(),
     B = $("calcbody");
@@ -118,7 +134,7 @@ function calcCirc() {
   const O = C.ci;
   const inp = (id, k, l, ph) =>
     `<label for="${id}">${l}<input id="${id}" data-k="${k}" inputmode="decimal" value="${esc(O[k])}" placeholder="${esc(ph || "")}"></label>`;
-  B.innerHTML = `<div class="notice">Sizes in <b>millimetres</b>. The diameter is across the middle; give a depth or length for the volume (a post hole, a pile, a column, a pipe).</div>
+  B.innerHTML = `<div class="notice">Sizes in <b>millimetres</b>. The diameter is across the middle; give a depth or length for the volume (a post hole, a pile, a column, a pipe).</div>${ciKey()}
     <div class="cv-in">${inp("ci-d", "d", "Diameter (outside) mm", "e.g. 300")}${inp("ci-len", "len", "Depth or length mm", "e.g. 900")}${inp("ci-n", "n", "How many", "1")}</div>
     <div class="flabel">For a tube or pipe (optional)</div>
     <div class="cv-in">${inp("ci-wall", "wall", "Wall thickness mm", "e.g. 4")}${inp("ci-id", "id", "or inside diameter mm", "")}</div>

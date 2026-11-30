@@ -27,11 +27,13 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  let t=await out();
  ok(/Height \/ rise\s+2,100\.6 mm/.test(t)&&/Sloping side\s+3,662\.3 mm/.test(t)&&/Angle at the top\s+55°/.test(t),'right-angled: 3000 run at 35° → rise 2100.6, sloping 3662.3, 55° at the top');
  ok(await p.locator('.tri-svg polygon').count()===1,'with a drawing');
+ ok(/Base \/ run/.test(await p.locator('.tri-key').textContent())&&/Area of the triangle\s+3\.151 m²/.test(t),'a key drawing names each side and angle; the area in m² (3.151)');
  await p.screenshot({path:OUT+'tri-right.png'});
  await set('A','');await set('b','4000');
  t=await out();ok(/Sloping side\s+5,000 mm/.test(t)&&/Angle at the base\s+53\.13°/.test(t),'3000 and 4000 → 5000, 53.13°');
  await p.click('.tri-k[data-k=any]');await p.waitForTimeout(300);
  await set('sa','3');await set('sb','4');await set('sc','5');
+ ok(/side a/.test(await p.locator('.tri-key').textContent()),'any triangle has its key drawing: corners A B C, sides a b c');
  t=await out();ok(/Angles A · B · C\s+36\.87° · 53\.13° · 90°/.test(t),'any triangle, three sides 3-4-5: 36.87°, 53.13°, 90°');
  await set('sc','');await set('ga','30');
  t=await out();ok(/Two triangles fit/.test(t),'two sides and an angle not between them: both triangles shown');
@@ -41,7 +43,7 @@ const OUT='C:/Users/User/AppData/Local/Temp/claude/0ed65cd00fdfb1af/00cdeb7f-6da
  t=await out();ok(/Angle\s+1\.43°/.test(t)&&/Rise per metre\s+25 mm/.test(t)&&/Slope\s+2\.5%/.test(t),'1 in 40 → 1.43°, 2.5%, 25 mm per metre');
  await p.click('.tri-k[data-k=sq]');await p.waitForTimeout(300);
  await set('w','6000');await set('h','4000');
- t=await out();ok(/Diagonal, corner to corner\s+7,211\.1 mm/.test(t),'square check: 6000 × 4000 → 7211.1 diagonal');
+ t=await out();ok(/Diagonal, corner to corner\s+7,211\.1 mm/.test(t)&&/Area of the rectangle\s+24 m²/.test(t),'square check: 6000 × 4000 → 7211.1 diagonal, 24 m²');
  /* span chart: a file of tables */
  await p.click('.calcmodes button[data-m=spans]');await p.waitForTimeout(600);
  const J={tables:[{title:'Rafters (test)',grade:'C24',note:'Made-up figures',loads:['Light'],spacings:[400,600],rows:[{size:'47x100',spans:[[2.1,1.8]]},{size:'47x125',spans:[[2.8,2.4]]}],source:'test sheet'}]};

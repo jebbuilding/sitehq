@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 337 files, 6527 KB, 154792 lines.
-- 2961 names declared at the top level (the shared scope); 1498 of them are used by a file other than the one that declares them.
+- 337 files, 6531 KB, 154834 lines.
+- 2964 names declared at the top level (the shared scope); 1498 of them are used by a file other than the one that declares them.
 - 3552 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 291 files, 12 files depend on each other in a loop (directly or through other files); the other 34 files are outside any loop.
@@ -122,7 +122,7 @@ CALCULATOR (sums, m², m³)
 
 CONVERTER AND CIRCLES: units both ways, and circles, cylinders and tubes
 
-- 167 lines, 6.8 KB. Declares 6 names, 2 used elsewhere.
+- 183 lines, 8.2 KB. Declares 7 names, 2 used elsewhere.
 - **Used elsewhere:** `calcCirc` (1), `calcConv` (1)
 - **Uses names from 2 files:** `calculators/calculator.js` (4), `core/helpers.js` (2)
 - **Used by 1 files**
@@ -176,7 +176,7 @@ SPAN CHART: span tables James brings in (his TDUK / TRADA sheets), and which tim
 
 TRIANGLES AND ANGLES: right-angled and any triangle, pitch and slope, square-check diagonals
 
-- 304 lines, 13 KB. Declares 9 names, 1 used elsewhere.
+- 330 lines, 15 KB. Declares 11 names, 1 used elsewhere.
 - **Used elsewhere:** `calcTri` (1)
 - **Uses names from 2 files:** `calculators/calculator.js` (4), `core/helpers.js` (2)
 - **Used by 1 files**
