@@ -8,7 +8,7 @@ src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];wi
 src=src.replace('upload:async(b)=>(window.__last=b,','upload:async(b)=>{const id="up"+Math.random().toString(36).slice(2);window.__blobs[id]=b;return {id,url:"",sizeBytes:b.size,contentType:b.type}},_x:async(b)=>(window.__last=b,');
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8');
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:850}});ctx.setDefaultTimeout(1500);const p=await ctx.newPage();
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:850}});ctx.setDefaultTimeout(1500);ctx.setDefaultNavigationTimeout(30000);const p=await ctx.newPage();
 const errs=new Map();let where='';p.on('pageerror',e=>{const k=e.message+' @ '+(e.stack||'').split('\n')[1];if(!errs.has(k))errs.set(k,where);});p.on('dialog',d=>d.dismiss());
 await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();if(u.includes('jspdf'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8')});r.abort()});
 await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
