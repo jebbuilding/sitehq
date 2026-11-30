@@ -215,7 +215,7 @@ function peopleView() {
         }) => `<details class="card" data-id="__p${esc(id)}" ${S.open.has("__p" + id) ? "open" : ""}><summary>${String(id).startsWith("off:") || id === S.me ? "" : `<button type="button" class="pmav pmav-s pp-avbtn" data-w="${esc(id)}" title="Change photo" aria-label="Change or remove ${esc(nameOf(id))}'s photo">${avatarHtml(id, 44)}<span class="pmavcam" aria-hidden="true">📷</span></button>`}<div class="nm">${esc(nameOf(id))} ${roleTag(id)}<small>${d ? esc([d.trade, EMP_TYPES[d.empType]].filter(Boolean).join(" · ")) + " · confirmed " + stamp(d.confirmedAt) : "Details not filled in yet"}</small><span class="pphint">Tap to see all their details</span></div><span class="ppchev" aria-hidden="true">›</span></summary>
       <div class="cardbody">${
         String(id).startsWith("off:")
-          ? `<div class="actions"><button type="button" class="btn primary pp-edit" data-w="${esc(id)}">Edit details</button></div>`
+          ? `<div class="actions"><button type="button" class="btn primary pp-edit" data-w="${esc(id)}">Edit details</button>${canInvite() ? `<button type="button" class="btn pp-inv" data-w="${esc(id)}">📧 Invite to the app</button>` : ""}</div>`
           : id === S.me
             ? `<div class="actions"><button type="button" class="btn primary" id="pp-me">${d ? "✎ Edit my details" : "Fill in my details"}</button><button type="button" class="btn op-me" data-t="time">⏱️ My timesheet</button><button type="button" class="btn op-me" data-t="mydw">🧱 My day sheet</button></div>${sdSigCard()}`
             : `<div class="actions" style="align-items:center"><button type="button" class="btn primary pp-edit" data-w="${esc(id)}">${d ? "Edit details" : "Fill in details for them"}</button><label for="pp-role-${esc(id)}" class="inl" style="font-size:14px;color:var(--ink)">Works for us as<select id="pp-role-${esc(id)}" class="pp-role" data-w="${esc(id)}" style="width:auto;margin-left:6px">${(() => {
@@ -303,6 +303,17 @@ function peopleView() {
             const o = S.offapp.find((x) => "off:" + x.id === w);
             openDetails({ off: true, rec: o });
           } else openDetails({ id: w });
+        }),
+    );
+  /* James (Nov 2026): "I need it for subcontractors and companies as well" – someone not on the app yet (an employee,
+     a subcontractor or another company's worker) is invited from their card: their details open with Invite ticked */
+  $("main")
+    .querySelectorAll(".pp-inv")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          const o = S.offapp.find((x) => "off:" + x.id === b.dataset.w);
+          if (o) openDetails({ off: true, rec: o, invite: true });
         }),
     );
   $("pp-rf")

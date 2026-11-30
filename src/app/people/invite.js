@@ -14,10 +14,10 @@ export { canInvite, inviteBoxHtml, invitePerson, inviteTicked };
    editing someone already kept "not on the app", so changing their details never emails them by surprise. */
 const INV_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const canInvite = () => !!(S.invites && ownerMode());
-function inviteBoxHtml(rec) {
+function inviteBoxHtml(rec, tick) {
   if (!canInvite()) return "";
   return `<div class="card inv-box">
-    <label class="inl inv-tick"><input type="checkbox" id="dt-inv" ${rec ? "" : "checked"}> <b>Invite them to the app</b></label>
+    <label class="inl inv-tick"><input type="checkbox" id="dt-inv" ${rec && !tick ? "" : "checked"}> <b>Invite them to the app</b></label>
     <div class="who">They'll get an email with the link. They sign in with their email address and a code we email them each time – no password. Fill in their email address below.${rec ? " Their details move across with them." : " Untick this for someone who won't use the app."}</div>
   </div>`;
 }

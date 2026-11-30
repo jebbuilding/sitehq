@@ -21,11 +21,14 @@ function coShort() {
     "the company"
   );
 }
-/* where the company is, as [lat, lon]: set in Company details (company.lat/lon), else the weather feed's home place
+/* where the company is, as [lat, lon]: set in Company details (company.lat/lon), else from the postcode in its address,
+   else the weather feed's home place
    (the place named after the company's town, else its first place that isn't a site); null when nothing says */
 function coHome() {
   const c = coRec();
   if (c.lat != null && c.lon != null && c.lat !== "" && c.lon !== "") return [+c.lat, +c.lon];
+  /* found from the postcode in the company's address (sites/maps-pins.js › coHomeFind) */
+  if (S.coHomeLL) return S.coHomeLL;
   const f = S.wxFeed;
   const pl = (f && Array.isArray(f.places) ? f.places : []).filter(
     (p) => p && p.lat != null && p.lon != null,

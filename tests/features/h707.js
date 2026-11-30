@@ -266,7 +266,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await D.locator('#vP').click();await p.waitForTimeout(600);
  const mk=D.locator('[data-lad="0"]');
  ok(await mk.count()===1,'the ladder shows on the Plan (L1)');
- const bb=await mk.boundingBox(),sc=await p.evaluate(()=>window.__scaf.PV().s);
+ await mk.scrollIntoViewIfNeeded();await p.waitForTimeout(300);const bb=await mk.boundingBox(),sc=await p.evaluate(()=>window.__scaf.PV().s);
  await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.mouse.move(bb.x+bb.width/2+sc*1.2,bb.y+bb.height/2,{steps:6});await p.mouse.move(bb.x+bb.width/2+sc*2.5,bb.y+bb.height/2,{steps:6});await p.mouse.up();await p.waitForTimeout(800);
  const acc1=await p.evaluate(()=>window.__scaf.state().access[0]);
  const LD2=await L();

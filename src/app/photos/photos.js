@@ -546,6 +546,12 @@ async function stampPhoto(file, info) {
   cv.height = h;
   const g = cv.getContext("2d");
   g.drawImage(img, 0, 0, w, h);
+  /* James (Nov 2026): "when taking photos with the geo tag, I need the option to not have anything on the photo" –
+     info.clean: the picture as taken (just shrunk), its details kept only with the record */
+  if (info.clean)
+    return new Promise((res, rej) =>
+      cv.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.88),
+    );
   const base = Math.min(w, h * 0.8),
     fs = Math.max(13, Math.round(base * 0.03)),
     lh = Math.round(fs * 1.38),
@@ -923,6 +929,7 @@ function openPhoto() {
     <label for="p-temp">Temperature °C (optional)<input id="p-temp" inputmode="numeric" maxlength="4" placeholder="e.g. 12"></label></div>
     <div class="who" id="p-wxnote"></div>
     <label class="tick"><input type="checkbox" id="p-geo" ${store.get("jeb.geo", true) ? "checked" : ""}> <span>📍 <b>Geo-tag the photos</b> (add the GPS position to the photo and its stamp). Untick to leave the location off.</span></label>
+    <label class="tick"><input type="checkbox" id="p-clean" ${store.get("jeb.clean", false) ? "checked" : ""}> <span>🖼️ <b>Nothing on the photo</b> – keep the picture clean. The address, date, location and your name are still saved with it in the app.</span></label>
     <div class="who">The address, date and time, company, your name${myTrade() ? " and trade (" + esc(myTrade()) + ")" : " and trade"} are added automatically.</div>
     <div class="who" id="p-prog"></div>
     ${formFoot(false, "Send photos")}`,
@@ -1025,6 +1032,8 @@ async function savePhotos() {
   if (wxk) store.set("jeb.wx", { kind: wxk, temp: wxt, at: Date.now() });
   const geo = !!($("p-geo") && $("p-geo").checked);
   store.set("jeb.geo", geo);
+  const clean = !!($("p-clean") && $("p-clean").checked);
+  store.set("jeb.clean", clean);
   let here = null;
   $("f-save").disabled = true;
   let ok = 0,
@@ -1125,6 +1134,7 @@ async function savePhotos() {
             trade,
           };
       if (geo && info.lat == null) noLoc++;
+      info.clean = clean;
       const blob = await stampPhoto(f, info);
       const r = await submitJob({
         coll: "photos",
@@ -1141,6 +1151,7 @@ async function savePhotos() {
           lon: info.lon,
           alt: info.alt,
           siteLoc: !!info.siteLoc,
+          ...(clean ? { clean: true } : {}),
           weather,
           trade,
           created: Date.now(),

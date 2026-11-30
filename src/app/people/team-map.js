@@ -5,7 +5,7 @@ import { S, ownerMode } from "../core/state.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { siteLabel } from "../sites/job-details.js";
 import { smpMiles, smpRouteUrl } from "../sites/map-people.js";
-import { pcGeo, pcOf } from "../sites/maps-pins.js";
+import { coHomeFind, pcGeo, pcOf } from "../sites/maps-pins.js";
 import { smOpenWith } from "../sites/sites-map.js";
 export { tmpOpen };
 /* James (Nov 2026): "In employees allow me to have a map of where they live in relation to head office or jobs or
@@ -16,6 +16,7 @@ export { tmpOpen };
 async function tmpOpen() {
   if (!ownerMode()) return;
   toast("Finding everyone on the map…");
+  await coHomeFind();
   const geo = async (pc) => (pc ? await pcGeo(pc) : null);
   const people = [];
   for (const w of teamIds()) {
@@ -27,6 +28,37 @@ async function tmpOpen() {
       st: "emp",
       name: nameOf(w),
       sub: d.trade || "",
+      pc,
+      lat: ll ? ll.lat : null,
+      lon: ll ? ll.lon : null,
+    });
+  }
+  /* James (Nov 2026): "I need it for subcontractors and companies as well" – people not on the app (employees,
+     subcontractors, other companies' workers) from the details kept for them, and the companies from their address */
+  const ROLEN = { employee: "Employee", sub: "Subcontractor", company: "Other company" };
+  for (const o of S.offapp || []) {
+    const d = o.details || {};
+    const pc = pcOf(d.postcode || "") || pcOf(d.address || "");
+    const ll = await geo(pc);
+    people.push({
+      k: "person",
+      st: "emp",
+      name: d.fullName || o.name || "Not named",
+      sub: [ROLEN[o.role || "sub"], d.trade, "not on the app"].filter(Boolean).join(" · "),
+      pc,
+      lat: ll ? ll.lat : null,
+      lon: ll ? ll.lon : null,
+    });
+  }
+  for (const fm of S.firms || []) {
+    const pc = pcOf(fm.postcode || "") || pcOf(fm.address || "");
+    const ll = await geo(pc);
+    people.push({
+      k: "person",
+      st: "emp",
+      firm: true,
+      name: fm.name || "Company",
+      sub: ["🏢 Company", fm.trades].filter(Boolean).join(" · "),
       pc,
       lat: ll ? ll.lat : null,
       lon: ll ? ll.lon : null,
@@ -87,7 +119,7 @@ async function tmpOpen() {
       (f === "mers" && p.k === "mer"),
     keyHtml: `<span><i class="tmp-dot tmp-emp"></i> Where someone lives</span><span><i class="tmp-dot tmp-job"></i> Live job</span><span><i class="tmp-dot tmp-mer"></i> Merchant</span><span>🏠 Head office</span>${
       people.some((p) => p.lat == null)
-        ? `<span class="who">Not on the map (no home postcode): ${esc(
+        ? `<span class="who">Not on the map (no postcode): ${esc(
             people
               .filter((p) => p.lat == null)
               .map((p) => p.name)
@@ -101,7 +133,7 @@ async function tmpOpen() {
       const ho = home ? smpMiles([p.lat, p.lon], home) : null;
       const nj = nearest(p, jobs);
       const nm = nearest(p, mers);
-      return `<b>${esc(p.name)}</b><div class="who">${p.sub ? esc(p.sub) + " · " : ""}lives near ${esc(p.pc)}</div>
+      return `<b>${esc(p.name)}</b><div class="who">${p.sub ? esc(p.sub) + " · " : ""}${p.firm ? "based" : "lives"} near ${esc(p.pc)}</div>
         ${ho != null ? `<div class="drow"><span>🏠 Head office</span><b>${fmt(ho)}</b></div>` : ""}
         ${nj ? `<div class="drow"><span>Nearest job: ${esc(siteLabel(nj[0].name))}</span><b>${fmt(nj[1])}</b></div>` : ""}
         ${nm ? `<div class="drow"><span>Nearest merchant: ${esc(nm[0].name)}</span><b>${fmt(nm[1])}</b></div>` : ""}

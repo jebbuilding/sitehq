@@ -12,6 +12,7 @@ import { siteRec } from "../photos/photos.js";
 import { myName } from "../survey/door-window-survey.js";
 export {
   autoPins,
+  coHomeFind,
   dropPin,
   enhanceAddrs,
   gmapDir,
@@ -75,9 +76,20 @@ async function pcGeo(pc) {
   }
   return PCGEO[pc];
 }
+/* James (Nov 2026): "in where everyone lives head office is not at the right location but in the town centre of
+   Exmouth" – head office is put where the postcode in Company details says, not on the town's weather place */
+async function coHomeFind() {
+  const c = (S.settings || {}).company || {};
+  if (c.lat != null && c.lat !== "") return;
+  const pc = pcOf(c.postcode || "") || pcOf(c.address || "");
+  if (!pc) return;
+  const ll = await pcGeo(pc);
+  if (ll) S.coHomeLL = [ll.lat, ll.lon];
+}
 async function autoPins() {
   if (!ownerMode() || S.autoPinsDone) return;
   S.autoPinsDone = true;
+  await coHomeFind();
   for (const c of S.clients || []) {
     if (c.lat != null) continue;
     const pc = pcOf(c.postcode || "") || pcOf(c.address || "");

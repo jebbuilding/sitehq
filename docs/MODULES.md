@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 338 files, 6543 KB, 155128 lines.
-- 2971 names declared at the top level (the shared scope); 1499 of them are used by a file other than the one that declares them.
+- 338 files, 6546 KB, 155197 lines.
+- 2972 names declared at the top level (the shared scope); 1500 of them are used by a file other than the one that declares them.
 - 3553 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 291 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -554,7 +554,7 @@ BOOT: get the platform (database, user, files, downloads), work out who is signe
 
 COMPANY NAMES: the company's and account holder's names, from the company details
 
-- 55 lines, 2.1 KB. Declares 7 names, 6 used elsewhere.
+- 58 lines, 2.3 KB. Declares 7 names, 6 used elsewhere.
 - **Used elsewhere:** `bossFirst` (62), `bossName` (28), `coName` (21), `coShort` (16), `coTown` (5), `coHome` (3)
 - **Uses names from 1 files:** `core/state.js` (1)
 - **Used by 87 files**
@@ -1598,7 +1598,7 @@ PORTAL ACCESS: Setup › 🏡 Client portal – which parts of the portal client
 
 PROFILE PHOTOS
 
-- 530 lines, 23 KB. Declares 9 names, 4 used elsewhere.
+- 541 lines, 24 KB. Declares 9 names, 4 used elsewhere.
 - **Used elsewhere:** `avatarHtml` (7), `personPhoto` (2), `myDetailsView` (1), `peopleView` (1)
 - **Uses names from 24 files:** `people/personal-documents.js` (7), `core/helpers.js` (6), `owner/owner.js` (6), `files/files.js` (4), `people/leavers.js` (4), `people/personal-details.js` (4), `people/reminders.js` (3), `chat/chat.js` (2), `files/cut-outs.js` (2), `people/login-help.js` (2), `planner/holidays.js` (2), `sales/sig-setup.js` (2), `timesheets/working-day.js` (2), `core/company-names.js` (1), `core/privacy-notice.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/employment-types.js` (1), `people/invite.js` (1), `people/subcontractor-agreement.js` (1), `people/team-map.js` (1), `photos/photos.js` (1), `survey/door-window-survey.js` (1)
 - **Used by 8 files**
@@ -1634,9 +1634,9 @@ SUBCONTRACTOR AGREEMENT: fill in, both sign on the device (or print to sign), sa
 
 TEAM MAP: where everyone lives, against head office, the jobs and the merchants
 
-- 111 lines, 4.7 KB. Declares 1 names, 1 used elsewhere.
+- 143 lines, 5.8 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `tmpOpen` (1)
-- **Uses names from 8 files:** `core/helpers.js` (2), `core/state.js` (2), `owner/owner.js` (2), `sites/map-people.js` (2), `sites/maps-pins.js` (2), `core/company-names.js` (1), `sites/job-details.js` (1), `sites/sites-map.js` (1)
+- **Uses names from 8 files:** `sites/maps-pins.js` (3), `core/helpers.js` (2), `core/state.js` (2), `owner/owner.js` (2), `sites/map-people.js` (2), `core/company-names.js` (1), `sites/job-details.js` (1), `sites/sites-map.js` (1)
 - **Used by 1 files**
 
 ### `people/wage-calc.js`
@@ -1688,7 +1688,7 @@ Photo test: plain phone file boxes, to tell an app/phone problem from a SiteHQ o
 
 PHOTOS
 
-- 1172 lines, 41 KB. Declares 52 names, 31 used elsewhere.
+- 1183 lines, 41 KB. Declares 52 names, 31 used elsewhere.
 - **Used elsewhere:** `BRGB` (51), `pdfLogo` (31), `siteRec` (26), `loadImage` (13), `photoViewer` (7), `vidExt` (6), `audTag` (5), `photoTile` (5), `readExif` (5), `VID_MAX` (5), `audExt` (4), `exifDate` (4), `myTrade` (4), `stampPhoto` (4), `wireVoice` (4), `openPhoto` (3), `brandHex` (2), `isAud` (2), `isVid` (2), `logoId` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
 - **Uses names from 24 files:** `core/helpers.js` (8), `core/sheet.js` (6), `drawing/trade-drawings.js` (5), `core/company-names.js` (4), `core/state.js` (4), `files/outbox.js` (4), `core/fields.js` (3), `files/files.js` (3), `core/tabs-week.js` (2), `core/viewer.js` (2), `files/in-app-files.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `clients/portal-calendar.js` (1), `clients/portal.js` (1), `owner/deleted-items.js` (1), `owner/owner.js` (1), `photos/doc-scan.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/tiles.js` (1), `sites/trade-sites.js` (1)
 - **Used by 97 files**
@@ -2732,8 +2732,8 @@ MAP PEOPLE: on the sites map, how far a trade, person or company is from each jo
 
 MAPS & PINS: tap any address to open it in maps, drop a pin and send it
 
-- 561 lines, 23 KB. Declares 26 names, 10 used elsewhere.
-- **Used elsewhere:** `pcOf` (6), `gmapDir` (5), `pcGeo` (5), `miniMap` (4), `dropPin` (2), `hereNow` (2), `autoPins` (1), `enhanceAddrs` (1), `initMapsPins` (1), `parseLatLon` (1)
+- 573 lines, 23 KB. Declares 27 names, 11 used elsewhere.
+- **Used elsewhere:** `pcOf` (6), `gmapDir` (5), `pcGeo` (5), `miniMap` (4), `dropPin` (2), `hereNow` (2), `autoPins` (1), `coHomeFind` (1), `enhanceAddrs` (1), `initMapsPins` (1), `parseLatLon` (1)
 - **Uses names from 11 files:** `chat/chat.js` (4), `core/sheet.js` (4), `core/helpers.js` (3), `core/state.js` (2), `files/outbox.js` (2), `clients/address-book.js` (1), `clients/clients.js` (1), `clients/quick-enquiry.js` (1), `core/tabs-week.js` (1), `photos/photos.js` (1), `survey/door-window-survey.js` (1)
 - **Used by 17 files**
 
