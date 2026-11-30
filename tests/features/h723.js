@@ -33,12 +33,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const close=async()=>{await p.click('#viewer-close');await p.waitForTimeout(1200)};
  await openJob(SITE);
  await D.locator('#q_go').click();await p.waitForTimeout(1500);
- ok(await D.locator('#cauto').isChecked()&&await D.locator('#cpl').evaluate(e=>e.open),'with no prices yet, My scaffold prices is open to fill in');
+ ok(await D.locator('#cauto').isChecked()&&await D.locator('#cplnone').isVisible()&&await D.locator('#prpg').isHidden(),'with no prices yet, the costing says to put them in under 💷 My prices');
+ /* James (Nov 2026): "put the prices for the scaffolding in a tab from inside the scaffolding tab" */
+ await D.locator('#cplgo').click();await p.waitForTimeout(300);
+ ok(await D.locator('#prpg').isVisible()&&await D.locator('.scf-main').isHidden()&&await D.locator('#tbP').getAttribute('aria-pressed')==='true','💷 My prices opens its own page in place of the design');
  const fillP=async(k,v)=>{const e=D.locator('#cpl_'+k);await e.fill(v);await e.dispatchEvent('input');};
  await fillP('rate','10');await fillP('weeksIn','4');await fillP('pct','10');await fillP('chim','150');await fillP('deliv','60');await p.waitForTimeout(400);
  const st=await p.evaluate(()=>{const S=window.__scaf.state();const runs=S.blocks.filter(b=>b.type==='run');return {a:runs.reduce((t,b)=>t+(+b.len||0)*(+b.ht||0),0),ch:S.blocks.filter(b=>b.type==='chim').length}});
  const tot=await D.locator('#ctot').innerText();
  const want=Math.round(st.a*10*100)/100;
+ await D.locator('#prpg').screenshot({path:OUT+'scf-pricelist.png'});await D.locator('#prback').click();await p.waitForTimeout(400);
+ ok(await D.locator('.scf-main').isVisible()&&await D.locator('#prpg').isHidden()&&await D.locator('#tbD').getAttribute('aria-pressed')==='true','✓ Done goes back to the design');
+ ok(!(await D.locator('#cplnone').isVisible()),'the "no prices yet" note goes once they are in');
  ok(await D.locator('#cman').isHidden(),'the hand-typed rate is put away while the price list is used');
  ok(/Chimney scaffold/.test(tot)&&/1 × £150/.test(tot)&&/Delivery and collection/.test(tot),'chimney scaffold and delivery are priced off the drawing ('+st.ch+' chimney)');
  ok(tot.includes(st.a.toFixed(1)+' m²'),'the scaffold is measured off the drawing: '+st.a.toFixed(1)+' m²');
@@ -47,8 +53,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const tot2=await D.locator('#ctot').innerText();
  const hire=Math.round(st.a*10*100)/100+150*st.ch;
  ok(/Extra hire: 2 weeks over the 4-week contract/.test(tot2)&&tot2.includes('× 10% × 2 wk'),'6 weeks needed: 2 weeks extra hire at 10% a week of the hire price');
- await D.locator('#cpl').screenshot({path:OUT+'scf-pricelist.png'});await D.locator('#cpl summary').click();await p.waitForTimeout(200);
- await D.locator('.cost').scrollIntoViewIfNeeded();await p.waitForTimeout(300);
+  await D.locator('.cost').scrollIntoViewIfNeeded();await p.waitForTimeout(300);
  await D.locator('.cost').screenshot({path:OUT+'scf-prices.png'});
  /* fully adjustable with the scaffolder: change a count, a rate, and add his own item */
  const setI=async(sel,v)=>{const e=D.locator(sel);await e.fill(v);await e.dispatchEvent('input');await p.waitForTimeout(250);};
@@ -58,13 +63,34 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await setI('[data-or=base]','11');
  ok((await D.locator('#ctot').innerText()).includes('@ £11.00 per m²'),'the scaffold rate changed to £11 for this job');
  await setI('[data-or=base]','');await setI('[data-oq=chim]','');
- await D.locator('#cpl').evaluate(e=>e.open=true);await D.locator('#cpladd').click();await p.waitForTimeout(250);
+ await D.locator('#tbP').click();await p.waitForTimeout(300);await D.locator('#cpladd').click();await p.waitForTimeout(250);
  await setI('#cplown [data-ownf=n]','Scaffold alarm');await setI('#cplown [data-ownf=p]','45');
+ await D.locator('#tbD').click();await p.waitForTimeout(400);
  ok(await D.locator('[data-oq^=o_]').count()===1,'his own item (Scaffold alarm, £45 each) shows on the job');
  await setI('[data-oq^=o_]','1');
  ok(/Scaffold alarm/.test(await D.locator('#ctot').innerText()),'1 scaffold alarm goes on the price');
  await D.locator('#cjobw').screenshot({path:OUT+'scf-adjust.png'});
  await setI('[data-oq^=o_]','');
+ /* James (Nov 2026): "tie the building with a cost per tie, rakers" */
+ await D.locator('#tbP').click();await p.waitForTimeout(300);await setI('#cpl_tie','12');await setI('#cpl_raker','25');await D.locator('#tbD').click();await p.waitForTimeout(400);
+ const nt=+(await D.locator('[data-oq=tie]').getAttribute('placeholder'));
+ ok(nt>0&&(await D.locator('#ctot').innerText()).includes(nt+' × £12.00'),'ties into the building are counted off the drawing ('+nt+') at £12 a tie');
+ ok(/type how many/.test(await D.locator('#cjob').innerText())&&!/Rakers/.test(await D.locator('#ctot').innerText()),'rakers wait for a number');
+ await setI('[data-oq=raker]','4');
+ ok((await D.locator('#ctot').innerText()).includes('4 × £25.00')&&(await D.locator('#cja_raker').innerText())==='£100.00','4 rakers typed in: £100');
+ await D.locator('#cjobw').screenshot({path:OUT+'scf-ties.png'});
+ await setI('[data-oq=raker]','');await D.locator('#tbP').click();await p.waitForTimeout(300);await setI('#cpl_tie','');await setI('#cpl_raker','');await D.locator('#tbD').click();await p.waitForTimeout(400);
+ /* James (Nov 2026): "parking, permits, extra boards, no board lifts, beams, extra walking, 8% … a week after 4 weeks", "inspection" */
+ await D.locator('#tbP').click();await p.waitForTimeout(300);
+ ok(await D.locator('#cpl_park').count()&&await D.locator('#cpl_permit').count()&&await D.locator('#cpl_board').count()&&await D.locator('#cpl_nolift').count()&&await D.locator('#cpl_walk').count()&&await D.locator('#cpl_insp').count()&&(await D.locator('#prpg').innerText()).includes('Beams (£ per beam)'),'the price list has parking, permits, extra boards, lifts with no boards, beams, extra walking and inspections');
+ await setI('#cpl_insp','40');await setI('#cpl_park','15');await setI('#cpl_board','3');await setI('#cpl_pct','');await D.locator('#tbD').click();await p.waitForTimeout(400);
+ let tt=await D.locator('#ctot').innerText();
+ok(tt.includes('6 × £40.00')&&tt.includes('6 weeks × £15.00'),'6 weeks needed: 6 inspections and 6 weeks of parking');
+ ok(tt.includes('× 8% × 2 wk'),'with no % put in, each week after the 4 is 8% of the hire price');
+ await setI('[data-oq=board]','10');
+ ok((await D.locator('#ctot').innerText()).includes('10 × £3.00'),'10 extra boards typed in on the job');
+ await D.locator('#cjobw').screenshot({path:OUT+'scf-more.png'});
+ await setI('[data-oq=board]','');await D.locator('#tbP').click();await p.waitForTimeout(300);await setI('#cpl_insp','');await setI('#cpl_park','');await setI('#cpl_board','');await setI('#cpl_pct','10');await D.locator('#tbD').click();await p.waitForTimeout(400);
  /* this job only: a 6-week contract at 15% – no extra hire for 6 weeks; then 8 weeks is 2 × 15% */
  await D.locator('#cwin').fill('6');await D.locator('#cwin').dispatchEvent('input');await D.locator('#cpct').fill('15');await D.locator('#cpct').dispatchEvent('input');await p.waitForTimeout(300);
  ok(!/Extra hire/.test(await D.locator('#ctot').innerText()),'this job on a 6-week contract: no extra hire for 6 weeks');
@@ -86,6 +112,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  /* untick: back to a typed rate */
  await D.locator('#cauto').uncheck();await D.locator('#cauto').dispatchEvent('input');await p.waitForTimeout(300);
  ok(await D.locator('#cman').isVisible(),'untick it to type a rate by hand instead');
+ /* on a tablet (iPad, upright) the tabs are at the top, big enough to tap */
+ await p.setViewportSize({width:820,height:1180});await p.waitForTimeout(500);
+ await D.locator('#tbP').click();await p.waitForTimeout(400);
+ const tb=await D.locator('#tbP').boundingBox();const rate=await D.locator('#cpl_rate').boundingBox();
+ ok(tb&&tb.height>=44&&rate&&rate.x+rate.width<=820&&await D.locator('#prpg').isVisible(),'on an iPad the 💷 My prices tab is big enough to tap and the price list fits the screen');
+ await p.screenshot({path:OUT+'scf-pricetab-ipad.png'});
+ await D.locator('#tbD').click();await p.waitForTimeout(300);
+ ok(await D.locator('.scf-main').isVisible(),'and 🏗️ Design goes back');
  }catch(e){console.log('FAIL',e.message);bad++;}
  await b.close();console.log(bad?'h723: '+bad+' failed':'h723: all passed');process.exit(bad?1:0);
 })();

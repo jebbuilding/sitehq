@@ -71,7 +71,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .liftwarn{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin:4px 0 8px}.liftwarn button{text-align:left;min-height:44px;height:auto;padding:6px 12px}
 .arow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.1fr) 40px;gap:6px;align-items:end;margin-bottom:6px}.arow label{margin:0 0 3px}
 .cost{margin-top:18px;border-top:2px solid var(--line);padding-top:14px}.cxrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 40px;gap:6px;margin-bottom:6px}
-.cpl{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cpl summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}.cplr{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;margin:6px 0}.cplr label{margin:0}.ctab td small{display:block;opacity:.7}.cjr{display:grid;grid-template-columns:minmax(0,1fr) 92px 62px 84px 90px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.cjr small{display:block;opacity:.7;font-weight:400}.cjn{font-weight:600;font-size:14px}.cju{font-size:13px;white-space:nowrap}.cja{text-align:right;font-variant-numeric:tabular-nums}.cjch .cjn{color:var(--accent,#8a1c1c)}.cjr input{min-height:44px}.cplo{display:grid;grid-template-columns:minmax(0,1fr) 130px 90px 40px;gap:6px;margin:6px 0}@media (max-width:560px){.cjr{grid-template-columns:minmax(0,1fr) 84px 84px;}.cjr .cju{display:none}.cjr .cja{grid-column:1/-1}.cplo{grid-template-columns:minmax(0,1fr) 90px 40px}.cplo select{grid-column:1/-1}}.ctab{width:100%;margin-top:12px}.ctab td{padding:6px 4px}.ctab td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ctab tr.tot td{font:600 20px Oswald,sans-serif;border-top:2px solid var(--ink)}
+.scf-tabs{display:flex;gap:8px;max-width:1240px;margin:0 auto 10px;position:sticky;top:0;z-index:5;background:var(--sheet);padding:6px 0}.scf-tabs button{min-height:48px;flex:0 1 auto;padding:0 18px;font-weight:600}.scf-tabs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}.scf-prices{max-width:760px;margin:0 auto;padding:4px 0 40px}.cplgo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cplgo button{min-height:44px}.cplr{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;margin:6px 0}.cplr label{margin:0}.ctab td small{display:block;opacity:.7}.cjr{display:grid;grid-template-columns:minmax(0,1fr) 92px 62px 84px 90px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.cjr small{display:block;opacity:.7;font-weight:400}.cjn{font-weight:600;font-size:14px}.cju{font-size:13px;white-space:nowrap}.cja{text-align:right;font-variant-numeric:tabular-nums}.cjch .cjn{color:var(--accent,#8a1c1c)}.cjr input{min-height:44px}.cplo{display:grid;grid-template-columns:minmax(0,1fr) 130px 90px 40px;gap:6px;margin:6px 0}@media (max-width:560px){.cjr{grid-template-columns:minmax(0,1fr) 84px 84px;}.cjr .cju{display:none}.cjr .cja{grid-column:1/-1}.cplo{grid-template-columns:minmax(0,1fr) 90px 40px}.cplo select{grid-column:1/-1}}.ctab{width:100%;margin-top:12px}.ctab td{padding:6px 4px}.ctab td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ctab tr.tot td{font:600 20px Oswald,sans-serif;border-top:2px solid var(--ink)}
 .x{padding:0;font-size:20px;color:var(--mute)}
 .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;color:var(--ink)}.chk input{width:22px;min-height:22px;flex:none}
 .up{border:2px dashed var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--sheet)}
@@ -96,7 +96,7 @@ tr.on td{background:color-mix(in srgb,var(--redi) 12%,transparent)}
 .only{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:8px;white-space:nowrap;vertical-align:middle}
 input[readonly]{background:transparent;border-style:dashed}
 `;
-const SCF_HTML = `<div class="scaf"><div class="scf-main">
+const SCF_HTML = `<div class="scaf"><div class="scf-tabs" role="group" aria-label="Scaffold designer pages"><button id="tbD" aria-pressed="true">🏗️ Design</button><button id="tbP" aria-pressed="false">💷 My prices</button></div><div class="scf-main">
 <div class="top" hidden><span class="sub" id="jobsub"></span></div>
 
 <section class="card">
@@ -212,7 +212,7 @@ const SCF_HTML = `<div class="scaf"><div class="scf-main">
     <label class="chk"><input type="checkbox" id="cauto"> Price it from my price list (counted off the drawing)</label>
     <div class="two" id="cautof"><div><label for="cweeks">Hire weeks needed</label><input id="cweeks" type="number" min="0" step="1" inputmode="numeric" placeholder="Same as contract"></div><div><label for="cwin">Weeks in the contract</label><input id="cwin" type="number" min="0" step="1" inputmode="numeric" placeholder="As in my prices"></div><div><label for="cpct">% per week after that</label><input id="cpct" type="number" min="0" step="0.1" inputmode="decimal" placeholder="As in my prices"></div></div>
     <div id="cjobw"><label style="margin-top:10px">This job – change any count or rate (empty = as counted / as in my prices)</label><div id="cjob"></div></div>
-    <details class="cpl" id="cpl"><summary>📋 My scaffold prices</summary><div class="sub">Put your prices in once – every scaffold is then priced from what's drawn. Leave anything you don't charge for empty. Shared by every job.</div><div id="cplf"></div><label style="margin-top:10px">Your own items</label><div id="cplown"></div><button id="cpladd">+ Add your own item</button></details>
+    <div class="cplgo"><span id="cplnone" class="sub">No prices in yet – put them in once under 💷 My prices.</span><button id="cplgo">💷 My prices</button></div>
     <div class="two" id="cman"><div><label for="cbasis">Price by</label><select id="cbasis"><option value="m">Per metre run</option><option value="m2">Per m² (length × height)</option></select></div>
     <div><label for="crate">Rate (£)</label><input id="crate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
     <label style="margin-top:12px">Extras</label><div id="cx"></div><button id="cxadd">+ Add extra</button>
@@ -224,6 +224,13 @@ const SCF_HTML = `<div class="scaf"><div class="scf-main">
 </section>
 </div>
 </div>
+<div class="scf-prices" id="prpg" hidden><section class="card">
+  <h2>💷 My scaffold prices <span class="only">🔒 Only you can see this</span></h2>
+  <div class="sub">Put your prices in once – every scaffold is then priced from what's drawn. Leave anything you don't charge for empty. Shared by every job, on every device.</div>
+  <div id="cplf"></div>
+  <label style="margin-top:14px">Your own items</label><div id="cplown"></div><button id="cpladd">+ Add your own item</button>
+  <div style="margin-top:16px"><button id="prback" class="pri">✓ Done – back to the design</button></div>
+</section></div>
 <div class="toast" id="toast"></div></div>
 `;
 /* R: the shadow root the markup is in; host: what SiteHQ gives it (drawing/scaffold-jobs.js) */
@@ -7275,14 +7282,22 @@ function scfEngine(R, host) {
   const PRL = [
     ["rate", "Erect, hire and strike (£ per m or m²)"],
     ["weeksIn", "Weeks of hire in the contract price (4 if empty)"],
-    ["pct", "Each week after that (% of the hire price)"],
+    ["pct", "Each week after that (% of the hire price, 8 if empty)"],
     ["chim", "Chimney scaffold (£ each)"],
     ["load", "Loading bay (£ each)"],
     ["bird", "Birdcage (£ per m² of floor)"],
     ["troof", "Temporary roof (£ per m² it covers)"],
     ["stair", "Stair tower (£ each)"],
     ["ladder", "Ladder access (£ each)"],
-    ["beam", "Beams over extensions / conservatories (£ per beam)"],
+    ["beam", "Beams (£ per beam)"],
+    ["tie", "Ties into the building (£ per tie)"],
+    ["raker", "Rakers (£ each)"],
+    ["board", "Extra boards (£ per board)"],
+    ["nolift", "Lifts with no boards (£ per lift)"],
+    ["walk", "Extra walking / long carry (£ per job)"],
+    ["insp", "Inspection (£ each – one a week)"],
+    ["park", "Parking (£ per week)"],
+    ["permit", "Permits / licences (£ each)"],
     ["hop", "Inside hop-up boards (£ per m run)"],
     ["net", "Debris netting (£ per m²)"],
     ["sheet", "Sheeting (£ per m²)"],
@@ -7294,8 +7309,16 @@ function scfEngine(R, host) {
   /* James: "the cost page needs to be fully adjustable so I go through with my scaffolder and add more if needed" –
      every line is counted off the drawing and priced from the list, and on each job any count or rate can be changed
      (S.cost.oq / S.cost.or, by line); his own items (S.prices.own) sit alongside the standard ones */
-  const PRU = { each: "each", m: "m", m2: "m²", job: "job" };
+  const PRU = { each: "each", m: "m", m2: "m²", job: "job", wk: "week" };
+  const PR_TYPE = ["raker", "board", "nolift", "walk", "permit"];
   const f1x = (n) => (Math.round(n * 10) / 10).toString();
+  /* the hire weeks: in the contract (4 if not set), % a week after that (8 if not set), and the weeks needed */
+  function hireWk() {
+    const P = S.prices,
+      jv = (v, d) => (v === "" || v == null ? d : +v || 0),
+      wIn = jv(S.cost.win, jv(P.weeksIn, 4));
+    return { wIn, pct: jv(S.cost.pct, jv(P.pct, 8)), wk: jv(S.cost.weeks, wIn) };
+  }
   function costItems() {
     const P = S.prices,
       m2 = P.basis !== "m",
@@ -7306,11 +7329,13 @@ function scfEngine(R, host) {
       acc = (t) => (S.access || []).filter((a) => a.type === t).length,
       area = (t) =>
         S.blocks.filter((b) => b.type === t).reduce((x, b) => x + num(b.len, 0) * num(b.wid, 0), 0);
-    let beams = 0;
+    let beams = 0,
+      ties = 0;
     try {
       const T = totalsMap();
       Object.keys(T).forEach((k) => {
         if (/(ladder|unit) beam/i.test(k)) beams += T[k].q;
+        if (/tie anchor/i.test(k)) ties += T[k].q;
       });
     } catch (e) {}
     const trA = S.blocks
@@ -7335,6 +7360,26 @@ function scfEngine(R, host) {
       { k: "stair", d: "Stair tower", n: acc("stair"), u: "each", p: P.stair },
       { k: "ladder", d: "Ladder access", n: acc("ladder"), u: "each", p: P.ladder },
       { k: "beam", d: "Beams over extensions and conservatories", n: beams, u: "each", p: P.beam },
+      /* James (Nov 2026): "tie the building with a cost per tie, rakers" – ties counted off the drawing (one ring bolt
+         each); rakers aren't drawn, so their number goes in on the job */
+      { k: "tie", d: "Ties into the building", n: ties, u: "each", p: P.tie },
+      { k: "raker", d: "Rakers", n: 0, u: "each", p: P.raker },
+      /* James (Nov 2026): "parking, permits, extra boards, no board lifts, beams, extra walking … inspection" – what
+         can't be seen on the drawing is typed in on the job; an inspection a week and parking by the week, for the
+         weeks needed (not part of the hire that goes up by the % a week) */
+      { k: "board", d: "Extra boards", n: 0, u: "each", p: P.board },
+      { k: "nolift", d: "Lifts with no boards", n: 0, u: "each", p: P.nolift },
+      { k: "walk", d: "Extra walking / long carry", n: 0, u: "job", p: P.walk },
+      { k: "insp", d: "Inspections (one a week)", n: hireWk().wk, u: "each", p: P.insp, nohire: 1 },
+      { k: "park", d: "Parking", n: hireWk().wk, u: "wk", p: P.park, nohire: 1 },
+      {
+        k: "permit",
+        d: "Permits / licences",
+        n: pubM > 0 ? 1 : 0,
+        u: "each",
+        p: P.permit,
+        nohire: 1,
+      },
       { k: "hop", d: "Inside hop-up boards", n: +S.hop > 0 ? runM : 0, u: "m", p: P.hop },
       { k: "net", d: "Debris netting", n: S.clad === "25" ? runA : 0, u: "m2", p: P.net },
       { k: "sheet", d: "Sheeting", n: S.clad === "16" ? runA : 0, u: "m2", p: P.sheet },
@@ -7365,7 +7410,8 @@ function scfEngine(R, host) {
       x.ch = set(oq[x.k]) || set(or[x.k]);
     });
     const base = L[0];
-    if (!(base.q > 0)) L.forEach((x) => x.k === "deliv" && !x.ch && ((x.q = 0), (x.a = 0)));
+    if (!(base.q > 0))
+      L.forEach((x) => ["deliv", "insp", "park"].includes(x.k) && !x.ch && ((x.q = 0), (x.a = 0)));
     return L;
   }
   function autoCost() {
@@ -7381,7 +7427,7 @@ function scfEngine(R, host) {
             ? x.q === 1
               ? ""
               : `${f1x(x.q)} × ${money(x.r)}`
-            : `${f1x(x.q)}${x.u === "each" ? "" : " " + PRU[x.u]} × ${money(x.r)}`,
+            : `${f1x(x.q)}${x.u === "each" ? "" : " " + PRU[x.u] + (x.u === "wk" && x.q !== 1 ? "s" : "")} × ${money(x.r)}`,
         auto: 1,
       });
     L.slice(1).forEach((x) => {
@@ -7389,10 +7435,7 @@ function scfEngine(R, host) {
     });
     /* James: each week over the contract weeks is a percentage of the hire price (the scaffold and its extras,
        not delivery); the weeks and the percentage come from the price list and can be changed on each job */
-    const jv = (v, d) => (v === "" || v == null ? d : +v || 0),
-      wIn = jv(S.cost.win, jv(P.weeksIn, 4)),
-      pct = jv(S.cost.pct, +P.pct || 0),
-      wk = jv(S.cost.weeks, wIn),
+    const { wIn, pct, wk } = hireWk(),
       over = Math.max(0, wk - wIn),
       hire = b0.a + ex.reduce((t, x) => t + x.a, 0);
     if (over > 0 && pct > 0 && hire > 0)
@@ -7430,7 +7473,7 @@ function scfEngine(R, host) {
         v = (o, k) => esc(o[k] == null ? "" : String(o[k]));
       box.innerHTML = L.map(
         (x) =>
-          `<div class="cjr${x.ch ? " cjch" : ""}"><span class="cjn">${esc(x.d)}<small>${x.u === "job" ? "per job" : x.own && x.u === "each" ? "type how many" : `counted ${f1x(x.n)} ${PRU[x.u]}`}</small></span><input data-oq="${x.k}" type="number" min="0" step="0.1" inputmode="decimal" value="${v(oq, x.k)}" placeholder="${f1x(x.n)}" aria-label="${esc(x.d)}: how many"><span class="cju">${PRU[x.u]} × £</span><input data-or="${x.k}" type="number" min="0" step="0.01" inputmode="decimal" value="${v(or, x.k)}" placeholder="${esc(String(+x.p || 0))}" aria-label="${esc(x.d)}: rate"><b class="cja" id="cja_${x.k}"></b></div>`,
+          `<div class="cjr${x.ch ? " cjch" : ""}"><span class="cjn">${esc(x.d)}<small>${PR_TYPE.includes(x.k) && !x.n ? "type how many" : x.k === "insp" || x.k === "park" ? "for " + f1x(x.n) + " week" + (x.n === 1 ? "" : "s") : x.u === "job" ? "per job" : x.own && x.u === "each" ? "type how many" : `counted ${f1x(x.n)} ${PRU[x.u]}`}</small></span><input data-oq="${x.k}" type="number" min="0" step="0.1" inputmode="decimal" value="${v(oq, x.k)}" placeholder="${f1x(x.n)}" aria-label="${esc(x.d)}: how many"><span class="cju">${PRU[x.u]} × £</span><input data-or="${x.k}" type="number" min="0" step="0.01" inputmode="decimal" value="${v(or, x.k)}" placeholder="${esc(String(+x.p || 0))}" aria-label="${esc(x.d)}: rate"><b class="cja" id="cja_${x.k}"></b></div>`,
       ).join("");
     }
     L.forEach((x) => {
@@ -7489,6 +7532,16 @@ function scfEngine(R, host) {
       )
       .join("");
   }
+  /* James (Nov 2026): "put the prices for the scaffolding in a tab from inside the scaffolding tab" – 💷 My prices is a
+     page of its own beside 🏗️ Design (on a tablet too) */
+  function prTab(on) {
+    $("prpg").hidden = !on;
+    R.querySelector(".scf-main").hidden = on;
+    $("tbP").setAttribute("aria-pressed", String(on));
+    $("tbD").setAttribute("aria-pressed", String(!on));
+    const t = R.querySelector(".scaf");
+    if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView();
+  }
   function costTot() {
     const k = costCalc(),
       wantAuto = S.cost.auto !== false;
@@ -7496,7 +7549,7 @@ function scfEngine(R, host) {
     $("cautof").hidden = !wantAuto;
     $("cjobw").hidden = !k.auto;
     if (k.auto) cjobRows();
-    if (wantAuto && !k.auto) $("cpl").open = true;
+    $("cplnone").hidden = !(wantAuto && !k.auto);
     $("ctot").innerHTML =
       `<table class="ctab"><tr><td>${k.qty.toFixed(1)} ${k.unit} of scaffold runs @ ${money(k.rate)} per ${k.unit}</td><td>${money(k.base)}</td></tr>${k.ex.map((x) => `<tr><td>${esc(x.d || "Extra")}${x.how ? `<small>${esc(x.how)}</small>` : ""}</td><td>${money(x.a)}</td></tr>`).join("")}<tr><td>Subtotal</td><td>${money(k.sub)}</td></tr>${S.cost.vat ? `<tr><td>VAT 20%</td><td>${money(k.vat)}</td></tr>` : ""}<tr class="tot"><td>Total</td><td>${money(k.total)}</td></tr></table>`;
   }
@@ -7989,6 +8042,10 @@ function scfEngine(R, host) {
       /* SiteHQ: the price onto the job's estimate (drawing/scaffold-jobs.js) */
       if (host.toEstimate) host.toEstimate(costCalc(), S.job);
       else toast("Estimates are in SiteHQ");
+    } else if (t.id === "tbP" || t.id === "cplgo") {
+      prTab(true);
+    } else if (t.id === "tbD" || t.id === "prback") {
+      prTab(false);
     } else if (t.id === "cpladd") {
       S.prices.own = [...(S.prices.own || []), { id: uid(), n: "", u: "each", p: "" }];
       ownRows();
