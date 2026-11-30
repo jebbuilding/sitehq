@@ -71,7 +71,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .liftwarn{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin:4px 0 8px}.liftwarn button{text-align:left;min-height:44px;height:auto;padding:6px 12px}
 .arow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.1fr) 40px;gap:6px;align-items:end;margin-bottom:6px}.arow label{margin:0 0 3px}
 .cost{margin-top:18px;border-top:2px solid var(--line);padding-top:14px}.cxrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 40px;gap:6px;margin-bottom:6px}
-.scf-tabs{display:flex;gap:8px;max-width:1240px;margin:0 auto 10px;position:sticky;top:0;z-index:5;background:var(--sheet);padding:6px 0}.scf-tabs button{min-height:48px;flex:0 1 auto;padding:0 18px;font-weight:600}.scf-tabs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}.scf-prices{max-width:760px;margin:0 auto;padding:4px 0 40px}.cplgo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cplgo button{min-height:44px}.cplr{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;margin:6px 0}.cplr label{margin:0}.ctab td small{display:block;opacity:.7}.cjr{display:grid;grid-template-columns:minmax(0,1fr) 92px 62px 84px 90px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.cjr small{display:block;opacity:.7;font-weight:400}.cjn{font-weight:600;font-size:14px}.cju{font-size:13px;white-space:nowrap}.cja{text-align:right;font-variant-numeric:tabular-nums}.cjch .cjn{color:var(--accent,#8a1c1c)}.cjr input{min-height:44px}.cplo{display:grid;grid-template-columns:minmax(0,1fr) 130px 90px 40px;gap:6px;margin:6px 0}@media (max-width:560px){.cjr{grid-template-columns:minmax(0,1fr) 84px 84px;}.cjr .cju{display:none}.cjr .cja{grid-column:1/-1}.cplo{grid-template-columns:minmax(0,1fr) 90px 40px}.cplo select{grid-column:1/-1}}.ctab{width:100%;margin-top:12px}.ctab td{padding:6px 4px}.ctab td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ctab tr.tot td{font:600 20px Oswald,sans-serif;border-top:2px solid var(--ink)}
+.scf-tabs{display:flex;gap:8px;max-width:1240px;margin:0 auto 10px;position:sticky;top:0;z-index:5;background:var(--sheet);padding:6px 0}.scf-tabs button{min-height:48px;flex:0 1 auto;padding:0 18px;font-weight:600}.scf-tabs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}.scf-prices{max-width:760px;margin:0 auto;padding:4px 0 40px}.cplgo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.cplgo button{min-height:44px}.cplr{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;margin:6px 0}.cplr label{margin:0}.ctab td small{display:block;opacity:.7}.cjr{display:grid;grid-template-columns:minmax(0,1fr) 92px 62px 84px 90px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.cjr small{display:block;opacity:.7;font-weight:400}.cjn{font-weight:600;font-size:14px}.cju{font-size:13px;white-space:nowrap}.cja{text-align:right;font-variant-numeric:tabular-nums}.cjch .cjn{color:var(--accent,#8a1c1c)}.cjr input{min-height:44px}.cplo{display:grid;grid-template-columns:minmax(0,1fr) 130px 90px 40px;gap:6px;margin:6px 0}@media (max-width:560px){.cjr{grid-template-columns:minmax(0,1fr) 84px 84px;}.cjr .cju{display:none}.cjr .cja{grid-column:1/-1}.cplo{grid-template-columns:minmax(0,1fr) 90px 40px}.cplo select{grid-column:1/-1}}.ctab{width:100%;margin-top:12px}.ctab td{padding:6px 4px}.ctab td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ctab tr.tot td{font:600 20px Oswald,sans-serif;border-top:2px solid var(--ink)}
 .x{padding:0;font-size:20px;color:var(--mute)}
 .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;color:var(--ink)}.chk input{width:22px;min-height:22px;flex:none}
 .up{border:2px dashed var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--sheet)}
@@ -126,19 +126,19 @@ const SCF_HTML = `<div class="scaf"><div class="scf-tabs" role="group" aria-labe
 <div class="grid">
 <section class="card">
   <details class="qd" id="qd" open><summary><b>Building &amp; scaffold</b> — type the sizes and pick the style</summary>
-    <div class="two"><div><label for="q_style">Building</label><select id="q_style"><option value="detached">Detached house</option><option value="semi">Semi-detached (neighbour on the left)</option><option value="end">End terrace (neighbour on the left)</option><option value="mid">Mid terrace (neighbours both sides)</option><option value="row">Row of terraced houses</option><option value="bung">Bungalow</option><option value="flat">Flat-roofed building</option></select></div>
+    <div class="two"><div><label for="q_style">Building</label><select id="q_style"><option value="detached">Detached house</option><option value="semi">Semi-detached (neighbour on the left)</option><option value="end">End terrace (neighbour on the left)</option><option value="mid">Mid terrace (neighbours both sides)</option><option value="row">Row of terraced houses</option><option value="bung">Bungalow</option><option value="chalet">Chalet bungalow</option><option value="town">Townhouse (3 storeys)</option><option value="flats">Block of flats</option><option value="comm">Commercial unit / warehouse</option><option value="church">Church / tall building</option><option value="flat">Flat-roofed building</option></select></div>
     <div><label for="q_storeys">Storeys</label><select id="q_storeys"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></div></div>
     <div class="two" id="q_rowf" hidden><div><label for="q_n">Houses in the row</label><input id="q_n" type="number" min="2" max="12" step="1" value="4" inputmode="numeric"></div><div><label for="q_from">Scaffold houses</label><div style="display:flex;gap:6px;align-items:center"><input id="q_from" type="number" min="1" step="1" value="1" inputmode="numeric"><span>to</span><input id="q_to" type="number" min="1" step="1" value="4" inputmode="numeric"></div></div></div>
     <div class="two"><div><label for="q_w">Front width (m)<span id="q_weach" hidden> — each house</span></label><input id="q_w" type="number" step="0.1" value="9.6" inputmode="decimal"></div><div><label for="q_d">Depth front to back (m)</label><input id="q_d" type="number" step="0.1" value="6" inputmode="decimal"></div></div>
     <div class="two"><div><label for="q_e">Eaves height (m)</label><input id="q_e" type="number" step="0.1" value="5.4" inputmode="decimal"></div><div><label for="q_roof">Roof</label><select id="q_roof"><option value="gx">Gable — ridge along the front</option><option value="gz">Gable — ridge front to back</option><option value="hip">Hipped</option><option value="halfhip">Half-hipped</option><option value="mono">Lean-to (mono-pitch)</option><option value="flat">Flat</option></select></div></div>
-    <div class="two"><div><label for="q_kind">Type</label><select id="q_kind"><option value="">House</option><option value="bung">Bungalow</option><option value="chalet">Chalet bungalow</option><option value="town">Townhouse (3 storeys)</option><option value="flats">Block of flats</option><option value="comm">Commercial unit / warehouse</option><option value="church">Church / tall building</option></select></div><div><label for="q_ov">Eaves overhang (m)</label><input id="q_ov" type="number" step="0.05" value="0.3" inputmode="decimal"></div></div>
+    <div class="two"><div><label for="q_ov">Eaves overhang (m)</label><input id="q_ov" type="number" step="0.05" value="0.3" inputmode="decimal"></div></div>
     <div class="two"><div><label for="q_bay">Bay windows at the front</label><select id="q_bay"><option value="0">None</option><option value="1">Single-storey bay</option><option value="2">Two-storey bay</option><option value="11">Two single-storey bays</option></select></div><div><label for="q_dorm">Dormers (front / back)</label><div style="display:flex;gap:6px"><input id="q_dormF" type="number" min="0" max="6" step="1" value="0" inputmode="numeric" aria-label="Front dormers"><input id="q_dormB" type="number" min="0" max="6" step="1" value="0" inputmode="numeric" aria-label="Back dormers"></div></div></div>
     <div class="two"><div><label class="chk" style="margin-top:6px"><input type="checkbox" id="q_porch"> Porch at the front</label></div><div><label for="q_par">Parapet (flat roofs, m)</label><input id="q_par" type="number" step="0.1" value="0" inputmode="decimal"></div></div>
     <div class="two"><div><label for="q_p">Roof pitch (°)</label><input id="q_p" type="number" step="1" value="35" inputmode="decimal"></div><div><label for="q_ch">Chimney</label><select id="q_ch"><option value="ridge">On the ridge</option><option value="gable">On a gable end</option><option value="none">None</option></select></div></div>
     <label class="chk"><input type="checkbox" id="q_ext"> Single-storey extension at the back (the scaffold bridges over it on beams)</label>
     <label class="chk"><input type="checkbox" id="q_cons"> Conservatory at the back (bridged on beams)</label>
     <label style="margin-top:12px">Scaffold on</label><div class="chips"><label><input type="checkbox" id="q_sf" checked> Front</label><label><input type="checkbox" id="q_sr" checked> Right</label><label><input type="checkbox" id="q_sb" checked> Back</label><label><input type="checkbox" id="q_sl" checked> Left</label></div>
-    <div class="two"><div><label for="q_bw">Platform width</label><select id="q_bw"><option value="3">3 boards</option><option value="4" selected>4 boards</option><option value="5">5 boards</option><option value="6">6 boards</option></select></div><div><label for="q_acc">Access</label><select id="q_acc"><option value="stair">Stair tower</option><option value="ladder">Ladders</option><option value="ramp">Ramp to first lift + ladders</option></select></div></div>
+    <div class="two"><div><label for="q_bw">Platform width</label><select id="q_bw"><option value="3">3 boards</option><option value="4" selected>4 boards</option><option value="5">5 boards</option><option value="6">6 boards</option></select></div><div><label for="q_acc">Access</label><select id="q_acc"><option value="ladder" selected>Ladders</option><option value="stair">Stair tower</option><option value="ramp">Ramp to first lift + ladders</option></select></div></div>
     <label class="chk"><input type="checkbox" id="q_tbl" checked> Table lifts up the gable ends</label>
     <label class="chk"><input type="checkbox" id="q_chs" checked> Chimney scaffold</label>
     <label class="chk"><input type="checkbox" id="q_tr"> Temporary roof</label>
@@ -528,7 +528,10 @@ function scfEngine(R, host) {
     S.cost || {},
   );
   S.pdf = Object.assign({ ...PDFDEF, sections: [] }, S.pdf || {});
-  S.prices = Object.assign({ basis: "m2" }, S.prices || {});
+  S.prices = Object.assign({ basis: "m" }, S.prices || {});
+  /* James (Nov 2026): "scaffold runs is per linear metre for erect, hire and strike" – price lists made before
+     (per m² by default) move over once; lin marks it done, so per m² can still be picked */
+  if (!S.prices.lin) S.prices = Object.assign(S.prices, { basis: "m", lin: 1 });
   if (!S.pdate) S.pdate = new Date().toISOString().slice(0, 10);
   let curId = null,
     view = "3d",
@@ -7280,7 +7283,7 @@ function scfEngine(R, host) {
   /* SiteHQ (James, Nov 2026: "where i input all the costings so it prices it automatically"): the firm's price list,
      and each priced thing counted off the drawing */
   const PRL = [
-    ["rate", "Erect, hire and strike (£ per m or m²)"],
+    ["rate", "Erect, hire and strike (£ per linear metre, or m²)"],
     ["weeksIn", "Weeks of hire in the contract price (4 if empty)"],
     ["pct", "Each week after that (% of the hire price, 8 if empty)"],
     ["chim", "Chimney scaffold (£ each)"],
@@ -7608,12 +7611,12 @@ function scfEngine(R, host) {
     $("cwin").value = S.cost.win == null ? "" : S.cost.win;
     $("cpct").value = S.cost.pct == null ? "" : S.cost.pct;
     $("cplf").innerHTML =
-      `<div class="cplr"><label for="cpl_basis">Price scaffold by</label><select id="cpl_basis" data-pl="basis"><option value="m2">per m²</option><option value="m">per metre</option></select></div>` +
+      `<div class="cplr"><label for="cpl_basis">Price scaffold by</label><select id="cpl_basis" data-pl="basis"><option value="m">per linear metre</option><option value="m2">per m²</option></select></div>` +
       PRL.map(
         ([k, l]) =>
           `<div class="cplr"><label for="cpl_${k}">${esc(l)}</label><input id="cpl_${k}" data-pl="${k}" type="number" min="0" step="${k === "weeksIn" ? 1 : 0.01}" inputmode="decimal" value="${esc(S.prices[k] == null ? "" : String(S.prices[k]))}"></div>`,
       ).join("");
-    $("cpl_basis").value = S.prices.basis === "m" ? "m" : "m2";
+    $("cpl_basis").value = S.prices.basis === "m2" ? "m2" : "m";
     ownRows();
     if (autoOn()) cjobRows(true);
     $("cvat").checked = !!S.cost.vat;
@@ -9288,16 +9291,57 @@ function scfEngine(R, host) {
       true,
     );
   })();
+  /* James (Nov 2026): "building and type we only need one of them" – one Building list; a bungalow, chalet,
+     townhouse, flats, commercial unit or church sets its own heights and roof */
+  const Q_KINDS = ["bung", "chalet", "town", "flats", "comm", "church"];
+  let qWasKind = false;
+  function qKind() {
+    const k = $("q_style").value;
+    const p = BPRE[k];
+    $("q_e").value = p.eaves;
+    if (p.pitch != null) $("q_p").value = p.pitch;
+    $("q_roof").value = p.roof === "gable" ? "gx" : p.roof;
+    $("q_par").value = p.parapet || 0;
+    $("q_dormF").value = p.dormF || 0;
+    $("q_storeys").value = p.eaves < 3 ? "1" : p.eaves < 6 ? "2" : "3";
+    if (k === "flats" || k === "comm") {
+      $("q_w").value = k === "flats" ? 18 : 20;
+      $("q_d").value = k === "flats" ? 12 : 15;
+    }
+    $("q_tbl").checked = $("q_roof").value.startsWith("g");
+    $("q_sl").checked = $("q_sr").checked = true;
+  }
+  function qStyle() {
+    const k = $("q_style").value;
+    $("q_rowf").hidden = $("q_weach").hidden = k !== "row";
+    if (Q_KINDS.includes(k)) {
+      qWasKind = true;
+      return qKind();
+    }
+    if (qWasKind) {
+      /* back to a house from a bungalow, flats …: a pitched roof again */
+      qWasKind = false;
+      $("q_roof").value = "gx";
+      $("q_p").value = 35;
+      $("q_par").value = 0;
+      $("q_dormF").value = 0;
+      if (num($("q_w").value, 9.6) > 12) (($("q_w").value = 9.6), ($("q_d").value = 6));
+      if ($("q_storeys").value === "1" || $("q_storeys").value === "3") $("q_storeys").value = "2";
+    }
+    qPreset();
+  }
   function qPreset() {
     const st = $("q_style").value,
       n = +$("q_storeys").value;
     $("q_rowf").hidden = st !== "row";
     $("q_weach").hidden = st !== "row";
     if (st === "row" && num($("q_w").value, 9.6) > 7) $("q_w").value = 5.2;
-    if (st === "bung") {
-      $("q_storeys").value = "1";
+    if (Q_KINDS.includes(st)) {
+      $("q_e").value = { 1: 2.6, 2: 5.4, 3: 8.1 }[n];
+      $("q_tbl").checked = $("q_roof").value.startsWith("g");
+      return;
     }
-    $("q_e").value = { 1: 2.6, 2: 5.4, 3: 8.1 }[st === "bung" ? 1 : n];
+    $("q_e").value = { 1: 2.6, 2: 5.4, 3: 8.1 }[n];
     if (st === "flat") {
       $("q_roof").value = "flat";
     }
@@ -9308,21 +9352,8 @@ function scfEngine(R, host) {
     ].forEach(([k, id]) => ($(id).checked = !party.includes(k)));
     $("q_tbl").checked = $("q_roof").value.startsWith("g");
   }
-  ["q_style", "q_storeys", "q_roof"].forEach((id) => $(id).addEventListener("change", qPreset));
-  $("q_kind").addEventListener("change", () => {
-    const p = BPRE[$("q_kind").value] || { eaves: 5.4, pitch: 35, roof: "gable" };
-    $("q_e").value = p.eaves;
-    if (p.pitch != null) $("q_p").value = p.pitch;
-    $("q_roof").value = p.roof === "gable" ? "gx" : p.roof;
-    $("q_par").value = p.parapet || 0;
-    $("q_dormF").value = p.dormF || 0;
-    $("q_storeys").value = p.eaves < 3 ? "1" : p.eaves < 6 ? "2" : "3";
-    if ($("q_kind").value === "flats" || $("q_kind").value === "comm") {
-      $("q_w").value = $("q_kind").value === "flats" ? 18 : 20;
-      $("q_d").value = $("q_kind").value === "flats" ? 12 : 15;
-    }
-    $("q_tbl").checked = $("q_roof").value.startsWith("g");
-  });
+  $("q_style").addEventListener("change", qStyle);
+  ["q_storeys", "q_roof"].forEach((id) => $(id).addEventListener("change", qPreset));
   function quickDesign(auto) {
     const st = $("q_style").value,
       W = num($("q_w").value, 9.6),
@@ -9331,7 +9362,7 @@ function scfEngine(R, host) {
       rf = $("q_roof").value,
       pt = num($("q_p").value, 35);
     const roof = rf === "gx" || rf === "gz" ? "gable" : rf,
-      kd = $("q_kind").value,
+      kd = Q_KINDS.includes(st) ? st : "",
       w = {
         id: uid(),
         name:

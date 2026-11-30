@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 338 files, 6542 KB, 155097 lines.
+- 338 files, 6543 KB, 155128 lines.
 - 2971 names declared at the top level (the shared scope); 1499 of them are used by a file other than the one that declares them.
 - 3553 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
@@ -941,7 +941,7 @@ ROOM SKETCH: draw a room by hand, straighten it, measure it, make it to scale
 
 SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a plan, in 3D and as elevations, the parts list, picking list and client PDFs
 
-- 9793 lines, 377 KB. Declares 3 names, 3 used elsewhere.
+- 9824 lines, 378 KB. Declares 3 names, 3 used elsewhere.
 - **Used elsewhere:** `SCF_CSS` (1), `SCF_HTML` (1), `scfEngine` (1)
 - **Uses names from 0 files:** none
 - **Used by 1 files**

@@ -32,11 +32,21 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const openJob=async(site)=>{await p.evaluate(s=>{const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},site);await p.waitForTimeout(600);await p.click('#jb-scaf');await D.locator('#job').waitFor();await p.waitForTimeout(800)};
  const close=async()=>{await p.click('#viewer-close');await p.waitForTimeout(1200)};
  await openJob(SITE);
+ /* James (Nov 2026): "building and type we only need one of them"; "start with ladders" */
+ ok(await D.locator('#q_kind').count()===0&&(await D.locator('#q_style option').allInnerTexts()).join('|').includes('Block of flats')&&await D.locator('#q_acc').inputValue()==='ladder','one Building list (with bungalow, flats, commercial …), and Ladders to start with');
+ await D.locator('#q_style').selectOption('flats');await p.waitForTimeout(300);
+ ok(await D.locator('#q_roof').inputValue()==='flat'&&await D.locator('#q_w').inputValue()==='18'&&await D.locator('#q_storeys').inputValue()==='3','Block of flats sets a flat roof, 18 m wide, 3 storeys');
+ await D.locator('#q_style').selectOption('detached');await p.waitForTimeout(300);
+ ok(await D.locator('#q_roof').inputValue()==='gx'&&await D.locator('#q_w').inputValue()==='9.6'&&await D.locator('#q_e').inputValue()==='5.4','back to Detached house: a pitched roof, 9.6 m, 2 storeys');
+ await D.locator('#q_acc').selectOption('stair');await p.waitForTimeout(200);
  await D.locator('#q_go').click();await p.waitForTimeout(1500);
  ok(await D.locator('#cauto').isChecked()&&await D.locator('#cplnone').isVisible()&&await D.locator('#prpg').isHidden(),'with no prices yet, the costing says to put them in under 💷 My prices');
  /* James (Nov 2026): "put the prices for the scaffolding in a tab from inside the scaffolding tab" */
  await D.locator('#cplgo').click();await p.waitForTimeout(300);
  ok(await D.locator('#prpg').isVisible()&&await D.locator('.scf-main').isHidden()&&await D.locator('#tbP').getAttribute('aria-pressed')==='true','💷 My prices opens its own page in place of the design');
+ /* James (Nov 2026): "scaffold runs is per linear metre for erect, hire and strike" – per m² can still be picked */
+ ok(await D.locator('#cpl_basis').inputValue()==='m','scaffold runs are priced per linear metre to start with');
+ await D.locator('#cpl_basis').selectOption('m2');await D.locator('#cpl_basis').dispatchEvent('input');await p.waitForTimeout(200);
  const fillP=async(k,v)=>{const e=D.locator('#cpl_'+k);await e.fill(v);await e.dispatchEvent('input');};
  await fillP('rate','10');await fillP('weeksIn','4');await fillP('pct','10');await fillP('chim','150');await fillP('deliv','60');await p.waitForTimeout(400);
  const st=await p.evaluate(()=>{const S=window.__scaf.state();const runs=S.blocks.filter(b=>b.type==='run');return {a:runs.reduce((t,b)=>t+(+b.len||0)*(+b.ht||0),0),ch:S.blocks.filter(b=>b.type==='chim').length}});
