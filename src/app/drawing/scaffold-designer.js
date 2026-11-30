@@ -1323,8 +1323,8 @@ function scfEngine(R, host) {
           fit([x, by + 0.13, din], "Toe board clip", "Toe boards", lab, "clip");
         });
       [
-        [0.55, "Middle guardrail"],
-        [1.1, "Main guardrail"],
+        [0.5, "Middle guardrail"],
+        [1.0, "Main guardrail"],
       ].forEach(([o, nm]) => {
         segsH(ox0, ox1, h).forEach(([u, v]) => run([u, h + o, dout + 0.06], 0, v - u, nm, lab));
         stdX.forEach((x) => fit([x, h + o, dout + 0.03], RA, "Guardrail to standard", lab, "ra"));
@@ -1346,8 +1346,8 @@ function scfEngine(R, host) {
       (b._open || []).forEach(([u, v]) => {
         if (v - u < 0.3) return;
         [
-          [0.55, "Inside middle guardrail"],
-          [1.1, "Inside main guardrail"],
+          [0.5, "Inside middle guardrail"],
+          [1.0, "Inside main guardrail"],
         ].forEach(([o, nm]) => {
           run([u, h + o, din - 0.06], 0, v - u, nm, lab + " (open side, past the building)");
           stdX
@@ -1483,8 +1483,8 @@ function scfEngine(R, host) {
         ),
       );
       [
-        [0.55, "Middle guardrail"],
-        [1.1, "Main guardrail"],
+        [0.5, "Middle guardrail"],
+        [1.0, "Main guardrail"],
       ].forEach(([o, nm]) => {
         run([xa - 0.15, r.h + o, dout + 0.06], 0, xb - xa + 0.3, nm, lab);
         for (let i = r.i0; i <= r.i1; i++)
@@ -1998,8 +1998,8 @@ function scfEngine(R, host) {
             lat,
           );
         [
-          [0.55, "Stair tower middle guardrail"],
-          [1.1, "Stair tower main guardrail"],
+          [0.5, "Stair tower middle guardrail"],
+          [1.0, "Stair tower main guardrail"],
         ].forEach(([o, nm]) => {
           run([xa0 - 0.15, h + o, dO + 0.06], 0, TL + 0.3, nm, lat);
           tx.forEach((x) => fit([x, h + o, dO + 0.03], RA, "Guardrail to standard", lat, "ra"));
@@ -2221,8 +2221,8 @@ function scfEngine(R, host) {
         const gateSide = load && k === 1;
         if (!gateSide)
           [
-            [0.55, "Middle guardrail"],
-            [1.1, "Main guardrail"],
+            [0.5, "Middle guardrail"],
+            [1.0, "Main guardrail"],
           ].forEach(([o, nr]) => {
             const a =
               e.ax === 0 ? [-0.15, top + o, e.v + e.o * 0.06] : [e.v + e.o * 0.06, top + o, -0.15];
@@ -2353,9 +2353,15 @@ function scfEngine(R, host) {
     b.x = num0(ch.x);
     b.z = num0(ch.z);
     b.ry = alongX ? 0 : 90;
+    /* James (Nov 2026): "work out how to design more complicated scaffold that needs to be tailored to a job like around
+       a chimney". Tailored to the stack: the gap to it (g), which sides it goes round (a stack against a party wall or a
+       neighbour's roof can't be scaffolded all round – the open end is closed with guardrails and toe boards), a second
+       boarded lift lower down for a tall stack, and the stack boxed in with tubes so the scaffold is held to it. The
+       platform is a ring of cells round the stack – rows 0 and 2 run along it, the end cells of row 1 sit beside it –
+       and every edge of the boarded cells that isn't against the stack gets guardrails and a toe board. */
     const cw = alongX ? num(ch.w, 0.9) : num(ch.d, 0.6),
       cd = alongX ? num(ch.d, 0.6) : num(ch.w, 0.9),
-      g = 0.3,
+      g = Math.max(0.15, Math.min(0.6, num(b.gap, 0.3))),
       nb = Math.max(2, Math.min(5, +b.boards || 3)),
       pw = nb * 0.225 + 0.04,
       Pt = num(ch.top, 8) - num(b.below, 1),
@@ -2368,18 +2374,35 @@ function scfEngine(R, host) {
       xo1 = xi1 + pw,
       do0 = di0 - pw,
       do1 = di1 + pw;
+    const XB = [xo0, xi0, xi1, xo1],
+      DB = [do0, di0, di1, do1];
+    /* the sides left out: s1 = row 2 (+d), s2 = row 0 (−d), e1 = column 0 (−x), e2 = column 2 (+x) */
+    let no = { s1: !!b.no_s1, s2: !!b.no_s2, e1: !!b.no_e1, e2: !!b.no_e2 };
+    const cellOn = (c, r, o) =>
+      !(c === 1 && r === 1) &&
+      !(r === 2 && o.s1) &&
+      !(r === 0 && o.s2) &&
+      !(c === 0 && o.e1) &&
+      !(c === 2 && o.e2);
+    const allCells = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) allCells.push([c, r]);
+    if (!allCells.some(([c, r]) => cellOn(c, r, no)))
+      no = { s1: false, s2: false, e1: false, e2: false };
+    const on = (c, r) => c >= 0 && c < 3 && r >= 0 && r < 3 && cellOn(c, r, no);
     const mids = (a, c) => {
       const k = Math.max(1, Math.ceil((c - a) / 2 - 1e-9));
       return [...Array(k - 1).keys()].map((q) => a + ((q + 1) * (c - a)) / k);
     };
     const XL = [xo0, xi0, ...mids(xi0, xi1), xi1, xo1],
       DL = [do0, di0, ...mids(di0, di1), di1, do1];
-    const inner = (x, d) => x > xi0 + 1e-6 && x < xi1 - 1e-6 && d > di0 + 1e-6 && d < di1 - 1e-6,
-      eav = wg ? num(wg.eaves, 3) : 0,
+    const E = 1e-6;
+    const inCell = (x, d, c, r) =>
+      x >= XB[c] - E && x <= XB[c + 1] + E && d >= DB[r] - E && d <= DB[r + 1] + E;
+    const eav = wg ? num(wg.eaves, 3) : 0,
       ST = {};
     XL.forEach((x, i) =>
       DL.forEach((d, j) => {
-        if (inner(x, d)) return;
+        if (!allCells.some(([c, r]) => on(c, r) && inCell(x, d, c, r))) return;
         const q = toW(b, [x, 0, d]),
           y = roofYw(q[0], q[2]);
         ST[i + "," + j] = { x, d, i, j, base: (y == null ? eav : y) + 0.06 };
@@ -2447,66 +2470,129 @@ function scfEngine(R, host) {
         }),
       );
     });
-    const by = Pt + 0.165,
-      pl = "Chimney platform";
-    const band = (x0, x1, d0, d1, ax) => {
-      const across = ax === 0 ? d1 - d0 : x1 - x0,
-        rows = Math.max(1, Math.floor((across + 0.02) / 0.225));
-      for (let r = 0; r < rows; r++) {
-        const c = (ax === 0 ? d0 : x0) + across / 2 - (rows * 0.225) / 2 + 0.1125 + r * 0.225;
-        if (ax === 0) boardRun(x0 - 0.05, x1 - x0 + 0.1, by, c, "Chimney platform boards", pl);
-        else boardRun(d0 - 0.05, d1 - d0 + 0.1, by, c, "Chimney platform boards", pl, 0, 2);
-      }
-    };
-    band(xo0, xo1, di1, do1, 0);
-    band(xo0, xo1, do0, di0, 0);
-    band(xo0, xi0, di0, di1, 2);
-    band(xi1, xo1, di0, di1, 2);
-    for (let i = 0; i < XL.length - 1; i++)
-      if (XL[i + 1] - XL[i] > 1.2) {
-        const xm = (XL[i] + XL[i + 1]) / 2;
-        [
-          [di1, do1],
-          [do0, di0],
-        ].forEach(([a, c]) => {
-          run([xm, Pt + 0.06, a - 0.05], 2, c - a + 0.1, "Board bearer (boards span 1.2m max)", pl);
-          fit([xm, Pt + 0.06, a], PUT, "Bearer to ledger", pl, "put");
-          fit([xm, Pt + 0.06, c], PUT, "Bearer to ledger", pl, "put");
-        });
-      }
-    for (let j = 0; j < DL.length - 1; j++)
-      if (DL[j + 1] - DL[j] > 1.2 && DL[j] >= di0 - 1e-6 && DL[j + 1] <= di1 + 1e-6) {
-        const dm = (DL[j] + DL[j + 1]) / 2;
-        [
-          [xo0, xi0],
-          [xi1, xo1],
-        ].forEach(([a, c]) => {
-          run([a - 0.05, Pt, dm], 0, c - a + 0.1, "Board bearer (boards span 1.2m max)", pl);
-          fit([a, Pt, dm], PUT, "Bearer to ledger", pl, "put");
-          fit([c, Pt, dm], PUT, "Bearer to ledger", pl, "put");
-        });
-      }
-    const onEdge = (s) =>
-      Math.abs(s.d - do1) < 1e-6 ||
-      Math.abs(s.d - do0) < 1e-6 ||
-      Math.abs(s.x - xo0) < 1e-6 ||
-      Math.abs(s.x - xo1) < 1e-6;
-    [
-      [0.55, "Middle guardrail"],
-      [1.1, "Main guardrail"],
-    ].forEach(([o, nm]) => {
-      run([xo0 - 0.15, Pt + o, do1 + 0.06], 0, xo1 - xo0 + 0.3, nm, pl);
-      run([xo0 - 0.15, Pt + o, do0 - 0.06], 0, xo1 - xo0 + 0.3, nm, pl);
-      run([xo0 - 0.06, Pt + o, do0 - 0.15], 2, do1 - do0 + 0.3, nm, pl);
-      run([xo1 + 0.06, Pt + o, do0 - 0.15], 2, do1 - do0 + 0.3, nm, pl);
-      SS.forEach((s) => {
-        if (onEdge(s)) fit([s.x, Pt + o, s.d], RA, "Guardrail to standard", pl, "ra");
+    /* a boarded platform at h: the cells whose standards all stand below it, boarded, with guardrails and toe boards on
+       every edge that isn't against the stack or another boarded cell */
+    const platform = (h, pl) => {
+      const by = h + 0.165;
+      const corners = (c, r) =>
+        SS.filter(
+          (s) =>
+            inCell(s.x, s.d, c, r) &&
+            (Math.abs(s.x - XB[c]) < E || Math.abs(s.x - XB[c + 1]) < E) &&
+            (Math.abs(s.d - DB[r]) < E || Math.abs(s.d - DB[r + 1]) < E),
+        );
+      const okC = (c, r) => on(c, r) && corners(c, r).every((s) => s.base < h - 0.15);
+      const cells = allCells.filter(([c, r]) => okC(c, r));
+      if (!cells.length) return false;
+      const band = (x0, x1, d0, d1, ax) => {
+        const across = ax === 0 ? d1 - d0 : x1 - x0,
+          rows = Math.max(1, Math.floor((across + 0.02) / 0.225));
+        for (let q = 0; q < rows; q++) {
+          const c = (ax === 0 ? d0 : x0) + across / 2 - (rows * 0.225) / 2 + 0.1125 + q * 0.225;
+          if (ax === 0) boardRun(x0 - 0.05, x1 - x0 + 0.1, by, c, "Chimney platform boards", pl);
+          else boardRun(d0 - 0.05, d1 - d0 + 0.1, by, c, "Chimney platform boards", pl, 0, 2);
+        }
+      };
+      /* rows 0 and 2 board along the stack, in runs of boarded cells; the cells beside the stack board across */
+      [0, 2].forEach((r) => {
+        let c = 0;
+        while (c < 3) {
+          if (!okC(c, r)) {
+            c++;
+            continue;
+          }
+          let e = c;
+          while (e + 1 < 3 && okC(e + 1, r)) e++;
+          band(XB[c], XB[e + 1], DB[r], DB[r + 1], 0);
+          for (let i = 0; i < XL.length - 1; i++)
+            if (XL[i] >= XB[c] - E && XL[i + 1] <= XB[e + 1] + E && XL[i + 1] - XL[i] > 1.2) {
+              const xm = (XL[i] + XL[i + 1]) / 2;
+              run(
+                [xm, h + 0.06, DB[r] - 0.05],
+                2,
+                DB[r + 1] - DB[r] + 0.1,
+                "Board bearer (boards span 1.2m max)",
+                pl,
+              );
+              fit([xm, h + 0.06, DB[r]], PUT, "Bearer to ledger", pl, "put");
+              fit([xm, h + 0.06, DB[r + 1]], PUT, "Bearer to ledger", pl, "put");
+            }
+          c = e + 1;
+        }
       });
-    });
-    toe(xo0 - 0.1, xo1 + 0.1, by, do1 - 0.04, 0, "Toe board", pl);
-    toe(xo0 - 0.1, xo1 + 0.1, by, do0 + 0.04, 0, "Toe board", pl);
-    toe(do0 + 0.05, do1 - 0.05, by, xo0 + 0.04, 2, "Toe board", pl);
-    toe(do0 + 0.05, do1 - 0.05, by, xo1 - 0.04, 2, "Toe board", pl);
+      [0, 2].forEach((c) => {
+        if (!okC(c, 1)) return;
+        band(XB[c], XB[c + 1], di0, di1, 2);
+        for (let j = 0; j < DL.length - 1; j++)
+          if (DL[j + 1] - DL[j] > 1.2 && DL[j] >= di0 - E && DL[j + 1] <= di1 + E) {
+            const dm = (DL[j] + DL[j + 1]) / 2;
+            run(
+              [XB[c] - 0.05, h, dm],
+              0,
+              XB[c + 1] - XB[c] + 0.1,
+              "Board bearer (boards span 1.2m max)",
+              pl,
+            );
+            fit([XB[c], h, dm], PUT, "Bearer to ledger", pl, "put");
+            fit([XB[c + 1], h, dm], PUT, "Bearer to ledger", pl, "put");
+          }
+      });
+      /* the open edges, joined up where they run on in a line */
+      const segs = [];
+      cells.forEach(([c, r]) => {
+        const open = (cc, rr) =>
+          !(cc === 1 && rr === 1) && !(cc >= 0 && cc < 3 && rr >= 0 && rr < 3 && okC(cc, rr));
+        if (open(c, r - 1)) segs.push({ ax: 0, at: DB[r], a: XB[c], b: XB[c + 1], sg: -1 });
+        if (open(c, r + 1)) segs.push({ ax: 0, at: DB[r + 1], a: XB[c], b: XB[c + 1], sg: 1 });
+        if (open(c - 1, r)) segs.push({ ax: 2, at: XB[c], a: DB[r], b: DB[r + 1], sg: -1 });
+        if (open(c + 1, r)) segs.push({ ax: 2, at: XB[c + 1], a: DB[r], b: DB[r + 1], sg: 1 });
+      });
+      segs.sort((p, q) => p.ax - q.ax || p.sg - q.sg || p.at - q.at || p.a - q.a);
+      const lines = [];
+      segs.forEach((s) => {
+        const l = lines[lines.length - 1];
+        if (
+          l &&
+          l.ax === s.ax &&
+          l.sg === s.sg &&
+          Math.abs(l.at - s.at) < E &&
+          Math.abs(l.b - s.a) < E
+        )
+          l.b = s.b;
+        else lines.push(Object.assign({}, s));
+      });
+      lines.forEach((l) => {
+        /* guardrails: the top rail 1m above the boards, the middle rail half way – no gap over 470mm (Work at Height
+           Regulations 2005, Schedule 2) */
+        [
+          [0.5, "Middle guardrail"],
+          [1.0, "Main guardrail"],
+        ].forEach(([o, nm]) => {
+          if (l.ax === 0) run([l.a - 0.15, h + o, l.at + l.sg * 0.06], 0, l.b - l.a + 0.3, nm, pl);
+          else run([l.at + l.sg * 0.06, h + o, l.a - 0.15], 2, l.b - l.a + 0.3, nm, pl);
+          SS.forEach((s) => {
+            const onL =
+              l.ax === 0
+                ? Math.abs(s.d - l.at) < E && s.x >= l.a - E && s.x <= l.b + E
+                : Math.abs(s.x - l.at) < E && s.d >= l.a - E && s.d <= l.b + E;
+            if (onL) fit([s.x, h + o, s.d], RA, "Guardrail to standard", pl, "ra");
+          });
+        });
+        if (l.ax === 0) toe(l.a - 0.1, l.b + 0.1, by, l.at - l.sg * 0.04, 0, "Toe board", pl);
+        else toe(l.a + 0.05, l.b - 0.05, by, l.at - l.sg * 0.04, 2, "Toe board", pl);
+      });
+      return true;
+    };
+    platform(Pt, "Chimney platform");
+    const boarded = [Pt];
+    if (b.lower && levels.length > 1 && levels[1] - minB > 0.9) {
+      if (platform(levels[1], "Chimney lower platform")) boarded.push(levels[1]);
+    }
+    /* a brace on each outside face */
+    const fx0 = on(0, 1) ? xo0 : xi0,
+      fx1 = on(2, 1) ? xo1 : xi1,
+      fd0 = on(1, 0) || on(0, 0) || on(2, 0) ? do0 : di0,
+      fd1 = on(1, 2) || on(0, 2) || on(2, 2) ? do1 : di1;
     const face = (arr, off) => {
       if (arr.length < 2) return;
       const a = arr[0],
@@ -2524,64 +2610,114 @@ function scfEngine(R, host) {
       fit(B, SW, "Brace to standard", lab, "sw");
     };
     face(
-      SS.filter((s) => Math.abs(s.d - do1) < 1e-6).sort((p, q) => p.x - q.x),
+      SS.filter((s) => Math.abs(s.d - fd1) < E).sort((p, q) => p.x - q.x),
       [0, 0.11],
     );
     face(
-      SS.filter((s) => Math.abs(s.d - do0) < 1e-6).sort((p, q) => q.x - p.x),
+      SS.filter((s) => Math.abs(s.d - fd0) < E).sort((p, q) => q.x - p.x),
       [0, -0.11],
     );
     face(
-      SS.filter((s) => Math.abs(s.x - xo0) < 1e-6).sort((p, q) => p.d - q.d),
+      SS.filter((s) => Math.abs(s.x - fx0) < E).sort((p, q) => p.d - q.d),
       [-0.11, 0],
     );
     face(
-      SS.filter((s) => Math.abs(s.x - xo1) < 1e-6).sort((p, q) => q.d - p.d),
+      SS.filter((s) => Math.abs(s.x - fx1) < E).sort((p, q) => q.d - p.d),
       [0.11, 0],
     );
+    /* the stack boxed in with tubes, coupled to the inside ledgers, at the lift below the platform */
+    let boxed = false;
+    if (b.tie) {
+      const ht = levels.length > 1 ? levels[1] + 0.12 : Pt - 0.5;
+      if (ht > minB + 0.2) {
+        const tl = "Chimney scaffold tie (boxed round the stack)",
+          ex = cw / 2 + 0.05,
+          ez = cd / 2 + 0.05;
+        [-1, 1].forEach((sg) => {
+          run([-ex - 0.15, ht, sg * ez], 0, 2 * ex + 0.3, "Tie tube boxed round the stack", tl);
+          run(
+            [sg * ex, ht + 0.06, -ez - 0.15],
+            2,
+            2 * ez + 0.3,
+            "Tie tube boxed round the stack",
+            tl,
+          );
+        });
+        [-1, 1].forEach((sx) =>
+          [-1, 1].forEach((sz) =>
+            fit([sx * ex, ht, sz * ez], RA, "Tie tube to tie tube", tl, "ra"),
+          ),
+        );
+        /* short tubes out to the inside ledgers on the sides that are scaffolded */
+        [
+          [on(1, 2) || on(0, 2) || on(2, 2), [0, ht, ez], [0, ht, di1], 2],
+          [on(1, 0) || on(0, 0) || on(2, 0), [0, ht, -ez], [0, ht, di0], 2],
+          [on(2, 1), [ex, ht + 0.06, 0], [xi1, ht + 0.06, 0], 0],
+          [on(0, 1), [-ex, ht + 0.06, 0], [xi0, ht + 0.06, 0], 0],
+        ].forEach(([ok, A, B]) => {
+          if (!ok) return;
+          K.tube(
+            A,
+            B,
+            pick(TUBES, Math.hypot(B[0] - A[0], B[2] - A[2]) + 0.3),
+            "Tie tube (stack to scaffold)",
+            tl,
+          );
+          fit(A, RA, "Tie tube to tie tube", tl, "ra");
+          fit(B, RA, "Tie tube to ledger", tl, "ra");
+        });
+        boxed = true;
+      }
+    }
     let nl = 0;
     if (wg && b.access !== "none") {
       const dP = alongX
           ? num0(wg.z) + num(wg.d, 1) - num0(ch.z)
           : num0(wg.x) + num(wg.w, 1) - num0(ch.x),
-        dN = alongX ? num0(wg.z) - num0(ch.z) : num0(wg.x) - num0(ch.x),
-        k = Math.abs(dP) <= Math.abs(dN) ? 1 : -1,
-        dE = k > 0 ? dP : dN,
-        dR = (k > 0 ? do1 : do0) + k * 0.15;
-      const ry = (d) => {
-          const q = toW(b, [0, 0, d]),
-            y = roofYw(q[0], q[2]);
-          return (y == null ? eav : y) + 0.08;
-        },
-        yA = ry(dE - k * 0.05),
-        yB = ry(dR),
-        len = Math.hypot(dR - dE, yB - yA),
-        rl = RLADS.find((m) => m >= len - 0.05) || 8;
-      lad(
-        [0, yA, dE],
-        [0, yB, dR],
-        `Roof ladder with ridge hook (${rl}m)`,
-        "Access over the roof from the main scaffold",
-        "Chimney scaffold access",
-      );
-      const l2 = ladPick(Pt + 1.05 - yB);
-      lad(
-        [0, yB, dR + k * 0.45],
-        [0, Pt + 1.05, dR - k * 0.15],
-        `${l2}m ladder`,
-        "Climbs from the roof up to the chimney platform",
-        "Chimney scaffold access",
-      );
-      box(
-        [0.45, Pt + 0.6, dR - k * 0.35],
-        [0.04, 0.9, 0.6],
-        "Ladder gate",
-        "Self-closing gate at the platform",
-        pl,
-        "gate",
-      );
-      nl = 1;
+        dN = alongX ? num0(wg.z) - num0(ch.z) : num0(wg.x) - num0(ch.x);
+      /* up the nearer slope – or the other one when that side isn't scaffolded */
+      const sideOn = (k) => (k > 0 ? fd1 === do1 && on(1, 2) : fd0 === do0 && on(1, 0));
+      let k = Math.abs(dP) <= Math.abs(dN) ? 1 : -1;
+      if (!sideOn(k) && sideOn(-k)) k = -k;
+      if (sideOn(k)) {
+        const dE = k > 0 ? dP : dN,
+          dR = (k > 0 ? do1 : do0) + k * 0.15;
+        const ry = (d) => {
+            const q = toW(b, [0, 0, d]),
+              y = roofYw(q[0], q[2]);
+            return (y == null ? eav : y) + 0.08;
+          },
+          yA = ry(dE - k * 0.05),
+          yB = ry(dR),
+          len = Math.hypot(dR - dE, yB - yA),
+          rl = RLADS.find((m) => m >= len - 0.05) || 8;
+        lad(
+          [0, yA, dE],
+          [0, yB, dR],
+          `Roof ladder with ridge hook (${rl}m)`,
+          "Access over the roof from the main scaffold",
+          "Chimney scaffold access",
+        );
+        const l2 = ladPick(Pt + 1.05 - yB);
+        lad(
+          [0, yB, dR + k * 0.45],
+          [0, Pt + 1.05, dR - k * 0.15],
+          `${l2}m ladder`,
+          "Climbs from the roof up to the chimney platform",
+          "Chimney scaffold access",
+        );
+        box(
+          [0.45, Pt + 0.6, dR - k * 0.35],
+          [0.04, 0.9, 0.6],
+          "Ladder gate",
+          "Self-closing gate at the platform",
+          "Chimney platform",
+          "gate",
+        );
+        nl = 1;
+      }
     }
+    const left = Object.keys(no).filter((k) => no[k]).length;
     return {
       P,
       kind: "chim",
@@ -2591,10 +2727,21 @@ function scfEngine(R, host) {
       bay: 0,
       lv: levels.slice().sort((p, q) => p - q),
       all: levels.slice().sort((p, q) => p - q),
-      boarded: [Pt],
+      boarded,
       ties: 0,
       nl,
-      caption: `Platform at ${f1(Pt)}m round the chimney`,
+      chimOpen: left,
+      chimGap: g,
+      chimBoxed: boxed,
+      chimNoAccess: !!(wg && b.access !== "none" && !nl),
+      chimLowerNo: !!b.lower && boarded.length < 2,
+      caption:
+        `Platform at ${f1(Pt)}m ` +
+        (left
+          ? `on ${4 - left} side${4 - left === 1 ? "" : "s"} of the chimney`
+          : "round the chimney") +
+        (boarded.length > 1 ? `, and a lower platform at ${f1(boarded[1])}m` : "") +
+        (boxed ? ", tied by tubes boxed round the stack" : ""),
     };
   }
 
@@ -3423,7 +3570,7 @@ function scfEngine(R, host) {
       return `${nm}: ${num(b.len, 0).toFixed(2)}m long, platform at ${f1(num(b.ht, 0))}m${m.tbl ? ", table lifts up the gable" : ""}`;
     if (b.type === "bird" || b.type === "load")
       return `${nm}: ${num(b.len, 0).toFixed(2)}m × ${num(b.wid, 0).toFixed(2)}m, platform at ${f1(num0(b.base) + num(b.ht, 0))}m`;
-    if (b.type === "chim") return `${nm}: platform at ${f1(m.H || 0)}m round the chimney`;
+    if (b.type === "chim") return `${nm}: ${String(m.caption || "").replace(/^P/, "p")}`;
     if (b.type === "troof")
       return `${nm}: ${b.style === "mono" ? "mono" : "duo"}-pitch, ${b.sheet === "keder" ? "keder sheets" : "tin sheets"}`;
     return PROPN[b.kind] || "Site item";
@@ -3520,8 +3667,26 @@ function scfEngine(R, host) {
       );
     if (has("chim"))
       W.push(
-        "Chimney scaffolds stand on the roof: spread the load on boards across the tiles, check the roof can take it, and use roof ladders with ridge hooks.",
+        "Chimney scaffolds stand on the roof: spread the load on boards across the tiles, check the roof can take it, and use roof ladders with ridge hooks. Build it to a TG20 compliance sheet for chimney stacks, or have it designed.",
       );
+    MODELS.filter((m) => m.kind === "chim").forEach((m) => {
+      if (m.chimOpen)
+        W.push(
+          `${m.b.name || "Chimney scaffold"}: it doesn't go all round the stack, so it's outside the usual set-up – get it designed (or checked against your TG20 compliance sheet) and make sure it's restrained.`,
+        );
+      if (m.chimGap > 0.3)
+        W.push(
+          `${m.b.name || "Chimney scaffold"}: the gap to the stack is over 300mm – put inside boards or an inside guardrail so nobody can step into it.`,
+        );
+      if (m.chimLowerNo)
+        W.push(
+          `${m.b.name || "Chimney scaffold"}: the stack isn't tall enough above the roof for a second boarded lift.`,
+        );
+      if (m.chimNoAccess)
+        W.push(
+          `${m.b.name || "Chimney scaffold"}: no side to reach it from over the roof – plan the access to the platform.`,
+        );
+    });
     if (has("bird"))
       W.push(
         "Birdcages inside a house: check the floor can carry the load, especially on upper floors.",
@@ -6822,7 +6987,37 @@ function scfEngine(R, host) {
             [4, "4 boards"],
             [5, "5 boards"],
           ]) +
-          CHK("Roof ladder from the main scaffold", "access", b.access !== "none");
+          CHK("Roof ladder from the main scaffold", "access", b.access !== "none") +
+          F("Gap to the stack (m)", "gap", b.gap == null ? 0.3 : b.gap) +
+          (() => {
+            /* each side named by where it faces on the Plan */
+            const nm = (lx, ld) => {
+              const p0 = toW(b, [0, 0, 0]),
+                p1 = toW(b, [lx, 0, ld]),
+                vx = p1[0] - p0[0],
+                vz = p1[2] - p0[2];
+              return Math.abs(vx) > Math.abs(vz)
+                ? vx > 0
+                  ? "right"
+                  : "left"
+                : vz > 0
+                  ? "front"
+                  : "back";
+            };
+            return (
+              `<div class="wide sub">Leave out a side where it can't go – against a party wall or a neighbour's roof. The open end gets guardrails and a toe board.</div>` +
+              [
+                ["no_s1", 0, 1],
+                ["no_s2", 0, -1],
+                ["no_e1", -1, 0],
+                ["no_e2", 1, 0],
+              ]
+                .map(([k, lx, ld]) => CHK(`Leave out the side facing the ${nm(lx, ld)}`, k, !!b[k]))
+                .join("")
+            );
+          })() +
+          CHK("Board a second lift lower down (a tall stack)", "lower", !!b.lower) +
+          CHK("Tie it to the stack (tubes boxed round the stack)", "tie", !!b.tie);
       else if (b.type === "troof")
         h +=
           SEL("Roof shape", "style", b.style, [
@@ -8781,7 +8976,7 @@ function scfEngine(R, host) {
       sc.push("Table lifts stepping up the gable end so the whole gable can be reached.");
     MODELS.filter((m) => m.kind === "chim").forEach((m) =>
       sc.push(
-        `A chimney scaffold round the stack with a working platform at about ${f1(m.H)}m, standing on boards spread across the roof${m.nl ? " and reached by roof ladder from the main scaffold" : ""}.`,
+        `A chimney scaffold ${m.chimOpen ? "on " + (4 - m.chimOpen) + " side" + (4 - m.chimOpen === 1 ? "" : "s") + " of" : "round"} the stack with a working platform at about ${f1(m.H)}m${(m.boarded || []).length > 1 ? " and a lower one at " + f1(m.boarded[1]) + "m" : ""}, standing on boards spread across the roof${m.chimBoxed ? ", held to the stack by tubes boxed round it" : ""}${m.nl ? " and reached by roof ladder from the main scaffold" : ""}.`,
       ),
     );
     MODELS.filter((m) => m.kind === "bird").forEach((m) =>
