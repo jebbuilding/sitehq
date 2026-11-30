@@ -82,15 +82,19 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await setI('[data-oq=raker]','');await D.locator('#tbP').click();await p.waitForTimeout(300);await setI('#cpl_tie','');await setI('#cpl_raker','');await D.locator('#tbD').click();await p.waitForTimeout(400);
  /* James (Nov 2026): "parking, permits, extra boards, no board lifts, beams, extra walking, 8% … a week after 4 weeks", "inspection" */
  await D.locator('#tbP').click();await p.waitForTimeout(300);
- ok(await D.locator('#cpl_park').count()&&await D.locator('#cpl_permit').count()&&await D.locator('#cpl_board').count()&&await D.locator('#cpl_nolift').count()&&await D.locator('#cpl_walk').count()&&await D.locator('#cpl_insp').count()&&(await D.locator('#prpg').innerText()).includes('Beams (£ per beam)'),'the price list has parking, permits, extra boards, lifts with no boards, beams, extra walking and inspections');
- await setI('#cpl_insp','40');await setI('#cpl_park','15');await setI('#cpl_board','3');await setI('#cpl_pct','');await D.locator('#tbD').click();await p.waitForTimeout(400);
+ ok(await D.locator('#cpl_park').count()&&await D.locator('#cpl_permit').count()&&await D.locator('#cpl_board').count()&&await D.locator('#cpl_nolift').count()&&await D.locator('#cpl_walk').count()&&await D.locator('#cpl_insp').count()&&(await D.locator('#prpg').innerText()).includes('Beams (£ per m)'),'the price list has parking, permits, extra boards, lifts with no boards, beams, extra walking and inspections');
+ await p.evaluate(()=>{const S=window.__scaf.state();const r=S.blocks.find(b=>b.type==='run');S.access=[...(S.access||[]),{type:'ladder',block:r.id,at:1}]});await setI('#cpl_ladder','5');await setI('#cpl_beam','7');await setI('#cpl_insp','40');await setI('#cpl_park','15');await setI('#cpl_board','3');await setI('#cpl_pct','');await D.locator('#tbD').click();await p.waitForTimeout(400);
  let tt=await D.locator('#ctot').innerText();
 ok(tt.includes('6 × £40.00')&&tt.includes('6 weeks × £15.00'),'6 weeks needed: 6 inspections and 6 weeks of parking');
  ok(tt.includes('× 8% × 2 wk'),'with no % put in, each week after the 4 is 8% of the hire price');
+ /* James: "ladder, beams, extra board, lifts with no boards, extra walking are per metre" */
+ const lm=+(await D.locator('[data-oq=ladder]').getAttribute('placeholder')),bm=await D.locator('[data-oq=beam]').count()?+(await D.locator('[data-oq=beam]').getAttribute('placeholder')):0;
+ ok(lm>0&&tt.includes(lm+' m × £5.00'),'ladder access priced by the metre of height it climbs ('+lm+' m)');
+ ok(!bm||tt.includes(bm+' m × £7.00'),'beams priced by the metre ('+bm+' m)');
  await setI('[data-oq=board]','10');
- ok((await D.locator('#ctot').innerText()).includes('10 × £3.00'),'10 extra boards typed in on the job');
+ ok((await D.locator('#ctot').innerText()).includes('10 m × £3.00')&&/type how many metres/.test(await D.locator('#cjob').innerText()),'10 m of extra boards typed in on the job');
  await D.locator('#cjobw').screenshot({path:OUT+'scf-more.png'});
- await setI('[data-oq=board]','');await D.locator('#tbP').click();await p.waitForTimeout(300);await setI('#cpl_insp','');await setI('#cpl_park','');await setI('#cpl_board','');await setI('#cpl_pct','10');await D.locator('#tbD').click();await p.waitForTimeout(400);
+ await setI('[data-oq=board]','');await D.locator('#tbP').click();await p.waitForTimeout(300);await setI('#cpl_ladder','');await setI('#cpl_beam','');await setI('#cpl_insp','');await setI('#cpl_park','');await setI('#cpl_board','');await setI('#cpl_pct','10');await D.locator('#tbD').click();await p.waitForTimeout(400);
  /* this job only: a 6-week contract at 15% – no extra hire for 6 weeks; then 8 weeks is 2 × 15% */
  await D.locator('#cwin').fill('6');await D.locator('#cwin').dispatchEvent('input');await D.locator('#cpct').fill('15');await D.locator('#cpct').dispatchEvent('input');await p.waitForTimeout(300);
  ok(!/Extra hire/.test(await D.locator('#ctot').innerText()),'this job on a 6-week contract: no extra hire for 6 weeks');

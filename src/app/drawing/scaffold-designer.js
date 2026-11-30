@@ -7288,13 +7288,13 @@ function scfEngine(R, host) {
     ["bird", "Birdcage (£ per m² of floor)"],
     ["troof", "Temporary roof (£ per m² it covers)"],
     ["stair", "Stair tower (£ each)"],
-    ["ladder", "Ladder access (£ each)"],
-    ["beam", "Beams (£ per beam)"],
+    ["ladder", "Ladder access (£ per m of height)"],
+    ["beam", "Beams (£ per m)"],
     ["tie", "Ties into the building (£ per tie)"],
     ["raker", "Rakers (£ each)"],
-    ["board", "Extra boards (£ per board)"],
-    ["nolift", "Lifts with no boards (£ per lift)"],
-    ["walk", "Extra walking / long carry (£ per job)"],
+    ["board", "Extra boards (£ per m)"],
+    ["nolift", "Lifts with no boards (£ per m)"],
+    ["walk", "Extra walking / long carry (£ per m)"],
     ["insp", "Inspection (£ each – one a week)"],
     ["park", "Parking (£ per week)"],
     ["permit", "Permits / licences (£ each)"],
@@ -7334,7 +7334,11 @@ function scfEngine(R, host) {
     try {
       const T = totalsMap();
       Object.keys(T).forEach((k) => {
-        if (/(ladder|unit) beam/i.test(k)) beams += T[k].q;
+        /* James (Nov 2026): beams are priced by the metre – each beam's length is in its name, "(6.4m)" */
+        if (/(ladder|unit) beam/i.test(k)) {
+          const m = /(([d.]+)m)/.exec(k);
+          beams += T[k].q * (m ? +m[1] : 1);
+        }
         if (/tie anchor/i.test(k)) ties += T[k].q;
       });
     } catch (e) {}
@@ -7358,8 +7362,20 @@ function scfEngine(R, host) {
       { k: "bird", d: "Birdcage", n: area("bird"), u: "m2", p: P.bird },
       { k: "troof", d: "Temporary roof", n: trA, u: "m2", p: P.troof },
       { k: "stair", d: "Stair tower", n: acc("stair"), u: "each", p: P.stair },
-      { k: "ladder", d: "Ladder access", n: acc("ladder"), u: "each", p: P.ladder },
-      { k: "beam", d: "Beams over extensions and conservatories", n: beams, u: "each", p: P.beam },
+      /* ladder access by the metre: the height of the scaffold each ladder climbs */
+      {
+        k: "ladder",
+        d: "Ladder access",
+        n: (S.access || [])
+          .filter((a) => a.type === "ladder")
+          .reduce((t, a) => {
+            const b = S.blocks.find((x) => x.id === a.block);
+            return t + (b ? num(b.ht, 0) : 0);
+          }, 0),
+        u: "m",
+        p: P.ladder,
+      },
+      { k: "beam", d: "Beams", n: beams, u: "m", p: P.beam },
       /* James (Nov 2026): "tie the building with a cost per tie, rakers" – ties counted off the drawing (one ring bolt
          each); rakers aren't drawn, so their number goes in on the job */
       { k: "tie", d: "Ties into the building", n: ties, u: "each", p: P.tie },
@@ -7367,9 +7383,9 @@ function scfEngine(R, host) {
       /* James (Nov 2026): "parking, permits, extra boards, no board lifts, beams, extra walking … inspection" – what
          can't be seen on the drawing is typed in on the job; an inspection a week and parking by the week, for the
          weeks needed (not part of the hire that goes up by the % a week) */
-      { k: "board", d: "Extra boards", n: 0, u: "each", p: P.board },
-      { k: "nolift", d: "Lifts with no boards", n: 0, u: "each", p: P.nolift },
-      { k: "walk", d: "Extra walking / long carry", n: 0, u: "job", p: P.walk },
+      { k: "board", d: "Extra boards", n: 0, u: "m", p: P.board },
+      { k: "nolift", d: "Lifts with no boards", n: 0, u: "m", p: P.nolift },
+      { k: "walk", d: "Extra walking / long carry", n: 0, u: "m", p: P.walk },
       { k: "insp", d: "Inspections (one a week)", n: hireWk().wk, u: "each", p: P.insp, nohire: 1 },
       { k: "park", d: "Parking", n: hireWk().wk, u: "wk", p: P.park, nohire: 1 },
       {
@@ -7473,7 +7489,7 @@ function scfEngine(R, host) {
         v = (o, k) => esc(o[k] == null ? "" : String(o[k]));
       box.innerHTML = L.map(
         (x) =>
-          `<div class="cjr${x.ch ? " cjch" : ""}"><span class="cjn">${esc(x.d)}<small>${PR_TYPE.includes(x.k) && !x.n ? "type how many" : x.k === "insp" || x.k === "park" ? "for " + f1x(x.n) + " week" + (x.n === 1 ? "" : "s") : x.u === "job" ? "per job" : x.own && x.u === "each" ? "type how many" : `counted ${f1x(x.n)} ${PRU[x.u]}`}</small></span><input data-oq="${x.k}" type="number" min="0" step="0.1" inputmode="decimal" value="${v(oq, x.k)}" placeholder="${f1x(x.n)}" aria-label="${esc(x.d)}: how many"><span class="cju">${PRU[x.u]} × £</span><input data-or="${x.k}" type="number" min="0" step="0.01" inputmode="decimal" value="${v(or, x.k)}" placeholder="${esc(String(+x.p || 0))}" aria-label="${esc(x.d)}: rate"><b class="cja" id="cja_${x.k}"></b></div>`,
+          `<div class="cjr${x.ch ? " cjch" : ""}"><span class="cjn">${esc(x.d)}<small>${PR_TYPE.includes(x.k) && !x.n ? (x.u === "m" ? "type how many metres" : "type how many") : x.k === "insp" || x.k === "park" ? "for " + f1x(x.n) + " week" + (x.n === 1 ? "" : "s") : x.u === "job" ? "per job" : x.own && x.u === "each" ? "type how many" : `counted ${f1x(x.n)} ${PRU[x.u]}`}</small></span><input data-oq="${x.k}" type="number" min="0" step="0.1" inputmode="decimal" value="${v(oq, x.k)}" placeholder="${f1x(x.n)}" aria-label="${esc(x.d)}: how many"><span class="cju">${PRU[x.u]} × £</span><input data-or="${x.k}" type="number" min="0" step="0.01" inputmode="decimal" value="${v(or, x.k)}" placeholder="${esc(String(+x.p || 0))}" aria-label="${esc(x.d)}: rate"><b class="cja" id="cja_${x.k}"></b></div>`,
       ).join("");
     }
     L.forEach((x) => {
