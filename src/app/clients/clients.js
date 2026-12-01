@@ -15,6 +15,7 @@ import { S, applyGone, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { openNotePage } from "../drawing/paving.js";
 import { scfForClient } from "../drawing/scaffold-jobs.js";
+import { wtdForClient } from "../drawing/worktop-designer.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
 import { newId, saveOrKeep } from "../files/outbox.js";
 import { VID_MAX, audExt, audTag, vidExt, wireVoice } from "../photos/photos.js";
@@ -265,7 +266,8 @@ function openClientForm(c, mode) {
   let archived = null,
     fresh = false,
     goWs = false,
-    goScf = false;
+    goScf = false,
+    goWtd = false;
   if (
     mode === "enquiry" &&
     ed &&
@@ -389,7 +391,7 @@ function openClientForm(c, mode) {
     ${gdprFormHtml(c)}
     <div class="cfmedia"><div class="flabel">Photos &amp; sketches${ed && (c.media || []).length ? ` (${c.media.length} already saved)` : ""}</div>
       <label for="cf-ph">Photos and videos (you can pick several)<input id="cf-ph" type="file" accept="image/*,video/*" multiple></label><button type="button" class="linkbtn" style="align-self:flex-start" onclick="window.__photoTest&&window.__photoTest()">📷 Camera not opening? Test it here</button>
-      <div class="actions" style="margin:0"><button type="button" class="btn hv" id="cf-sk">📝 Add a notebook page</button><button type="button" class="btn vrec" id="cf-voice">🎤 Voice note</button>${ownerMode() ? `<button type="button" class="btn hv" id="cf-ws">🪟 Door &amp; window survey</button><button type="button" class="btn hv" id="cf-scf">🏗️ Scaffold design</button>` : ""}</div>${ownerMode() ? `<div class="who">🪟 Door &amp; window survey and 🏗️ Scaffold design save ${ed ? "the client" : "the new client"} first, then open a survey or a scaffold design linked to them.</div>` : ""}
+      <div class="actions" style="margin:0"><button type="button" class="btn hv" id="cf-sk">📝 Add a notebook page</button><button type="button" class="btn vrec" id="cf-voice">🎤 Voice note</button>${ownerMode() ? `<button type="button" class="btn hv" id="cf-ws">🪟 Door &amp; window survey</button><button type="button" class="btn hv" id="cf-scf">🏗️ Scaffold design</button><button type="button" class="btn hv" id="cf-wtd">🪨 Worktop design</button>` : ""}</div>${ownerMode() ? `<div class="who">🪟 Door &amp; window survey, 🏗️ Scaffold design and 🪨 Worktop design save ${ed ? "the client" : "the new client"} first, then open a survey, a scaffold or a worktop design linked to them.</div>` : ""}
       <div id="cf-pend" class="cfpend"></div></div>
     <div class="flabel" style="margin-top:8px">📄 Documents</div><div class="who">Plans, quotes, letters or photos of paperwork. Tick the ones you want added to the client PDF.</div><div id="cf-docs"></div>
     ${formFoot(ed && !enqOnly, enqOnly ? (fresh ? "Save enquiry" : "Save") : conOnly && !ed ? "Add to address book" : ed ? "Save" : "Add client")}`,
@@ -402,8 +404,10 @@ function openClientForm(c, mode) {
       }
       const wantWs = goWs;
       const wantScf = goScf;
+      const wantWtd = goWtd;
       goWs = false;
       goScf = false;
+      goWtd = false;
       const mp = {
         title: $("cf-main").querySelector(".cfm-t").value.trim(),
         first: $("cf-main").querySelector(".cfm-f").value.trim(),
@@ -663,8 +667,15 @@ function openClientForm(c, mode) {
         render();
         if (wantWs) setTimeout(() => DWS.open(null, { client: rec }), 200);
         else if (wantScf) setTimeout(() => scfForClient(rec), 200);
+        else if (wantWtd) setTimeout(() => wtdForClient(rec), 200);
         else setTimeout(() => viewClient(rec), 200);
-        if (!wantWs && !wantScf && !ed && (added.length || (rec.docs || []).some((x) => x.inPdf)))
+        if (
+          !wantWs &&
+          !wantScf &&
+          !wantWtd &&
+          !ed &&
+          (added.length || (rec.docs || []).some((x) => x.inPdf))
+        )
           setTimeout(() => clientPdf(rec, null, { download: false }), 900);
       } catch (e) {
         showErr(
@@ -717,6 +728,12 @@ function openClientForm(c, mode) {
       goScf = true;
       $("f-save").click();
       goScf = false;
+    };
+  if ($("cf-wtd"))
+    $("cf-wtd").onclick = () => {
+      goWtd = true;
+      $("f-save").click();
+      goWtd = false;
     };
   setTimeout(() => {
     const f = $("cf-main") && $("cf-main").querySelector(".cfm-f");

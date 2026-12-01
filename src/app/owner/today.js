@@ -11,6 +11,7 @@ import { $, esc, store } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { OWN_TABS, empTabs, render } from "../core/tabs-week.js";
 import { scfBlank } from "../drawing/scaffold-jobs.js";
+import { wtdHome } from "../drawing/worktop-designer.js";
 import { ACS } from "./account-setup.js";
 import { brfCardHtml, brfWire } from "./briefing.js";
 import { coData } from "./company-details.js";
@@ -234,6 +235,23 @@ const NL_SUBS = [
     "Estimating",
     "scaffold scaffolding price estimate tube fittings design 3d",
     () => scfBlank(),
+  ],
+  /* the worktop designer next to the scaffold designer (James, Dec 2026: "do drawing like we did for scaffolding") */
+  [
+    "wtd",
+    "🪨 Worktop designer",
+    "jobs",
+    "Vans, tools and plant",
+    "worktop worktops kitchen quartz granite laminate sink belfast window board drawing manufacturer",
+    () => wtdHome(),
+  ],
+  [
+    "wtd-est",
+    "🪨 Worktop designer",
+    "estim",
+    "Estimating",
+    "worktop worktops kitchen quartz granite laminate sink belfast window board price estimate",
+    () => wtdHome(),
   ],
   [
     "wxfc",

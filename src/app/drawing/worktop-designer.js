@@ -2,14 +2,17 @@
 import { $, esc, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { openViewer } from "../core/viewer.js";
+import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
+import { getFileBlob } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
+import { shrinkImage } from "../safety/training.js";
 import { lhFinish, lhFrame } from "../sales/letterhead-setup.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
-export { wtdHome };
+export { wtdForClient, wtdForSite, wtdHome };
 /* James (Nov 2026): "In drawing tab I need to be able to design worktops to send to manufacturers", then "cut out
    positions, measurements, hole placement and sizes … thickness, types … edges details all on my pdf to send out to the
    clients and manufacture … circles and other shapes … backsplashes and upstands with the details for them, and window
@@ -32,6 +35,7 @@ export { wtdHome };
    todos/wtd-* (kind "worktop"). Nothing here is copied from a manufacturer's form or drawings – it's the usual list any
    worktop firm asks for, and the edge drawings are plain generic shapes. */
 const WTD_MATS = [
+  "Not chosen yet",
   "Quartz",
   "Granite",
   "Marble",
@@ -42,9 +46,20 @@ const WTD_MATS = [
   "Solid wood",
   "Other",
 ];
-const WTD_FIN = ["Polished", "Honed / matt", "Textured / leather", "Not applicable"];
+const WTD_FIN = [
+  "Not chosen yet",
+  "Polished",
+  "Honed / matt",
+  "Textured / leather",
+  "Not applicable",
+];
+/* pencil rounds come in sizes (James, Dec 2026: "different size pencil rounds"); designs saved with plain "Pencil round"
+   read as 3 mm (wtdEdgeFix) */
 const WTD_EDGES = [
-  "Pencil round",
+  "Pencil round 2 mm",
+  "Pencil round 3 mm",
+  "Pencil round 5 mm",
+  "Pencil round 10 mm",
   "Square (eased arris)",
   "Half bullnose",
   "Full bullnose",
@@ -70,6 +85,7 @@ const WTD_SHAPES = {
 };
 const WTD_CUTS = {
   sink: "Sink",
+  belf: "Belfast / butler sink",
   hob: "Hob",
   tap: "Tap hole",
   sock: "Pop-up socket",
@@ -81,6 +97,8 @@ const WTD_SLAB = 3000; /* about the longest piece most slabs give */
 const WTD_GAP = 50; /* the least worktop to leave round a cut-out */
 let WTD_CUR = null;
 let WTD_SAVE_T = null;
+let WTD_BUSY = false;
+const setWtdBusy = (v) => (WTD_BUSY = v);
 const wtdList = () =>
   (S.worktops || []).slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
 const wtdNum = (v, d) => {
@@ -100,7 +118,10 @@ function wtdRun(i, len) {
     jt: "butt",
     thr: "prev",
     shape: "rect",
-    front: WTD_EDGES[0],
+    front: WTD_EDGES[1],
+    ang: 90,
+    offA: 0,
+    offB: 0,
     sEnd: "wall",
     eEnd: "wall",
     back: "wall",
@@ -122,7 +143,7 @@ function wtdWin(n) {
     nose: 40,
     horns: 30,
     join: "sep",
-    front: WTD_EDGES[0],
+    front: WTD_EDGES[1],
     back: "wall",
     cuts: [],
     spl: [],
@@ -141,6 +162,16 @@ function wtdCut(t, run) {
       mount: "Undermount",
       drain: "None",
     });
+  /* a Belfast / butler sink sits under the worktop with its front showing: the worktop has a notch cut into its front
+     edge, the width of the gap between the sink's sides and as deep as the sink's bowl reaches back */
+  if (t === "belf")
+    return Object.assign(base, {
+      w: 560,
+      d: 440,
+      r: 5,
+      pos: "Sink front stands proud of the units",
+      drain: "None",
+    });
   if (t === "hob")
     return Object.assign(base, { sh: "rect", w: 560, d: 490, fb: 50, r: 0, mount: "Inset" });
   if (t === "tap") return Object.assign(base, { dia: 35, fbk: 60 });
@@ -155,7 +186,7 @@ function wtdBlank() {
     name: "",
     site: "",
     client: "",
-    mat: { type: "Quartz", make: "", colour: "", finish: "Polished", th: 20 },
+    mat: { type: "Not chosen yet", make: "", colour: "", finish: "Not chosen yet", th: 20 },
     runs: [wtdRun(0)],
     upH: 100,
     upTh: "",
@@ -163,7 +194,51 @@ function wtdBlank() {
     splTh: "",
     template: true,
     notes: "",
+    photos: [],
   };
+}
+/* the client: picked from the client list (enquiries too) or typed in, with their details like any other job (James,
+   Dec 2026: "make sure I can add all the details of the client like other jobs") */
+const wtdClients = () =>
+  (S.clients || [])
+    .filter((c) => c && c.name && c.stage !== "lost")
+    .sort((a, b) => (b.created || 0) - (a.created || 0));
+function wtdFillClient(D, c) {
+  D.clientId = c.id || D.clientId || "";
+  D.client = c.name || D.client || "";
+  D.cPhone = c.phone || D.cPhone || "";
+  D.cEmail = c.email || D.cEmail || "";
+  D.cAddr = String(c.address || "").replace(/\s*\n\s*/g, ", ") || D.cAddr || "";
+  D.cPc = c.postcode || D.cPc || "";
+  return D;
+}
+/* 🪨 Worktops from a job (next to 🏗️ Design scaffold) and from a client's details: the design already started for
+   it, or a new one filled in with the job and client */
+function wtdForSite(n) {
+  if (!ownerMode()) return;
+  const have = wtdList().find((d) => d.site === n);
+  if (have) return wtdEdit(wtdEdgeFix(JSON.parse(JSON.stringify(have))), false);
+  const D = wtdBlank();
+  D.site = n;
+  D.name = siteLabel(n) + " – worktops";
+  const c = siteClient(n);
+  if (c) wtdFillClient(D, c);
+  wtdEdit(D, true);
+}
+function wtdForClient(c) {
+  if (!ownerMode() || !c) return;
+  const have = wtdList().find((d) => d.clientId && d.clientId === c.id);
+  if (have) return wtdEdit(wtdEdgeFix(JSON.parse(JSON.stringify(have))), false);
+  const D = wtdFillClient(wtdBlank(), c);
+  D.name = [c.name, c.work].filter(Boolean).join(" – ") || "Worktops";
+  wtdEdit(D, true);
+}
+/* older designs: plain "Pencil round" is the 3 mm one */
+function wtdEdgeFix(D) {
+  const fix = (v) => (v === "Pencil round" ? "Pencil round 3 mm" : v);
+  (D.runs || []).forEach((r) => (r.front = fix(r.front)));
+  D.upEdge = fix(D.upEdge);
+  return D;
 }
 /* ---------- the shape: every piece, in mm on the plan (y down, walls at the back) ---------- */
 const wtdAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -176,6 +251,18 @@ const wtdUnit = (a) => {
   const l = wtdLen(a) || 1;
   return [a[0] / l, a[1] / l];
 };
+/* turn a direction by th radians (towards the front for th > 0), and where two lines cross */
+const wtdTurn = (v, th) => {
+  const c = Math.abs(Math.cos(th)) < 1e-12 ? 0 : Math.cos(th),
+    s = Math.abs(Math.sin(th)) < 1e-12 ? 0 : Math.sin(th);
+  return [v[0] * c - v[1] * s, v[0] * s + v[1] * c];
+};
+function wtdX(p1, d1, p2, d2) {
+  const cr = d1[0] * d2[1] - d1[1] * d2[0];
+  if (Math.abs(cr) < 1e-9) return p2;
+  const w = wtdSub(p2, p1);
+  return wtdAdd(p1, wtdMul(d1, (w[0] * d2[1] - w[1] * d2[0]) / cr));
+}
 /* a closed outline with the chosen corners rounded (radius) or cut at an angle */
 function wtdCorners(pts, which, r, kind) {
   if (!r || kind === "square") return pts;
@@ -215,9 +302,18 @@ function wtdLayout(D) {
     let join = i ? r.join || "in" : "first";
     if (win || shape !== "rect" || (prev && (prev.win || prev.shape !== "rect")))
       join = i ? "sep" : "first";
+    /* a corner needn't be square (James, Dec 2026: "sometimes worktops aren't at 90 degrees"): ang is the corner's
+       angle, 90 square, 135 a splayed corner; and a run can start offset from the end of the one before ("or start
+       off set to the first one") – moved along (offA) and stepped forward (offB, e.g. round a chimney breast), when
+       the two pieces aren't joined */
+    const ang = Math.max(30, Math.min(175, wtdNum(r.ang, 90) || 90));
+    const offA = wtdNum(r.offA, 0) || 0,
+      offB = wtdNum(r.offB, 0) || 0;
+    const offset = !!(prev && join !== "sep" && (offA || offB));
     if (prev && join !== "sep") {
-      O = prev.Be0;
-      d = join === "in" ? wtdRot(prev.d) : join === "out" ? wtdMul(wtdRot(prev.d), -1) : prev.d;
+      const th = (((180 - ang) * Math.PI) / 180) * (join === "out" ? -1 : 1);
+      O = wtdAdd(wtdAdd(prev.Be0, wtdMul(prev.d, offA)), wtdMul(prev.n, offB));
+      d = join === "in" || join === "out" ? wtdTurn(prev.d, th) : prev.d;
     } else if (prev) {
       /* a separate piece goes beside what's drawn when that's taller than it is wide, else under it */
       const hz = win ? wtdNum(r.horns, 0) : 0;
@@ -243,47 +339,58 @@ function wtdLayout(D) {
       Fe: wtdAdd(Be, wtdMul(n, Dp)),
       Fs: wtdAdd(Bs, wtdMul(n, Dp)),
       join,
-      sJoint: !!(prev && join !== "sep"),
+      ang,
+      offA,
+      offB,
+      offset,
+      sJoint: !!(prev && join !== "sep" && !offset),
       eJoint: false,
     };
     pc.at = (uu, v) => wtdAdd(wtdAdd(pc.O, wtdMul(pc.d, uu)), wtdMul(pc.n, v));
-    if (prev && join !== "sep") {
+    if (pc.sJoint) {
       prev.eJoint = true;
       const a = prev,
         b = pc,
         Pt = b.O;
+      /* the lines each edge lies on: a's back (a.O, a.d) and front (aF), b's back (Pt, b.d) and front (bF); where the
+         two fronts cross (Q) is the mitre's outer point – the same sums for a square corner or any other angle */
+      const aF = wtdAdd(a.O, wtdMul(a.n, a.D)),
+        bF = wtdAdd(Pt, wtdMul(b.n, b.D));
+      const Q = wtdX(aF, a.d, bF, b.d);
       if (join === "in") {
         if (r.jt === "mitre") {
-          const Q = wtdAdd(wtdAdd(Pt, wtdMul(a.n, a.D)), wtdMul(a.d, -b.D));
           a.Fe = Q;
           b.Fs = Q;
           b.jline = [Pt, Q];
         } else if (r.thr === "this") {
-          a.Be = wtdAdd(Pt, wtdMul(a.d, -b.D));
-          a.Fe = wtdAdd(a.Be, wtdMul(a.n, a.D));
+          a.Be = wtdX(a.O, a.d, bF, b.d);
+          a.Fe = Q;
+          b.Fs = a.Be;
           b.jline = [a.Be, a.Fe];
           b.sType = "wall";
         } else {
-          b.Bs = wtdAdd(Pt, wtdMul(b.d, a.D));
-          b.Fs = wtdAdd(b.Bs, wtdMul(b.n, b.D));
+          b.Bs = wtdX(Pt, b.d, aF, a.d);
+          b.Fs = Q;
+          a.Fe = b.Bs;
           b.jline = [b.Bs, b.Fs];
           a.eType = "wall";
         }
       } else if (join === "out") {
         if (r.jt === "mitre") {
-          const Q = wtdAdd(wtdAdd(Pt, wtdMul(a.d, b.D)), wtdMul(a.n, a.D));
           a.Fe = Q;
           b.Fs = Q;
           b.jline = [Pt, Q];
         } else if (r.thr === "this") {
-          b.Bs = wtdAdd(Pt, wtdMul(a.n, a.D));
-          b.Fs = wtdAdd(b.Bs, wtdMul(b.n, b.D));
-          b.jline = [a.Be, wtdAdd(a.Be, wtdMul(a.n, a.D))];
+          b.Bs = wtdX(Pt, b.d, aF, a.d);
+          b.Fs = Q;
+          a.Fe = b.Bs;
+          b.jline = [a.Be, a.Fe];
           b.sType = "fin";
         } else {
-          a.Be = wtdAdd(Pt, wtdMul(a.d, b.D));
-          a.Fe = wtdAdd(a.Be, wtdMul(a.n, a.D));
-          b.jline = [Pt, wtdAdd(Pt, wtdMul(a.d, b.D))];
+          a.Be = wtdX(a.O, a.d, bF, b.d);
+          a.Fe = Q;
+          b.Fs = a.Be;
+          b.jline = [Pt, a.Be];
           a.eType = "fin";
         }
       } else b.jline = [b.Bs, b.Fs];
@@ -382,6 +489,36 @@ function wtdLayout(D) {
         r.cornerK || "square",
       );
       pc.rounded = which.some(Boolean) && r.cornerK && r.cornerK !== "square" && +r.cornerR > 0;
+      /* Belfast sinks: a notch in the front edge (the front runs from the far end back to the start) */
+      const notch = (r.cuts || [])
+        .filter((c) => c.t === "belf")
+        .map((c) => wtdCutGeo(pc, c))
+        .filter((g) => g.u1 > g.u0 && g.v0 < pc.D)
+        .sort((a, b) => b.u0 - a.u0);
+      if (notch.length) {
+        const uu = (p) => wtdDot(wtdSub(p, pc.O), pc.d),
+          vv = (p) => wtdDot(wtdSub(p, pc.O), pc.n);
+        const o = pc.outline,
+          out = [];
+        o.forEach((A, k) => {
+          out.push(A);
+          const B = o[(k + 1) % o.length];
+          if (Math.abs(vv(A) - pc.D) > 0.5 || Math.abs(vv(B) - pc.D) > 0.5 || uu(A) <= uu(B))
+            return;
+          notch.forEach((g) => {
+            if (g.u1 <= uu(A) + 0.5 && g.u0 >= uu(B) - 0.5)
+              out.push(
+                ...wtdCorners(
+                  [pc.at(g.u1, pc.D), pc.at(g.u1, g.v0), pc.at(g.u0, g.v0), pc.at(g.u0, pc.D)],
+                  [0, 1, 1, 0],
+                  g.r,
+                  g.r > 0 ? "round" : "square",
+                ),
+              );
+          });
+        });
+        pc.outline = out;
+      }
     }
     if (pc.shape !== "rect") {
       pc.uMin = 0;
@@ -430,6 +567,22 @@ function wtdCutGeo(pc, c) {
         ? "close to an edge"
         : "";
     return { hole: true, u: at, v, rr, warn };
+  }
+  if (c.t === "belf") {
+    const w = wtdNum(c.w, 0),
+      dd = wtdNum(c.d, 0);
+    const u0 = at - w / 2,
+      u1 = at + w / 2,
+      v0 = pc.D - dd;
+    let warn = "";
+    if (pc.shape !== "rect" || pc.win) warn = "only fits a straight piece";
+    else if (u0 < pc.uMin || u1 > pc.uMax || v0 < 0) warn = "runs off the worktop";
+    else if (u0 < pc.uMin + WTD_GAP || u1 > pc.uMax - WTD_GAP)
+      warn = "leaves less than " + WTD_GAP + " mm of worktop beside it";
+    else if (v0 < 60)
+      warn =
+        "leaves less than 60 mm of worktop behind it – that may have to be a separate strip, check with the manufacturer";
+    return { notch: true, u0, u1, v0, v1: pc.D, r: wtdNum(c.r, 0), warn };
   }
   const round = c.sh === "round";
   const w = wtdNum(c.w, 0),
@@ -484,10 +637,24 @@ const wtdEndTxt = (pc, s) => {
   return t === "joint" ? "Joint" : WTD_ENDS[t] || "";
 };
 const wtdJoinTxt = (pc) => {
+  const sq = pc.join === "in" || pc.join === "out";
+  const angT = sq && Math.round(pc.ang) !== 90 ? ` (${Math.round(pc.ang)}°)` : "";
+  if (pc.offset) {
+    const bits = [
+      pc.offA ? `${wtdMm(Math.abs(pc.offA))} ${pc.offA > 0 ? "along from" : "back from"}` : "",
+      pc.offB ? `${wtdMm(Math.abs(pc.offB))} ${pc.offB > 0 ? "forward of" : "back from"}` : "",
+    ].filter(Boolean);
+    return (
+      (sq
+        ? (pc.join === "in" ? "Turns an inside corner" : "Turns an outside corner") + angT + ", s"
+        : "S") + `tarts ${bits.join(" and ")} the end of ${pc.prevName} (not joined)`
+    );
+  }
   if (!pc.sJoint) return pc.join === "sep" && pc.i ? "Separate piece" : "";
   const r = pc.r;
   const k =
-    pc.join === "in" ? "Inside corner" : pc.join === "out" ? "Outside corner" : "Straight joint";
+    (pc.join === "in" ? "Inside corner" : pc.join === "out" ? "Outside corner" : "Straight joint") +
+    angT;
   if (pc.join === "straight") return k + " with " + pc.prevName;
   return (
     k +
@@ -538,7 +705,9 @@ function wtdProfile(name, t) {
     extra = [],
     note = "";
   if (/Pencil/.test(name)) {
-    const r = Math.min(3, t / 4);
+    const sz = wtdNum((/(\d+(?:\.\d+)?) ?mm/.exec(name) || [])[1], 3);
+    const r = Math.min(sz, t / 2 - 0.5);
+    note = `${wtdMm(sz)} mm radius`;
     pts = [[0, 0], ...arc(W - r, r, r, -H, 0, 4), ...arc(W - r, t - r, r, 0, H, 4), [0, t]];
   } else if (/Half bullnose/.test(name)) {
     const r = t * 0.8;
@@ -630,7 +799,15 @@ const wtdBox = (P) => {
   return [x0, y0, x1, y1];
 };
 const wtdCutName = (c) =>
-  c.t === "sink" ? "Sink" : c.t === "hob" ? "Hob" : c.t === "other" ? "Cut-out" : WTD_CUTS[c.t];
+  c.t === "sink"
+    ? "Sink"
+    : c.t === "belf"
+      ? "Belfast sink"
+      : c.t === "hob"
+        ? "Hob"
+        : c.t === "other"
+          ? "Cut-out"
+          : WTD_CUTS[c.t];
 /* ---------- the plan as a picture (SVG), sized to fit ---------- */
 function wtdSvg(D, P, wpx) {
   if (!P.length) return "";
@@ -675,7 +852,11 @@ function wtdSvg(D, P, wpx) {
         g += `<circle cx="${X(p)}" cy="${Y(p)}" r="${Math.max(cg.rr, 18)}" class="${cls}"/>`;
       } else {
         const m = pc.at((cg.u0 + cg.u1) / 2, (cg.v0 + cg.v1) / 2);
-        if (cg.round)
+        if (cg.notch) {
+          /* the notch is part of the piece's outline; outlined in red as well when it doesn't fit */
+          if (cg.warn)
+            g += `<polygon points="${wtdCutPts(pc, cg).map(pt).join(" ")}" class="${cls}"/>`;
+        } else if (cg.round)
           g += `<circle cx="${X(m)}" cy="${Y(m)}" r="${(cg.u1 - cg.u0) / 2}" class="${cls}"/>`;
         else g += `<polygon points="${wtdCutPts(pc, cg).map(pt).join(" ")}" class="${cls}"/>`;
         g += `<text x="${X(m)}" y="${Y(m)}" class="wtd-ct" font-size="${fs * 0.75}" text-anchor="middle"><tspan x="${X(m)}" dy="-0.2em">${esc(wtdCutName(c))}</tspan><tspan x="${X(m)}" dy="1.2em">℄ ${esc(String(c.at))}</tspan></text>`;
@@ -738,9 +919,24 @@ function wtdCutRow(ri, ci, c, pc) {
   const sel = (k, l, opts) =>
     `<label>${l}${wtdSel(opts, c[k], `data-r="${ri}" data-c="${ci}" data-cf="${k}"`)}</label>`;
   const g = pc ? wtdCutGeo(pc, c) : {};
-  let h = `<div class="wtd-cut-row card"><div class="wtd-cut-h"><b>${esc(WTD_CUTS[c.t])}</b><button type="button" class="linkdanger wtd-cdel" data-r="${ri}" data-c="${ci}" aria-label="Remove this ${esc(WTD_CUTS[c.t].toLowerCase())}">Remove</button></div><div class="wtd-g">`;
+  let h = `<div class="wtd-cut-row card"><div class="wtd-cut-h"><b>${esc(WTD_CUTS[c.t])}</b><button type="button" class="linkdanger wtd-cdel" data-r="${ri}" data-c="${ci}" aria-label="Remove this ${esc(WTD_CUTS[c.t].toLowerCase())}">Remove</button></div>${c.t === "belf" ? `<div class="who">The sink sits under the worktop with its front showing, so the worktop has a notch cut out of its front edge.</div>` : ""}<div class="wtd-g">`;
   h += f("at", "Centre from start of run (mm)", c.at);
-  if (wtdIsHole(c)) {
+  if (c.t === "belf") {
+    h += f("w", "Gap in the worktop, side to side (mm)", c.w);
+    h += f("d", "Cut back from the front edge (mm)", c.d);
+    h += f("r", "Radius of the back corners (mm)", c.r);
+    h += sel(
+      "pos",
+      "Sink front",
+      wtdPairs([
+        "Sink front stands proud of the units",
+        "Sink front flush with the units",
+        "Sink front set back",
+      ]),
+    );
+    h += sel("drain", "Drainer grooves", wtdPairs(["None", "Left", "Right", "Both sides"]));
+    h += f("model", "Make and model", c.model, 'maxlength="80" autocomplete="off"');
+  } else if (wtdIsHole(c)) {
     h += f("fbk", "Centre from back edge (mm)", c.fbk);
     h += f("dia", "Hole size Ø (mm)", c.dia);
     if (c.t === "hole")
@@ -799,22 +995,32 @@ function wtdRunCard(D, r, i, pc) {
     (prevR.shape || "rect") === "rect" &&
     (r.shape || "rect") === "rect";
   const join = canJoin ? r.join : i ? "sep" : "first";
+  const off = !!(canJoin && join !== "sep" && (+r.offA || +r.offB));
   const isCorner = join === "in" || join === "out";
   const next = D.runs[i + 1];
   const nextJoined =
     next &&
     next.kind !== "win" &&
     next.join !== "sep" &&
+    !(+next.offA || +next.offB) &&
     (next.shape || "rect") === "rect" &&
     (r.shape || "rect") === "rect";
   const alone = !i || join === "sep";
+  const numS = (k, l) =>
+    `<label>${l}<input data-r="${i}" data-f="${k}" type="number" step="1" inputmode="decimal" value="${esc(String(r[k] == null ? "" : r[k]))}"></label>`;
   const shape = alone && !nextJoined ? r.shape || "rect" : "rect";
   const prevName = prevR ? prevR.name || "the run before" : "";
   const th = (D.mat || {}).th;
   return `<div class="card wtd-run" data-ri="${i}"><div class="wtd-run-h"><input class="wtd-rname" data-r="${i}" data-f="name" maxlength="40" value="${esc(r.name || "")}" aria-label="Name of this run"><span class="who">${pc ? `cut size ${wtdMm(pc.cutL)} × ${wtdMm(pc.D)} mm` : ""}</span>${D.runs.length > 1 ? `<button type="button" class="linkdanger wtd-rdel" data-r="${i}">Remove run</button>` : ""}</div>
     ${canJoin ? `<label>How it joins ${esc(prevName)}${sel("join", Object.entries(WTD_JOIN))}</label>` : i ? `<div class="who">A separate piece.</div>` : `<div class="who">The first run, along the back wall.</div>`}
+    ${isCorner ? `<div class="wtd-g">${numS("ang", "Corner angle (°) – 90 is square, 135 a splayed corner")}</div>` : ""}
     ${
-      isCorner
+      canJoin && join !== "sep"
+        ? `<div class="wtd-g">${numS("offA", "Start moved along from the end of " + esc(prevName) + " (mm)")}${numS("offB", "Start stepped forward, e.g. round a chimney breast (mm)")}</div><div class="who">Leave both at 0 when it joins ${esc(prevName)}. With a step or a gap the two pieces aren't joined, so set each end yourself.</div>`
+        : ""
+    }
+    ${
+      isCorner && !off
         ? `<div class="wtd-g"><label>Corner joint${sel("jt", [
             ["butt", "Butt joint"],
             ["mitre", "Mitre (diagonal)"],
@@ -831,7 +1037,7 @@ function wtdRunCard(D, r, i, pc) {
     ${alone && !nextJoined ? `<label>Shape${sel("shape", Object.entries(WTD_SHAPES))}</label>` : ""}
     <div class="wtd-g">${shape === "circle" ? num("len", "Diameter (mm)") : num("len", isCorner || join === "straight" ? "Length along the wall, from the corner or joint (mm)" : alone && join === "sep" ? "Length (mm)" : "Length along the wall (mm)")}${shape === "circle" ? "" : num("dep", "Depth, front to back (mm)")}</div>
     <div class="wtd-g"><label>${shape === "rect" ? "Front edge" : "Edge"}${sel("front", wtdPairs(WTD_EDGES))}${wtdProfSvg(r.front, th)}</label>
-      ${shape !== "rect" || (i && join !== "sep") ? "" : `<label>Start end${sel("sEnd", Object.entries(WTD_ENDS))}</label>`}
+      ${shape !== "rect" || (i && join !== "sep" && !off) ? "" : `<label>Start end${sel("sEnd", Object.entries(WTD_ENDS))}</label>`}
       ${shape !== "rect" || nextJoined ? "" : `<label>Far end${sel("eEnd", Object.entries(WTD_ENDS))}</label>`}
       ${
         shape !== "rect"
@@ -854,6 +1060,7 @@ function wtdRunCard(D, r, i, pc) {
     ${(r.spl || []).map((s, si) => wtdSplRow(i, si, s)).join("")}
     ${(r.cuts || []).map((c, ci) => wtdCutRow(i, ci, c, pc)).join("")}
     <div class="actions wtd-adds">${Object.entries(WTD_CUTS)
+      .filter(([k]) => k !== "belf" || shape === "rect")
       .map(
         ([k, l]) =>
           `<button type="button" class="btn wtd-cadd" data-r="${i}" data-t="${k}">＋ ${esc(l)}</button>`,
@@ -864,6 +1071,7 @@ function wtdRunCard(D, r, i, pc) {
 }
 function wtdEdit(D, isNew) {
   if (!ownerMode()) return;
+  wtdEdgeFix(D);
   WTD_CUR = { D, saved: !isNew };
   const sites = (S.sites || []).filter((x) => !x.archived && x.name).map((x) => x.name);
   const P = wtdLayout(D);
@@ -881,7 +1089,23 @@ function wtdEdit(D, isNew) {
     <div class="card"><div class="wtd-g">
       <label>Name<input id="wtd-name" maxlength="80" value="${esc(D.name || "")}" placeholder="e.g. 12 High Street – kitchen" autocomplete="off"></label>
       <label>Job${wtdSel([["", "Not on a job"]].concat(sites.map((s) => [s, siteLabel(s)])), D.site || "", 'id="wtd-site"')}</label>
-      <label>Client<input id="wtd-client" maxlength="80" value="${esc(D.client || "")}" autocomplete="off"></label></div></div>
+      <label>Client or enquiry${wtdSel(
+        [["", "Not on the client list – type below"]].concat(
+          wtdClients().map((c) => [
+            c.id,
+            [c.name, c.work, c.stage === "enquiry" ? "enquiry" : ""].filter(Boolean).join(" – "),
+          ]),
+        ),
+        D.clientId || "",
+        'id="wtd-cl"',
+      )}</label></div>
+      <div class="flabel">Client's details</div>
+      <div class="wtd-g">
+      <label>Client's name<input id="wtd-client" data-c="client" maxlength="80" value="${esc(D.client || "")}" autocomplete="off"></label>
+      <label>Phone<input data-c="cPhone" type="tel" maxlength="30" value="${esc(D.cPhone || "")}" autocomplete="off"></label>
+      <label>Email<input data-c="cEmail" type="email" maxlength="120" value="${esc(D.cEmail || "")}" autocomplete="off"></label>
+      <label>Address<input data-c="cAddr" maxlength="200" value="${esc(D.cAddr || "")}" autocomplete="off"></label>
+      <label>Postcode<input data-c="cPc" maxlength="10" value="${esc(D.cPc || "")}" autocomplete="off" style="text-transform:uppercase"></label></div></div>
     <div class="flabel">Material</div>
     <div class="card"><div class="wtd-g">
       <label>Type${wtdSel(wtdPairs(WTD_MATS), m.type, 'id="wtd-mt" data-m="type"')}</label>
@@ -906,6 +1130,15 @@ function wtdEdit(D, isNew) {
       <label>Splashback thickness (mm)<input id="wtd-splth" type="number" min="0" step="1" inputmode="numeric" placeholder="Same as the worktop" value="${esc(String(D.splTh == null ? "" : D.splTh))}"></label></div>
       <label class="tick"><input type="checkbox" id="wtd-tpl" ${D.template !== false ? "checked" : ""}> <span>Ask them to template on site once the units are fitted</span></label>
       <label>Notes<textarea id="wtd-notes" rows="3" maxlength="1500" placeholder="e.g. Walls out of square – allow for scribing. Delivery to first floor.">${esc(D.notes || "")}</textarea></label></div>
+    <div class="flabel">Photos</div>
+    <div class="card"><div class="who">Photos of the kitchen, the units, the walls or the sink and hob – they go on the PDF with a note under each.</div>
+      <div class="wtd-photos">${(D.photos || [])
+        .map(
+          (ph, pi) =>
+            `<div class="wtd-ph"><img src="${esc(blobUrl(ph.id))}" alt="${esc(ph.cap || "Photo " + (pi + 1))}"><input data-ph="${pi}" maxlength="120" value="${esc(ph.cap || "")}" placeholder="Note, e.g. Wall behind the sink" aria-label="Note for photo ${pi + 1}" autocomplete="off"><button type="button" class="linkdanger wtd-phdel" data-ph="${pi}">Remove</button></div>`,
+        )
+        .join("")}</div>
+      <div class="actions"><label class="btn fhpickbtn">📷 Take a photo<input type="file" class="wtd-phin" accept="image/*" capture="environment"></label><label class="btn fhpickbtn">🖼 Choose photos<input type="file" class="wtd-phin" accept="image/*" multiple></label></div></div>
     <div class="actions wtd-out"><button type="button" class="btn primary" id="wtd-send">📧 Send</button><button type="button" class="btn" id="wtd-pdf">📄 PDF drawing</button><button type="button" class="btn" id="wtd-dxf">📐 DXF (CAD file)</button>${WTD_CUR.saved ? `<button type="button" class="linkdanger" id="wtd-del">Delete this design</button>` : ""}</div>
     <div class="who" id="wtd-st">${WTD_CUR.saved ? "Saved." : "It's saved as soon as you change something."}</div></div>`);
   wtdWarnBox();
@@ -987,16 +1220,28 @@ function wtdWire() {
     if (D.site && !D.client) {
       const c = siteClient(D.site);
       if (c && c.name) {
-        D.client = c.name;
-        $("wtd-client").value = c.name;
+        wtdFillClient(D, c);
+        return full();
       }
     }
     wtdSaveSoon();
   };
-  $("wtd-client").oninput = (e) => {
-    D.client = e.target.value;
-    wtdSaveSoon();
+  $("wtd-cl").onchange = (e) => {
+    const c = wtdClients().find((x) => x.id === e.target.value);
+    D.clientId = c ? c.id : "";
+    if (c) {
+      wtdFillClient(D, c);
+      if (!D.name) D.name = [c.name, c.work].filter(Boolean).join(" – ");
+    }
+    full();
   };
+  root.querySelectorAll("input[data-c]").forEach(
+    (el) =>
+      (el.oninput = () => {
+        D[el.dataset.c] = el.dataset.c === "cPc" ? el.value.toUpperCase() : el.value;
+        wtdSaveSoon();
+      }),
+  );
   root.querySelectorAll("[data-m]").forEach((el) => {
     const set = () => {
       D.mat = D.mat || {};
@@ -1025,11 +1270,24 @@ function wtdWire() {
         r[k] = el.value;
         full();
       };
-    else
+    else {
       el.oninput = () => {
         r[k] = k === "name" ? el.value : wtdNum(el.value, "");
         wtdQuick();
       };
+      /* a step or a gap changes which ends there are to choose, so the form redraws when it's done */
+      if (k === "offA" || k === "offB")
+        el.onchange = () => {
+          /* only once: redrawing takes the box away, which can fire its change again */
+          if (WTD_BUSY || !el.isConnected) return;
+          setWtdBusy(true);
+          try {
+            full();
+          } finally {
+            setWtdBusy(false);
+          }
+        };
+    }
   });
   root.querySelectorAll("[data-cf]").forEach((el) => {
     const c = D.runs[+el.dataset.r].cuts[+el.dataset.c],
@@ -1141,6 +1399,45 @@ function wtdWire() {
     D.notes = e.target.value;
     wtdSaveSoon();
   };
+  /* photos (James, Dec 2026: "allow me to add photos into it") */
+  root.querySelectorAll(".wtd-phin").forEach(
+    (inp) =>
+      (inp.onchange = async () => {
+        const files = [...(inp.files || [])];
+        inp.value = "";
+        if (!files.length) return;
+        const st = $("wtd-st");
+        if (st) st.textContent = "Adding the photo…";
+        let added = 0;
+        for (const f of files) {
+          try {
+            const small = await shrinkImage(f, 1600);
+            const id = (await uploadFile(small, "worktop-photo.jpg")).id;
+            D.photos = (D.photos || []).concat([{ id, cap: "" }]);
+            added++;
+          } catch (e) {
+            toast(uploadErr(e));
+          }
+        }
+        if (added) full();
+        else if (st) st.textContent = "Couldn't add the photo.";
+      }),
+  );
+  root.querySelectorAll("input[data-ph]").forEach(
+    (el) =>
+      (el.oninput = () => {
+        const ph = (D.photos || [])[+el.dataset.ph];
+        if (ph) ph.cap = el.value;
+        wtdSaveSoon();
+      }),
+  );
+  root.querySelectorAll(".wtd-phdel").forEach(
+    (b) =>
+      (b.onclick = () => {
+        (D.photos || []).splice(+b.dataset.ph, 1);
+        full();
+      }),
+  );
   $("wtd-pdf").onclick = async () => {
     try {
       const blob = await wtdPdf(D);
@@ -1234,10 +1531,16 @@ async function wtdPdf(D) {
   const info = [
     ["From", [co.name, co.phone, co.email].filter(Boolean).join(" · ")],
     ["Job", D.site ? siteFull(D.site) || D.site : ""],
-    ["Client", D.client || ""],
+    ["Client", [D.client, D.cPhone, D.cEmail].filter(Boolean).join(" · ")],
+    ["Address", D.site ? "" : [D.cAddr, D.cPc].filter(Boolean).join(", ")],
     ["Date", new Date().toLocaleDateString("en-GB")],
-    ["Material", [m.type, m.make, m.colour].filter(Boolean).join(" - ")],
-    ["Finish", m.finish || ""],
+    [
+      "Material",
+      m.type === "Not chosen yet" && !m.make && !m.colour
+        ? "Not chosen yet - please price the options"
+        : [m.type === "Not chosen yet" ? "" : m.type, m.make, m.colour].filter(Boolean).join(" - "),
+    ],
+    ["Finish", m.finish === "Not chosen yet" ? "" : m.finish || ""],
     ["Thickness", th ? th + " mm" : ""],
   ].filter((x) => x[1]);
   info.forEach(([k, v]) => {
@@ -1327,6 +1630,14 @@ async function wtdPdf(D) {
       ws.W.forEach(([a, b]) => seg(a, b, 1.4, GREY));
       ws.Q.forEach(([a, b]) => seg(a, b, 0.6, INK));
       if (pc.jline) seg(pc.jline[0], pc.jline[1], 0.5, RED, [1.2, 1]);
+      /* a corner that isn't square has its angle written in it */
+      if (pc.i && (pc.join === "in" || pc.join === "out") && Math.round(pc.ang) !== 90) {
+        const q = wtdAdd(pc.O, wtdMul(wtdUnit(wtdSub(pc.n, pc.d)), 4.5 / k));
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.5);
+        doc.setTextColor(...RED);
+        doc.text(Math.round(pc.ang) + "°", X(q), Y(q), { align: "center", baseline: "middle" });
+      }
       wtdUpSegs(pc).forEach(([a, b]) => seg(pc.at(a, -40), pc.at(b, -40), 0.5, BLUE));
       wtdUpEnds(pc).forEach(([, a, b]) => {
         const off = wtdMul(pc.d, a === pc.Bs ? -40 : 40);
@@ -1353,13 +1664,17 @@ async function wtdPdf(D) {
           doc.text(clean(`${c.dia} dia`), X(q), Y(q), { align: "center", baseline: "middle" });
         } else {
           const mm = pc.at((g.u0 + g.u1) / 2, (g.v0 + g.v1) / 2);
-          if (g.round) doc.circle(X(mm), Y(mm), ((g.u1 - g.u0) / 2) * k, "S");
+          if (g.notch) {
+            if (g.warn) poly(wtdCutPts(pc, g), "S");
+          } else if (g.round) doc.circle(X(mm), Y(mm), ((g.u1 - g.u0) / 2) * k, "S");
           else poly(wtdCutPts(pc, g), "S");
-          const lines = [
-            wtdCutName(c).toUpperCase(),
-            g.round ? `dia ${c.w}` : `${c.w} x ${c.d}`,
-            `${c.fb} from front`,
-          ];
+          const lines = g.notch
+            ? [wtdCutName(c).toUpperCase(), `${c.w} x ${c.d}`, "open at front"]
+            : [
+                wtdCutName(c).toUpperCase(),
+                g.round ? `dia ${c.w}` : `${c.w} x ${c.d}`,
+                `${c.fb} from front`,
+              ];
           lines.forEach((l, li) =>
             doc.text(clean(l), X(mm), Y(mm) + (li - 1) * 2.3, {
               align: "center",
@@ -1530,14 +1845,22 @@ async function wtdPdf(D) {
         WTD_CUTS[c.t] +
           (c.t === "hole" && c.note ? " (" + c.note + ")" : "") +
           (c.mount ? " - " + c.mount : "") +
+          (c.t === "belf" && c.pos ? " - " + c.pos.toLowerCase() : "") +
           (c.drain && c.drain !== "None" ? ", drainer grooves " + c.drain.toLowerCase() : ""),
         hole
           ? `${c.dia} dia`
-          : c.sh === "round"
-            ? `${c.w} dia (round)`
-            : `${c.w} x ${c.d}` + (+c.r ? `, ${c.r} radius corners` : ""),
+          : c.t === "belf"
+            ? `notch ${c.w} wide x ${c.d} back from the front` +
+              (+c.r ? `, ${c.r} radius back corners` : "")
+            : c.sh === "round"
+              ? `${c.w} dia (round)`
+              : `${c.w} x ${c.d}` + (+c.r ? `, ${c.r} radius corners` : ""),
         `${c.at} from start of run`,
-        hole ? `centre ${c.fbk} from back edge` : `${c.fb} back from front edge`,
+        hole
+          ? `centre ${c.fbk} from back edge`
+          : c.t === "belf"
+            ? "open at the front edge"
+            : `${c.fb} back from front edge`,
         c.model || (c.t === "other" ? c.note : "") || "",
       ]);
     }),
@@ -1607,6 +1930,7 @@ async function wtdPdf(D) {
   });
   if (ups.length && D.upEdge && !used.includes(D.upEdge)) used.push(D.upEdge);
   if (used.length && th) {
+    need(48); /* the heading stays with the first row of drawings */
     head2("Edge details (sections, front to the right)");
     const cell = CW / 3;
     /* three to a row, each row as tall as its tallest drawing */
@@ -1669,6 +1993,56 @@ async function wtdPdf(D) {
       y += 4.6;
     }),
   );
+  /* the photos, two to a row, each with its note under it */
+  const pics = [];
+  for (const ph of D.photos || []) {
+    try {
+      const b = await getFileBlob(ph.id);
+      const url = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = rej;
+        fr.readAsDataURL(b);
+      });
+      const im = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      pics.push({ url, w: im.naturalWidth || 4, h: im.naturalHeight || 3, cap: ph.cap || "" });
+    } catch (e) {
+      /* a photo that can't be read is left out */
+    }
+  }
+  if (pics.length) {
+    y += 3;
+    head2("Photos");
+    const pw = (CW - 6) / 2;
+    for (let i = 0; i < pics.length; i += 2) {
+      const row = pics.slice(i, i + 2).map((p) => {
+        const s = Math.min(pw / p.w, 75 / p.h);
+        return Object.assign({ dw: p.w * s, dh: p.h * s }, p);
+      });
+      const rowH = Math.max(...row.map((p) => p.dh)) + 9;
+      need(rowH);
+      row.forEach((p, col) => {
+        const x = M + col * (pw + 6);
+        try {
+          doc.addImage(p.url, /png/i.test(p.url.slice(5, 20)) ? "PNG" : "JPEG", x, y, p.dw, p.dh);
+        } catch (e) {
+          /* not a picture jsPDF can read */
+        }
+        if (p.cap) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8);
+          doc.setTextColor(60, 60, 60);
+          doc.text(doc.splitTextToSize(clean(p.cap), pw)[0], x, y + p.dh + 4);
+        }
+      });
+      y += rowH;
+    }
+  }
   lhFinish(doc, LH);
   return doc.output("blob");
 }
@@ -1729,6 +2103,12 @@ function wtdDxf(D) {
       if (g.hole) {
         const p = pc.at(g.u, g.v);
         add(0, "CIRCLE", 8, "CUTOUTS", 10, f(p[0]), 20, f(-p[1]), 30, 0, 40, f(g.rr));
+      } else if (g.notch) {
+        text(
+          pc.at(g.u0 + 10, (g.v0 + g.v1) / 2),
+          25,
+          `Belfast sink notch ${c.w}x${c.d}${+c.r ? " R" + c.r : ""}${c.model ? " " + c.model : ""}`,
+        );
       } else if (g.round) {
         const p = pc.at((g.u0 + g.u1) / 2, (g.v0 + g.v1) / 2);
         add(0, "CIRCLE", 8, "CUTOUTS", 10, f(p[0]), 20, f(-p[1]), 30, 0, 40, f((g.u1 - g.u0) / 2));
@@ -1766,7 +2146,9 @@ function wtdDxf(D) {
 /* ---------- 📧 Send: to a manufacturer (PDF + DXF) or the client (the PDF), by the iPad's share sheet (Mail) or as
    downloads + an email ---------- */
 function wtdClientEmail(D) {
+  if (D.cEmail) return D.cEmail;
   const c =
+    (D.clientId && (S.clients || []).find((x) => x.id === D.clientId)) ||
     (D.site && siteClient(D.site)) ||
     (S.clients || []).find(
       (x) =>
@@ -1818,6 +2200,7 @@ function wtdSend(D) {
     const co = coData();
     const m = D.mat || {};
     const spec = [m.type, m.make, m.colour, m.finish, m.th ? m.th + " mm" : ""]
+      .filter((x) => x !== "Not chosen yet")
       .filter(Boolean)
       .join(", ");
     const subject =

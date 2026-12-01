@@ -306,3 +306,9 @@ body>.dimask.cb3-sg{z-index:320}
 .wtd-page .wtd-prof{display:block;width:120px;height:auto;margin-top:6px}
 .wtd-page .wtd-prof polygon{fill:color-mix(in srgb,var(--ink) 12%,var(--surface));stroke:var(--ink);stroke-width:1}
 .wtd-page .wtd-prof line{stroke:var(--ink);stroke-width:1}
+/* worktop designer: photos with a note under each */
+.wtd-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+.wtd-ph{display:flex;flex-direction:column;gap:4px}
+.wtd-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--soft)}
+.wtd-ph input{min-height:44px}
+.wtd-ph .wtd-phdel{min-height:44px;align-self:flex-start}
