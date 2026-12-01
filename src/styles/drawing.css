@@ -312,3 +312,13 @@ body>.dimask.cb3-sg{z-index:320}
 .wtd-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--soft)}
 .wtd-ph input{min-height:44px}
 .wtd-ph .wtd-phdel{min-height:44px;align-self:flex-start}
+/* worktop designer: waterfall ends, LED grooves underneath, extra pieces */
+.wtd-svg .wtd-wf{stroke:var(--accent);stroke-width:26}
+.wtd-svg .wtd-led{stroke:#c88200;stroke-width:9;stroke-dasharray:40 26}
+.wtd-key .wtd-kwf{border-color:var(--accent);border-top-width:6px}
+.wtd-key .wtd-kled{border-color:#c88200;border-top-style:dashed}
+.wtd-xrow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.wtd-xprev{flex:0 0 120px;min-height:60px;display:flex;align-items:center;justify-content:center}
+.wtd-xrow .wtd-g{flex:1 1 260px}
+.wtd-xsvg{width:120px;height:auto;max-height:110px}
+.wtd-xsvg polygon{fill:color-mix(in srgb,var(--ink) 10%,var(--surface));stroke:var(--accent)}

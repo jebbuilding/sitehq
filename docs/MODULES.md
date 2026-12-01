@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 340 files, 6651 KB, 157801 lines.
-- 3046 names declared at the top level (the shared scope); 1506 of them are used by a file other than the one that declares them.
+- 340 files, 6665 KB, 158174 lines.
+- 3054 names declared at the top level (the shared scope); 1506 of them are used by a file other than the one that declares them.
 - 3578 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 293 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -1130,7 +1130,7 @@ WINDOW PLAN: a window in a wall drawn so it stands out on a plan
 
 WORKTOP DESIGNER: worktops drawn to size, with edges, joints and cut-outs, as a PDF and DXF for the manufacturer
 
-- 2259 lines, 88 KB. Declares 72 names, 3 used elsewhere.
+- 2632 lines, 103 KB. Declares 80 names, 3 used elsewhere.
 - **Used elsewhere:** `wtdHome` (2), `wtdForClient` (1), `wtdForSite` (1)
 - **Uses names from 13 files:** `core/helpers.js` (3), `files/files.js` (3), `core/state.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `sites/job-details.js` (2), `core/viewer.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/summary.js` (1)
 - **Used by 4 files**

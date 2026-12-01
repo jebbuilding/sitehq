@@ -71,6 +71,7 @@ const WTD_ENDS = {
   wall: "Against a wall",
   fin: "Finished end (edge profile)",
   sq: "Cut square (against a unit or appliance)",
+  wf: "Waterfall – runs down to the floor",
 };
 const WTD_JOIN = {
   straight: "Carries straight on (a joint in the run)",
@@ -195,6 +196,7 @@ function wtdBlank() {
     template: true,
     notes: "",
     photos: [],
+    extras: [],
   };
 }
 /* the client: picked from the client list (enquiries too) or typed in, with their details like any other job (James,
@@ -531,7 +533,8 @@ function wtdLayout(D) {
 /* the wall-side lines of a piece (grey), its square-cut ends (dark) – the rest of its outline is finished edge */
 function wtdWallSegs(pc) {
   const W = [],
-    Q = [];
+    Q = [],
+    F = [];
   if (pc.win) {
     const a = (uu, v) => pc.at(uu, v);
     W.push([a(0, 0), a(pc.L, 0)], [a(0, 0), a(0, pc.inner)], [a(pc.L, 0), a(pc.L, pc.inner)]);
@@ -540,9 +543,9 @@ function wtdWallSegs(pc) {
         [a(-+pc.r.horns, pc.inner), a(0, pc.inner)],
         [a(pc.L, pc.inner), a(pc.L + +pc.r.horns, pc.inner)],
       );
-    return { W, Q };
+    return { W, Q, F };
   }
-  if (pc.shape !== "rect") return { W, Q };
+  if (pc.shape !== "rect") return { W, Q, F };
   if (pc.backT === "wall") W.push([pc.Bs, pc.Be]);
   [
     [pc.sType, pc.Bs, pc.Fs],
@@ -550,8 +553,27 @@ function wtdWallSegs(pc) {
   ].forEach(([t, a, b]) => {
     if (t === "wall") W.push([a, b]);
     else if (t === "sq") Q.push([a, b]);
+    else if (t === "wf") F.push([a, b]);
   });
-  return { W, Q };
+  return { W, Q, F };
+}
+/* the LED groove routed underneath a run (James, Dec 2026: "groove underneath for led lighting"): along the run
+   from ledFrom to ledTo (empty = the whole run), its centre ledSb back from the front edge, ledW wide, ledD deep */
+function wtdLed(pc) {
+  const r = pc.r;
+  if (!r.led || pc.win || pc.shape !== "rect") return null;
+  const u0 = Math.max(
+    pc.uMin,
+    r.ledFrom === "" || r.ledFrom == null ? pc.uMin : wtdNum(r.ledFrom, pc.uMin),
+  );
+  const u1 = Math.min(
+    pc.uMax,
+    r.ledTo === "" || r.ledTo == null ? pc.uMax : wtdNum(r.ledTo, pc.uMax),
+  );
+  const sb = wtdNum(r.ledSb, 30),
+    w = wtdNum(r.ledW, 10),
+    dd = wtdNum(r.ledD, 8);
+  return u1 > u0 ? { u0, u1, v: pc.D - sb, sb, w, dd } : null;
 }
 /* a cut-out on its piece: its rectangle (u0..u1 along, v0..v1 from the back), round cut-out or hole, and any warning */
 function wtdCutGeo(pc, c) {
@@ -832,6 +854,9 @@ function wtdSvg(D, P, wpx) {
     const ws = wtdWallSegs(pc);
     ws.W.forEach(([a, b]) => seg(a, b, "wtd-wall"));
     ws.Q.forEach(([a, b]) => seg(a, b, "wtd-sq"));
+    ws.F.forEach(([a, b]) => seg(a, b, "wtd-wf"));
+    const led = wtdLed(pc);
+    if (led) seg(pc.at(led.u0, led.v), pc.at(led.u1, led.v), "wtd-led");
     if (pc.jline) seg(pc.jline[0], pc.jline[1], "wtd-joint");
     wtdUpSegs(pc).forEach(([a, b]) => seg(pc.at(a, -45), pc.at(b, -45), "wtd-up"));
     wtdUpEnds(pc).forEach(([, a, b]) => {
@@ -878,6 +903,132 @@ function wtdSvg(D, P, wpx) {
     }
   });
   return `<svg class="wtd-svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" style="max-width:${wpx || 900}px" role="img" aria-label="Plan of the worktops">${g}</svg>`;
+}
+/* ---------- extra pieces: loose pieces cut from the same slab that aren't part of the templated worktops (James, Dec
+   2026: "round works or extra worktop that wouldn't be part of the template drawing … like a block board … with
+   different angle") – a chopping block, a round board, a shelf, a piece with one or both ends cut at an angle. Kept in
+   D.extras [{ id, name, shape, len, wid, ang, rad, th, qty, edge, notes }]; drawn on their own on the PDF and in the
+   DXF, never in the plan. ---------- */
+const WTD_XSHAPES = {
+  rect: "Rectangle (e.g. a chopping block)",
+  round: "Round",
+  dend: "Rounded ends",
+  angle: "One end cut at an angle",
+  angle2: "Both ends cut at an angle",
+};
+function wtdExtra(n) {
+  return {
+    id: newId(),
+    name: "Extra piece " + n,
+    shape: "rect",
+    len: 450,
+    wid: 300,
+    ang: 45,
+    rad: 0,
+    th: "",
+    qty: 1,
+    edge: WTD_EDGES[1],
+    notes: "",
+  };
+}
+/* its outline in mm (x along, y across), and what it is in words */
+function wtdExtraPts(x) {
+  const L = Math.max(1, wtdNum(x.len, 0)),
+    W = x.shape === "round" ? L : Math.max(1, wtdNum(x.wid, 0));
+  if (x.shape === "round")
+    return [...Array(48).keys()].map((k) => [
+      L / 2 + (Math.cos((k / 48) * 2 * Math.PI) * L) / 2,
+      L / 2 + (Math.sin((k / 48) * 2 * Math.PI) * L) / 2,
+    ]);
+  if (x.shape === "dend") {
+    const rr = Math.min(W / 2, L / 2),
+      o = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = -Math.PI / 2 + (k / 12) * Math.PI;
+      o.push([L - rr + rr * Math.cos(t), W / 2 + rr * Math.sin(t)]);
+    }
+    for (let k = 0; k <= 12; k++) {
+      const t = Math.PI / 2 + (k / 12) * Math.PI;
+      o.push([rr + rr * Math.cos(t), W / 2 + rr * Math.sin(t)]);
+    }
+    return o;
+  }
+  if (x.shape === "angle" || x.shape === "angle2") {
+    const a = Math.max(0, Math.min(75, wtdNum(x.ang, 45)));
+    const off = Math.min(L / (x.shape === "angle2" ? 2 : 1) - 1, W * Math.tan((a * Math.PI) / 180));
+    return x.shape === "angle2"
+      ? [
+          [0, 0],
+          [L, 0],
+          [L - off, W],
+          [off, W],
+        ]
+      : [
+          [0, 0],
+          [L, 0],
+          [L - off, W],
+          [0, W],
+        ];
+  }
+  const rad = wtdNum(x.rad, 0);
+  return wtdCorners(
+    [
+      [0, 0],
+      [L, 0],
+      [L, W],
+      [0, W],
+    ],
+    [1, 1, 1, 1],
+    rad,
+    rad > 0 ? "round" : "square",
+  );
+}
+function wtdExtraTxt(x, th) {
+  const L = wtdMm(wtdNum(x.len, 0)),
+    W = wtdMm(wtdNum(x.wid, 0)),
+    t = wtdNum(x.th, 0) || th;
+  const size =
+    (x.shape === "round" ? `${L} dia` : `${L} x ${W}`) + (t ? ` x ${wtdMm(t)} thick` : "");
+  const a = wtdMm(Math.max(0, Math.min(75, wtdNum(x.ang, 45))));
+  const shape =
+    x.shape === "angle"
+      ? `one end cut at ${a}° (back ${L}, front shorter)`
+      : x.shape === "angle2"
+        ? `both ends cut at ${a}°`
+        : x.shape === "dend"
+          ? "rounded ends"
+          : x.shape === "round"
+            ? "round"
+            : +x.rad > 0
+              ? `corners rounded ${wtdMm(x.rad)} mm`
+              : "square corners";
+  return { size, shape };
+}
+function wtdExtraSvg(x) {
+  const pts = wtdExtraPts(x);
+  const xs = pts.map((p) => p[0]),
+    ys = pts.map((p) => p[1]);
+  const w = Math.max(...xs) - Math.min(...xs) || 1,
+    h = Math.max(...ys) - Math.min(...ys) || 1;
+  const pad = Math.max(w, h) * 0.06;
+  return `<svg class="wtd-xsvg" viewBox="${-pad} ${-pad} ${w + 2 * pad} ${h + 2 * pad}" aria-hidden="true"><polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" style="stroke-width:${(Math.max(w, h) / 120).toFixed(1)}"/></svg>`;
+}
+function wtdExtraCard(D, x, xi) {
+  const f = (k, l, extra) =>
+    `<label>${l}<input data-x="${xi}" data-xf="${k}" value="${esc(x[k] == null ? "" : String(x[k]))}" ${extra || 'type="number" min="0" step="1" inputmode="numeric"'}></label>`;
+  const sel = (k, l, pairs) =>
+    `<label>${l}${wtdSel(pairs, x[k], `data-x="${xi}" data-xf="${k}"`)}</label>`;
+  return `<div class="card wtd-run wtd-xcard"><div class="wtd-run-h"><input class="wtd-rname" data-x="${xi}" data-xf="name" maxlength="40" value="${esc(x.name || "")}" aria-label="Name of this piece"><span class="who">not on the template</span><button type="button" class="linkdanger wtd-xdel" data-x="${xi}">Remove</button></div>
+    <div class="wtd-xrow"><div class="wtd-xprev" data-x="${xi}">${wtdExtraSvg(x)}</div><div class="wtd-g">
+    ${sel("shape", "Shape", Object.entries(WTD_XSHAPES))}
+    ${f("len", x.shape === "round" ? "Diameter (mm)" : "Length (mm)")}
+    ${x.shape === "round" ? "" : f("wid", "Width (mm)")}
+    ${x.shape === "angle" || x.shape === "angle2" ? f("ang", "Angle of the cut, from square (°)") : ""}
+    ${x.shape === "rect" ? f("rad", "Corner radius (mm)") : ""}
+    ${f("th", "Thickness (mm)", `type="number" min="0" step="1" inputmode="numeric" placeholder="Same as the worktop"`)}
+    ${f("qty", "How many")}
+    <label>Edges${wtdSel(wtdPairs(WTD_EDGES), x.edge, `data-x="${xi}" data-xf="edge"`)}</label>
+    ${f("notes", "Notes", 'maxlength="120" autocomplete="off" placeholder="e.g. Chopping block, feet underneath"')}</div></div></div>`;
 }
 /* ---------- the designs list ---------- */
 function wtdHome() {
@@ -1057,6 +1208,8 @@ function wtdRunCard(D, r, i, pc) {
             ])}</label>${r.cornerK && r.cornerK !== "square" ? num("cornerR", r.cornerK === "angle" ? "Size of the cut (mm)" : "Radius (mm)") : ""}`
       }</div>
     ${shape === "rect" && r.back !== "fin" ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="up" ${r.up ? "checked" : ""}> <span>Upstand along the back (${esc(String(D.upH || 100))} mm high)</span></label>${r.up ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="upEnds" ${r.upEnds ? "checked" : ""}> <span>Upstands up the end walls too</span></label>` : ""}` : ""}
+    ${shape === "rect" && (r.sEnd === "wf" || r.eEnd === "wf") ? `<div class="wtd-g">${num("wfH", "Waterfall drop, top of the worktop to the floor (mm)")}</div><div class="who">The waterfall panel is mitred to the top, so the grain or veining carries on down to the floor.</div>` : ""}
+    ${shape === "rect" ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="led" ${r.led ? "checked" : ""}> <span>💡 LED groove routed underneath</span></label>${r.led ? `<div class="wtd-g">${numS("ledSb", "Groove centre, back from the front edge (mm)")}${numS("ledW", "Groove width (mm)")}${numS("ledD", "Groove depth (mm)")}${numS("ledFrom", "Starts, from the start of the run (mm) – blank for the whole run")}${numS("ledTo", "Stops, from the start of the run (mm) – blank for the whole run")}</div>` : ""}` : ""}
     ${(r.spl || []).map((s, si) => wtdSplRow(i, si, s)).join("")}
     ${(r.cuts || []).map((c, ci) => wtdCutRow(i, ci, c, pc)).join("")}
     <div class="actions wtd-adds">${Object.entries(WTD_CUTS)
@@ -1115,7 +1268,7 @@ function wtdEdit(D, isNew) {
       <label>Thickness (mm)<input data-m="th" type="number" min="1" step="1" inputmode="numeric" value="${esc(String(m.th || ""))}"></label></div></div>
     <div class="flabel">The plan</div>
     <div class="card wtd-plan" id="wtd-plan">${wtdSvg(D, P)}</div>
-    <div class="wtd-key who"><span><i class="wtd-k wtd-kw"></i> Against a wall</span><span><i class="wtd-k wtd-kf"></i> Finished edge</span><span><i class="wtd-k wtd-kj"></i> Joint</span><span><i class="wtd-k wtd-ku"></i> Upstand</span><span><i class="wtd-k wtd-ks"></i> Splashback</span></div>
+    <div class="wtd-key who"><span><i class="wtd-k wtd-kw"></i> Against a wall</span><span><i class="wtd-k wtd-kf"></i> Finished edge</span><span><i class="wtd-k wtd-kj"></i> Joint</span><span><i class="wtd-k wtd-ku"></i> Upstand</span><span><i class="wtd-k wtd-ks"></i> Splashback</span><span><i class="wtd-k wtd-kwf"></i> Waterfall end</span><span><i class="wtd-k wtd-kled"></i> LED groove (underneath)</span></div>
     <div id="wtd-warns"></div>
     <div class="flabel">Worktops</div>
     ${tops.map(card).join("")}
@@ -1123,6 +1276,10 @@ function wtdEdit(D, isNew) {
     <div class="flabel">Window boards</div>
     ${wins.map(card).join("") || `<div class="who">None yet.</div>`}
     <div class="actions"><button type="button" class="btn" id="wtd-wadd">＋ Add a window board</button></div>
+    <div class="flabel">Extra pieces – not part of the template</div>
+    <div class="who">Loose pieces cut to size from the same slab: a chopping block, a round board, a shelf, a piece with an angled end. They go on the PDF on their own, not on the plan.</div>
+    ${(D.extras || []).map((x, xi) => wtdExtraCard(D, x, xi)).join("")}
+    <div class="actions"><button type="button" class="btn" id="wtd-xadd">＋ Add an extra piece</button></div>
     <div class="flabel">Upstands, splashbacks and notes</div>
     <div class="card"><div class="wtd-g"><label>Upstand height (mm)<input id="wtd-uph" type="number" min="0" step="1" inputmode="numeric" value="${esc(String(D.upH == null ? "" : D.upH))}"></label>
       <label>Upstand thickness (mm)<input id="wtd-upth" type="number" min="0" step="1" inputmode="numeric" placeholder="Same as the worktop" value="${esc(String(D.upTh == null ? "" : D.upTh))}"></label>
@@ -1263,11 +1420,15 @@ function wtdWire() {
     if (el.type === "checkbox")
       el.onchange = () => {
         r[k] = el.checked;
+        /* a new LED groove starts with the usual sizes for LED strip in an aluminium channel */
+        if (k === "led" && el.checked)
+          Object.assign(r, { ledSb: r.ledSb || 40, ledW: r.ledW || 12, ledD: r.ledD || 8 });
         full();
       };
     else if (el.tagName === "SELECT")
       el.onchange = () => {
         r[k] = el.value;
+        if (el.value === "wf" && !r.wfH) r.wfH = 900;
         full();
       };
     else {
@@ -1371,6 +1532,35 @@ function wtdWire() {
     D.runs.splice(at, 0, wtdRun(at, 2000));
     full();
   };
+  $("wtd-xadd").onclick = () => {
+    D.extras = (D.extras || []).concat([wtdExtra((D.extras || []).length + 1)]);
+    full();
+  };
+  root.querySelectorAll(".wtd-xdel").forEach(
+    (b) =>
+      (b.onclick = () => {
+        D.extras.splice(+b.dataset.x, 1);
+        full();
+      }),
+  );
+  root.querySelectorAll("[data-xf]").forEach((el) => {
+    const x = (D.extras || [])[+el.dataset.x],
+      k = el.dataset.xf;
+    if (!x) return;
+    if (el.tagName === "SELECT") {
+      el.onchange = () => {
+        x[k] = el.value;
+        full();
+      };
+      return;
+    }
+    el.oninput = () => {
+      x[k] = k === "name" || k === "notes" ? el.value : wtdNum(el.value, "");
+      const pv = root.querySelector(`.wtd-xprev[data-x="${el.dataset.x}"]`);
+      if (pv) pv.innerHTML = wtdExtraSvg(x);
+      wtdSaveSoon();
+    };
+  });
   $("wtd-wadd").onclick = () => {
     D.runs.push(wtdWin(D.runs.filter((r) => r.kind === "win").length + 1));
     full();
@@ -1559,6 +1749,7 @@ async function wtdPdf(D) {
     GREY = [120, 120, 120],
     INK = [17, 17, 17],
     BLUE = [40, 110, 180],
+    AMB = [200, 130, 0],
     ACC = BRGB();
   if (P.length) {
     let [x0, y0, x1, y1] = wtdBox(P);
@@ -1629,6 +1820,36 @@ async function wtdPdf(D) {
       const ws = wtdWallSegs(pc);
       ws.W.forEach(([a, b]) => seg(a, b, 1.4, GREY));
       ws.Q.forEach(([a, b]) => seg(a, b, 0.6, INK));
+      /* a waterfall end: a heavy line, "WATERFALL" and its drop written along it */
+      ws.F.forEach(([a, b]) => {
+        seg(a, b, 1.6, ACC);
+        const mid = wtdAdd(wtdMul(wtdAdd(a, b), 0.5), wtdMul(pc.d, (a === pc.Bs ? -2.6 : 2.6) / k));
+        const an = (Math.atan2(pc.n[1], pc.n[0]) * 180) / Math.PI;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(5.6);
+        doc.setTextColor(...ACC);
+        rtext(
+          `WATERFALL ${wtdMm(wtdNum(pc.r.wfH, 900))}`,
+          X(mid),
+          Y(mid),
+          -(an > 90 || an < -90 ? an + 180 : an),
+        );
+      });
+      const led = wtdLed(pc);
+      if (led) {
+        seg(pc.at(led.u0, led.v), pc.at(led.u1, led.v), 0.45, AMB, [1.4, 0.9]);
+        const q = pc.at((led.u0 + led.u1) / 2, led.v - 1.6 / k);
+        const ang = (Math.atan2(pc.d[1], pc.d[0]) * 180) / Math.PI;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(5.4);
+        doc.setTextColor(...AMB);
+        rtext(
+          `LED groove underneath, ${led.sb} from front`,
+          X(q),
+          Y(q),
+          -(ang > 90 || ang < -90 ? ang + 180 : ang),
+        );
+      }
       if (pc.jline) seg(pc.jline[0], pc.jline[1], 0.5, RED, [1.2, 1]);
       /* a corner that isn't square has its angle written in it */
       if (pc.i && (pc.join === "in" || pc.join === "out") && Math.round(pc.ang) !== 90) {
@@ -1762,9 +1983,15 @@ async function wtdPdf(D) {
       [BLUE, 0.5, "Upstand", null],
       [BLUE, 2.2, "Splashback", null],
     ];
+    if (P.some((pc) => wtdWallSegs(pc).F.length)) key.push([ACC, 1.6, "Waterfall end", null]);
+    if (P.some((pc) => wtdLed(pc))) key.push([AMB, 0.45, "LED groove (underneath)", [1.4, 0.9]]);
     let kx = M;
     doc.setFontSize(8);
     key.forEach(([col, w, l, dash]) => {
+      if (kx + 18 + doc.getTextWidth(l) > M + CW) {
+        kx = M;
+        y += 5;
+      }
       need(6);
       doc.setLineWidth(w);
       doc.setDrawColor(...col);
@@ -1923,12 +2150,61 @@ async function wtdPdf(D) {
       [34, 40, 36, 70],
     );
   }
+  const wfs = [];
+  P.forEach((pc) => {
+    if (pc.win || pc.shape !== "rect") return;
+    [
+      ["start", pc.sType, pc.Bs, pc.Fs],
+      ["end", pc.eType, pc.Be, pc.Fe],
+    ].forEach(([w, t, a, b]) => {
+      if (t !== "wf") return;
+      wfs.push([
+        (pc.r.name || "Run") + " - waterfall",
+        `${wtdMm(wtdLen(wtdSub(b, a)))} deep x ${wtdMm(wtdNum(pc.r.wfH, 900))} high` +
+          (th ? ` x ${th} thick` : ""),
+        `At the ${w} of the run, down to the floor, mitred to the top`,
+        "Grain / veining to run on from the top",
+      ]);
+    });
+  });
+  if (wfs.length) {
+    head2("Waterfall ends");
+    table(["Piece", "Size (mm)", "Where", "Notes"], wfs, [40, 45, 60, 35]);
+  }
+  const leds = P.map((pc) => [pc, wtdLed(pc)]).filter(([, l]) => l);
+  if (leds.length) {
+    head2("LED grooves (routed underneath)");
+    table(
+      ["Piece", "Groove (mm)", "Along the run", "Where"],
+      leds.map(([pc, l]) => [
+        pc.r.name || "Run",
+        `${l.w} wide x ${l.dd} deep`,
+        `${wtdMm(l.u0)} to ${wtdMm(l.u1)} from the start of the run`,
+        `Centre ${l.sb} back from the front edge, on the underside`,
+      ]),
+      [30, 35, 55, 60],
+    );
+  }
+  wtdPdfExtras(doc, D, th, {
+    M,
+    CW,
+    need,
+    head2,
+    table,
+    clean,
+    ACC: BRGB(),
+    getY: () => y,
+    setY: (v) => (y = v),
+  });
   /* the edges used, drawn as plain sections */
   const used = [];
   P.forEach((pc) => {
     if (pc.r.front && !used.includes(pc.r.front)) used.push(pc.r.front);
   });
   if (ups.length && D.upEdge && !used.includes(D.upEdge)) used.push(D.upEdge);
+  (D.extras || []).forEach((x) => {
+    if (x.edge && !used.includes(x.edge)) used.push(x.edge);
+  });
   if (used.length && th) {
     need(48); /* the heading stays with the first row of drawings */
     head2("Edge details (sections, front to the right)");
@@ -2046,6 +2322,67 @@ async function wtdPdf(D) {
   lhFinish(doc, LH);
   return doc.output("blob");
 }
+/* the extra pieces on the PDF: a table, then each drawn on its own, three to a row */
+function wtdPdfExtras(doc, D, th, o) {
+  const X = D.extras || [];
+  if (!X.length) return;
+  o.head2("Extra pieces - not part of the template");
+  o.table(
+    ["Piece", "Size (mm)", "Shape", "Edges", "How many", "Notes"],
+    X.map((x) => {
+      const t = wtdExtraTxt(x, th);
+      return [
+        x.name || "Extra piece",
+        t.size,
+        t.shape,
+        x.edge || "",
+        String(wtdNum(x.qty, 1) || 1),
+        x.notes || "",
+      ];
+    }),
+    [30, 38, 36, 32, 16, 28],
+  );
+  const cell = o.CW / 3;
+  for (let i = 0; i < X.length; i += 3) {
+    o.need(54);
+    const y = o.getY();
+    X.slice(i, i + 3).forEach((x, col) => {
+      const pts = wtdExtraPts(x);
+      const xs = pts.map((p) => p[0]),
+        ys = pts.map((p) => p[1]);
+      const w = Math.max(...xs) - Math.min(...xs) || 1,
+        h = Math.max(...ys) - Math.min(...ys) || 1;
+      const s = Math.min((cell - 12) / w, 28 / h);
+      const bx = o.M + col * cell + 4 + (cell - 12 - w * s) / 2,
+        by = y + 2;
+      doc.setLineWidth(0.5);
+      doc.setDrawColor(...o.ACC);
+      doc.setFillColor(238, 234, 228);
+      doc.lines(
+        pts.slice(1).map((p, k) => [(p[0] - pts[k][0]) * s, (p[1] - pts[k][1]) * s]),
+        bx + pts[0][0] * s,
+        by + pts[0][1] * s,
+        [1, 1],
+        "FD",
+        true,
+      );
+      const t = wtdExtraTxt(x, th);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(17, 17, 17);
+      doc.text(o.clean(x.name || "Extra piece"), o.M + col * cell + 4, by + 28 + 6);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.text(
+        o.clean(t.size + (wtdNum(x.qty, 1) > 1 ? ` (${x.qty} off)` : "")),
+        o.M + col * cell + 4,
+        by + 28 + 10,
+      );
+      doc.text(o.clean(t.shape), o.M + col * cell + 4, by + 28 + 14);
+    });
+    o.setY(y + 54);
+  }
+}
 /* ---------- the DXF: every piece, cut-out, hole and splashback at full size, in mm (y up, as CAD expects) ---------- */
 function wtdDxf(D) {
   const P = wtdLayout(D);
@@ -2053,7 +2390,7 @@ function wtdDxf(D) {
   const add = (...a) => L.push(...a.map(String));
   const f = (n) => (+n).toFixed(2);
   add(0, "SECTION", 2, "HEADER", 9, "$INSUNITS", 70, 4, 0, "ENDSEC");
-  add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 8);
+  add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 11);
   [
     ["WORKTOP", 7],
     ["WALL", 8],
@@ -2062,6 +2399,9 @@ function wtdDxf(D) {
     ["UPSTANDS", 4],
     ["SPLASHBACKS", 4],
     ["TEXT", 3],
+    ["LED", 2],
+    ["WATERFALL", 6],
+    ["EXTRAS", 7],
   ].forEach(([n, c]) => add(0, "LAYER", 2, n, 70, 0, 62, c, 6, "CONTINUOUS"));
   add(0, "ENDTAB", 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES");
   const line = (a, b, lay) =>
@@ -2090,6 +2430,20 @@ function wtdDxf(D) {
     loop(pc.outline, "WORKTOP");
     const ws = wtdWallSegs(pc);
     ws.W.forEach(([a, b]) => line(a, b, "WALL"));
+    ws.F.forEach(([a, b]) => {
+      line(a, b, "WATERFALL");
+      text(
+        wtdAdd(a, wtdMul(pc.d, a === pc.Bs ? -80 : 30)),
+        25,
+        `Waterfall ${wtdMm(wtdNum(r.wfH, 900))} drop`,
+      );
+    });
+    const led = wtdLed(pc);
+    if (led) {
+      line(pc.at(led.u0, led.v - led.w / 2), pc.at(led.u1, led.v - led.w / 2), "LED");
+      line(pc.at(led.u0, led.v + led.w / 2), pc.at(led.u1, led.v + led.w / 2), "LED");
+      text(pc.at(led.u0 + 20, led.v - 30), 20, `LED groove underneath ${led.w}w x ${led.dd}d`);
+    }
     if (pc.jline) line(pc.jline[0], pc.jline[1], "JOINTS");
     wtdUpSegs(pc).forEach(([a, b]) => line(pc.at(a, -40), pc.at(b, -40), "UPSTANDS"));
     (r.spl || []).forEach((s) => {
@@ -2132,6 +2486,25 @@ function wtdDxf(D) {
       `${r.name || "Run"} ${pc.shape === "circle" ? wtdMm(pc.L) + " dia" : wtdMm(pc.cutL) + "x" + wtdMm(pc.D)} ${r.front || ""}`,
     );
   });
+  /* the extra pieces, laid out in a row under the plan (layer EXTRAS) */
+  if ((D.extras || []).length) {
+    const bx = P.length ? wtdBox(P) : [0, 0, 0, 0];
+    let xx = bx[0];
+    const yy = bx[3] + 1200;
+    const th = wtdNum((D.mat || {}).th, 0);
+    D.extras.forEach((x) => {
+      const pts = wtdExtraPts(x).map((p) => [p[0] + xx, p[1] + yy]);
+      loop(pts, "EXTRAS");
+      const t = wtdExtraTxt(x, th);
+      text(
+        [xx, yy - 60],
+        30,
+        `${x.name || "Extra piece"} ${t.size} ${t.shape}${wtdNum(x.qty, 1) > 1 ? " x" + x.qty : ""}`,
+      );
+      xx = Math.max(...pts.map((p) => p[0])) + 600;
+    });
+    text([bx[0], yy - 200], 40, "Extra pieces - not part of the template");
+  }
   const m = D.mat || {};
   text(
     [0, -700],
