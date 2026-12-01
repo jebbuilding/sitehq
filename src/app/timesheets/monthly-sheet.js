@@ -17,6 +17,7 @@ import { LEAVE_TYPES, leaveOf } from "../planner/time-off.js";
 import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { signOnly } from "../sites/sign-in-book.js";
 import { myName } from "../survey/door-window-survey.js";
+import { tsNoteEdit, tsNoteOf } from "./full-sheet.js";
 import { entrySub, openEntry, sumH, typeTag } from "./time.js";
 export { openPersonMonth, personEntries, tsLeave, tsPaper, wireTsPaper };
 function tsLeave(di, who) {
@@ -90,7 +91,7 @@ function tsPaper(ym, ents, who) {
       const appr = list.length && list.every((e) => e.approved);
       const extra = list.some((e) => e.type === "job" && e.kind === "extra");
       row += `<button type="button" class="tsc ${we ? "we" : ""} ${di === today ? "tday" : ""} ${off ? (off.pending ? "offp" : "off") : ""} ${list.length ? "has" : ""}" data-d="${di}" aria-label="${esc(dt.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}">
-        <span class="tscd">${d}${appr ? ' <span class="tsok">✓</span>' : ""}</span>
+        <span class="tscd">${d}${appr ? ' <span class="tsok">✓</span>' : ""}${!who && tsNoteOf(di) ? ' <span class="tsnote" title="My note">📝</span>' : ""}</span>
         ${
           off && !list.length
             ? `<span class="tsco">🌴<small>${esc(off.pending ? "Asked" : off.half ? "½ " + (off.kind || "Off") : off.kind || "Off")}</small></span>`
@@ -379,7 +380,8 @@ function tsDay(di) {
     `<h3 id="sheettitle">${esc(parse(di).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</h3>
     ${off ? `<div class="notice" style="margin:0;background:#e9f6ec">🌴 <b>${esc(off.kind || "Time off")}${off.half ? " (half day)" : ""}</b>${off.pending ? ` · requested, waiting for ${bossFirst()}` : ""}${off.why ? " · " + esc(off.why) : ""}</div>` : ""}
     ${list.map((e) => `<button type="button" class="entry tsdayrow" data-id="${esc(e.id)}"><div class="main"><div class="job">${typeTag(e)}${e.approved ? '<span class="tag ok">Approved</span>' : ""}${esc(siteLabel(e.job) || "No site given")}</div><div class="sub">${entrySub(e)}</div></div><div class="amt">${hrs(e.hours)} h</div></button>`).join("") || '<div class="nothing">Nothing logged this day.</div>'}
-    <div class="actions"><button type="button" class="btn primary" id="tsd-h">+ Timesheet</button><button type="button" class="btn" id="tsd-j">🧱 + Day work / job time</button></div>
+    ${tsNoteOf(di) ? `<div class="notice" style="margin:8px 0 0">📝 <b>My note:</b> ${esc(tsNoteOf(di).text)}</div>` : ""}
+    <div class="actions"><button type="button" class="btn primary" id="tsd-h">+ Timesheet</button><button type="button" class="btn" id="tsd-j">🧱 + Day work / job time</button><button type="button" class="btn" id="tsd-n">📝 ${tsNoteOf(di) ? "Change my note" : "Add a note"}</button></div>
     <div class="formactions"><span></span><button type="button" class="btn" id="f-cancel">Close</button></div>`,
     () => {},
     null,
@@ -388,6 +390,10 @@ function tsDay(di) {
     closeForm();
     S.entryDatePreset = di;
     openEntry("hours");
+  };
+  $("tsd-n").onclick = () => {
+    closeForm();
+    tsNoteEdit(di);
   };
   $("tsd-j").onclick = () => {
     closeForm();

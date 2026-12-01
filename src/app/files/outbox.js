@@ -266,15 +266,17 @@ const jobLabel = (j) =>
     signoffs:
       j.data.type === "todo"
         ? "To-do ticked"
-        : j.data.type === "induction"
-          ? "Site induction"
-          : j.data.type === "talk"
-            ? "Toolbox talk"
-            : j.data.type === "cert"
-              ? "Card or certificate"
-              : j.data.type === "leave"
-                ? "Time-off request"
-                : "RAMS sign-off",
+        : j.data.type === "daynote"
+          ? "My note"
+          : j.data.type === "induction"
+            ? "Site induction"
+            : j.data.type === "talk"
+              ? "Toolbox talk"
+              : j.data.type === "cert"
+                ? "Card or certificate"
+                : j.data.type === "leave"
+                  ? "Time-off request"
+                  : "RAMS sign-off",
     jobdone: "Task update",
     msgs: "Message",
     visitinds: "Induction",
