@@ -322,3 +322,6 @@ body>.dimask.cb3-sg{z-index:320}
 .wtd-xrow .wtd-g{flex:1 1 260px}
 .wtd-xsvg{width:120px;height:auto;max-height:110px}
 .wtd-xsvg polygon{fill:color-mix(in srgb,var(--ink) 10%,var(--surface));stroke:var(--accent)}
+/* worktop designer: underside polished where it overhangs */
+.wtd-svg .wtd-ovh{fill:color-mix(in srgb,#28824a 22%,transparent);stroke:#28824a;stroke-width:6;stroke-dasharray:24 16}
+.wtd-key .wtd-kov{border-color:#28824a;border-top-width:7px}

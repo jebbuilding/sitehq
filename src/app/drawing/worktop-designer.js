@@ -575,6 +575,64 @@ function wtdLed(pc) {
     dd = wtdNum(r.ledD, 8);
   return u1 > u0 ? { u0, u1, v: pc.D - sb, sb, w, dd } : null;
 }
+/* what's polished (James, Dec 2026: "the template needs to state the top and edges are polished and which ones and the
+   underside like where it overhangs and under the breakfast bar areas"): the top in the slab's finish; every finished
+   edge (the front, a finished back, finished or waterfall ends – not edges against a wall, joints or square cuts);
+   the underside in a strip wherever the piece overhangs the units – ovF / ovB / ovS / ovE mm in from the front, back,
+   start and end (e.g. 300 at the back of a breakfast bar); and the inside edges of undermount sink cut-outs. */
+const wtdFinName = (D) => {
+  const f = (D.mat || {}).finish;
+  return f && f !== "Not chosen yet" && f !== "Not applicable" ? f : "Polished";
+};
+function wtdOvh(pc) {
+  const r = pc.r;
+  if (pc.win || pc.shape !== "rect" || !r.ovh) return [];
+  const out = [];
+  const a = (k) => Math.max(0, Math.min(pc.D, wtdNum(r[k], 0)));
+  const al = (k) => Math.max(0, Math.min(pc.uMax - pc.uMin, wtdNum(r[k], 0)));
+  if (a("ovF")) out.push(["front", a("ovF"), [pc.uMin, pc.uMax, pc.D - a("ovF"), pc.D]]);
+  if (a("ovB")) out.push(["back", a("ovB"), [pc.uMin, pc.uMax, 0, a("ovB")]]);
+  if (al("ovS")) out.push(["start end", al("ovS"), [pc.uMin, pc.uMin + al("ovS"), 0, pc.D]]);
+  if (al("ovE")) out.push(["far end", al("ovE"), [pc.uMax - al("ovE"), pc.uMax, 0, pc.D]]);
+  return out.map(([w, mm, [u0, u1, v0, v1]]) => ({
+    w,
+    mm,
+    pts: [pc.at(u0, v0), pc.at(u1, v0), pc.at(u1, v1), pc.at(u0, v1)],
+    mid: pc.at((u0 + u1) / 2, (v0 + v1) / 2),
+  }));
+}
+function wtdPolished(D, pc) {
+  const r = pc.r;
+  const fin = wtdFinName(D);
+  const edges = [];
+  if (pc.win) edges.push("front", "both horns");
+  else if (pc.shape !== "rect") edges.push("all round");
+  else {
+    edges.push("front");
+    if (pc.backT === "fin") edges.push("back");
+    if (pc.sType === "fin") edges.push("start end");
+    if (pc.eType === "fin") edges.push("far end");
+    if (pc.sType === "wf" || pc.eType === "wf")
+      edges.push("waterfall panel (both faces and its edges)");
+  }
+  const not = [];
+  if (!pc.win && pc.shape === "rect") {
+    if (pc.backT === "wall") not.push("back (against the wall)");
+    [
+      ["start", pc.sType],
+      ["far", pc.eType],
+    ].forEach(([w, t]) => {
+      if (t === "wall") not.push(w + " end (against the wall)");
+      else if (t === "joint") not.push(w + " end (joint)");
+      else if (t === "sq") not.push(w + " end (cut square)");
+    });
+  }
+  const under = wtdOvh(pc).map((o) => `${wtdMm(o.mm)} in from the ${o.w}`);
+  const sinks = (r.cuts || []).filter(
+    (c) => c.t === "sink" && /Undermount/.test(c.mount || ""),
+  ).length;
+  return { top: fin, edges, not, under, sinks };
+}
 /* a cut-out on its piece: its rectangle (u0..u1 along, v0..v1 from the back), round cut-out or hole, and any warning */
 function wtdCutGeo(pc, c) {
   const at = wtdNum(c.at, 0);
@@ -855,6 +913,9 @@ function wtdSvg(D, P, wpx) {
     ws.W.forEach(([a, b]) => seg(a, b, "wtd-wall"));
     ws.Q.forEach(([a, b]) => seg(a, b, "wtd-sq"));
     ws.F.forEach(([a, b]) => seg(a, b, "wtd-wf"));
+    wtdOvh(pc).forEach((o) => {
+      g += `<polygon points="${o.pts.map(pt).join(" ")}" class="wtd-ovh"/>`;
+    });
     const led = wtdLed(pc);
     if (led) seg(pc.at(led.u0, led.v), pc.at(led.u1, led.v), "wtd-led");
     if (pc.jline) seg(pc.jline[0], pc.jline[1], "wtd-joint");
@@ -1209,6 +1270,7 @@ function wtdRunCard(D, r, i, pc) {
       }</div>
     ${shape === "rect" && r.back !== "fin" ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="up" ${r.up ? "checked" : ""}> <span>Upstand along the back (${esc(String(D.upH || 100))} mm high)</span></label>${r.up ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="upEnds" ${r.upEnds ? "checked" : ""}> <span>Upstands up the end walls too</span></label>` : ""}` : ""}
     ${shape === "rect" && (r.sEnd === "wf" || r.eEnd === "wf") ? `<div class="wtd-g">${num("wfH", "Waterfall drop, top of the worktop to the floor (mm)")}</div><div class="who">The waterfall panel is mitred to the top, so the grain or veining carries on down to the floor.</div>` : ""}
+    ${shape === "rect" ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="ovh" ${r.ovh ? "checked" : ""}> <span>✨ Underside polished where it overhangs (e.g. a breakfast bar)</span></label>${r.ovh ? `<div class="who">How far it overhangs the units on each side – the underside is polished that far in.</div><div class="wtd-g">${numS("ovF", "Overhang at the front (mm)")}${numS("ovB", "Overhang at the back (mm)")}${numS("ovS", "Overhang at the start end (mm)")}${numS("ovE", "Overhang at the far end (mm)")}</div>` : ""}` : ""}
     ${shape === "rect" ? `<label class="tick"><input type="checkbox" data-r="${i}" data-f="led" ${r.led ? "checked" : ""}> <span>💡 LED groove routed underneath</span></label>${r.led ? `<div class="wtd-g">${numS("ledSb", "Groove centre, back from the front edge (mm)")}${numS("ledW", "Groove width (mm)")}${numS("ledD", "Groove depth (mm)")}${numS("ledFrom", "Starts, from the start of the run (mm) – blank for the whole run")}${numS("ledTo", "Stops, from the start of the run (mm) – blank for the whole run")}</div>` : ""}` : ""}
     ${(r.spl || []).map((s, si) => wtdSplRow(i, si, s)).join("")}
     ${(r.cuts || []).map((c, ci) => wtdCutRow(i, ci, c, pc)).join("")}
@@ -1268,7 +1330,7 @@ function wtdEdit(D, isNew) {
       <label>Thickness (mm)<input data-m="th" type="number" min="1" step="1" inputmode="numeric" value="${esc(String(m.th || ""))}"></label></div></div>
     <div class="flabel">The plan</div>
     <div class="card wtd-plan" id="wtd-plan">${wtdSvg(D, P)}</div>
-    <div class="wtd-key who"><span><i class="wtd-k wtd-kw"></i> Against a wall</span><span><i class="wtd-k wtd-kf"></i> Finished edge</span><span><i class="wtd-k wtd-kj"></i> Joint</span><span><i class="wtd-k wtd-ku"></i> Upstand</span><span><i class="wtd-k wtd-ks"></i> Splashback</span><span><i class="wtd-k wtd-kwf"></i> Waterfall end</span><span><i class="wtd-k wtd-kled"></i> LED groove (underneath)</span></div>
+    <div class="wtd-key who"><span><i class="wtd-k wtd-kw"></i> Against a wall</span><span><i class="wtd-k wtd-kf"></i> Finished edge (polished)</span><span><i class="wtd-k wtd-kov"></i> Underside polished</span><span><i class="wtd-k wtd-kj"></i> Joint</span><span><i class="wtd-k wtd-ku"></i> Upstand</span><span><i class="wtd-k wtd-ks"></i> Splashback</span><span><i class="wtd-k wtd-kwf"></i> Waterfall end</span><span><i class="wtd-k wtd-kled"></i> LED groove (underneath)</span></div>
     <div id="wtd-warns"></div>
     <div class="flabel">Worktops</div>
     ${tops.map(card).join("")}
@@ -1421,6 +1483,8 @@ function wtdWire() {
       el.onchange = () => {
         r[k] = el.checked;
         /* a new LED groove starts with the usual sizes for LED strip in an aluminium channel */
+        if (k === "ovh" && el.checked && !r.ovF && !r.ovB && !r.ovS && !r.ovE)
+          Object.assign(r, r.back === "fin" ? { ovB: 300 } : { ovF: 25 });
         if (k === "led" && el.checked)
           Object.assign(r, { ledSb: r.ledSb || 40, ledW: r.ledW || 12, ledD: r.ledD || 8 });
         full();
@@ -1750,6 +1814,7 @@ async function wtdPdf(D) {
     INK = [17, 17, 17],
     BLUE = [40, 110, 180],
     AMB = [200, 130, 0],
+    GREEN = [40, 130, 70],
     ACC = BRGB();
   if (P.length) {
     let [x0, y0, x1, y1] = wtdBox(P);
@@ -1835,6 +1900,34 @@ async function wtdPdf(D) {
           -(an > 90 || an < -90 ? an + 180 : an),
         );
       });
+      wtdOvh(pc).forEach((o) => {
+        doc.setLineWidth(0.3);
+        doc.setDrawColor(...GREEN);
+        doc.setLineDashPattern([0.8, 0.6], 0);
+        poly(o.pts, "FD", [214, 236, 220]);
+        doc.setLineDashPattern([], 0);
+        /* the label runs along the strip: along the run for the front and back, across it for an end */
+        const dir = /end/.test(o.w) ? pc.n : pc.d;
+        const ang = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(5.4);
+        doc.setTextColor(...GREEN);
+        rtext(
+          `underside polished ${wtdMm(o.mm)}`,
+          X(o.mid),
+          Y(o.mid),
+          -(ang > 90 || ang < -90 ? ang + 180 : ang),
+        );
+      });
+      /* the piece's edges again on top of the strips, so the finished (polished) edges still show */
+      if (wtdOvh(pc).length) {
+        doc.setLineWidth(0.6);
+        doc.setDrawColor(...ACC);
+        poly(pc.outline, "S");
+        ws.W.forEach(([a, b]) => seg(a, b, 1.4, GREY));
+        ws.Q.forEach(([a, b]) => seg(a, b, 0.6, INK));
+        ws.F.forEach(([a, b]) => seg(a, b, 1.6, ACC));
+      }
       const led = wtdLed(pc);
       if (led) {
         seg(pc.at(led.u0, led.v), pc.at(led.u1, led.v), 0.45, AMB, [1.4, 0.9]);
@@ -1978,13 +2071,15 @@ async function wtdPdf(D) {
     /* the key */
     const key = [
       [GREY, 1.4, "Against a wall", null],
-      [ACC, 0.6, "Finished edge", null],
+      [ACC, 0.6, "Finished edge (polished)", null],
       [RED, 0.5, "Joint", [1.2, 1]],
       [BLUE, 0.5, "Upstand", null],
       [BLUE, 2.2, "Splashback", null],
     ];
     if (P.some((pc) => wtdWallSegs(pc).F.length)) key.push([ACC, 1.6, "Waterfall end", null]);
     if (P.some((pc) => wtdLed(pc))) key.push([AMB, 0.45, "LED groove (underneath)", [1.4, 0.9]]);
+    if (P.some((pc) => wtdOvh(pc).length))
+      key.push([GREEN, 2.2, "Underside polished (overhang)", null]);
     let kx = M;
     doc.setFontSize(8);
     key.forEach(([col, w, l, dash]) => {
@@ -2136,6 +2231,22 @@ async function wtdPdf(D) {
   if (ups.length) {
     head2("Upstands and splashbacks");
     table(["Piece", "Size (mm)", "Where", "Edge"], ups, [40, 50, 55, 35]);
+  }
+  const pol = P.map((pc) => [pc, wtdPolished(D, pc)]);
+  if (pol.length) {
+    head2("Polished faces");
+    table(
+      ["Piece", "Top", "Edges polished", "Not polished", "Underside polished"],
+      pol.map(([pc, p]) => [
+        pc.r.name || (pc.win ? "Window board" : "Run"),
+        p.top,
+        p.edges.join(", ") +
+          (p.sinks ? `; inside edges of the undermount sink cut-out${p.sinks > 1 ? "s" : ""}` : ""),
+        p.not.join(", ") || "-",
+        p.under.length ? p.under.join(", ") + " (overhang)" : "None",
+      ]),
+      [24, 22, 50, 46, 38],
+    );
   }
   if (wins.length) {
     head2("Window boards");
@@ -2390,7 +2501,7 @@ function wtdDxf(D) {
   const add = (...a) => L.push(...a.map(String));
   const f = (n) => (+n).toFixed(2);
   add(0, "SECTION", 2, "HEADER", 9, "$INSUNITS", 70, 4, 0, "ENDSEC");
-  add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 11);
+  add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, 12);
   [
     ["WORKTOP", 7],
     ["WALL", 8],
@@ -2402,6 +2513,7 @@ function wtdDxf(D) {
     ["LED", 2],
     ["WATERFALL", 6],
     ["EXTRAS", 7],
+    ["UNDERSIDE", 3],
   ].forEach(([n, c]) => add(0, "LAYER", 2, n, 70, 0, 62, c, 6, "CONTINUOUS"));
   add(0, "ENDTAB", 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES");
   const line = (a, b, lay) =>
@@ -2437,6 +2549,10 @@ function wtdDxf(D) {
         25,
         `Waterfall ${wtdMm(wtdNum(r.wfH, 900))} drop`,
       );
+    });
+    wtdOvh(pc).forEach((o) => {
+      loop(o.pts, "UNDERSIDE");
+      text(o.mid, 20, `Underside polished ${wtdMm(o.mm)}`);
     });
     const led = wtdLed(pc);
     if (led) {
