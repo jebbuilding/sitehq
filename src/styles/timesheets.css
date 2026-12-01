@@ -109,3 +109,16 @@
 .lwk-alert{position:fixed;top:8px;left:8px;right:8px;z-index:9000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface);color:var(--ink);border:2px solid var(--danger);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .lwk-alert>span{flex:1;min-width:200px}
 .lwk-alert .pillbtn{min-height:44px;display:inline-flex;align-items:center}
+/* 📋 Full timesheet (trades): the month written out week by week */
+.tsf .tsf-wk{margin-top:12px}
+.tsf .tsf-wh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--brand);padding:4px 2px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--brand)}
+.tsf .tsf-wh b{font-size:16px}
+.tsf .tsf-day{border-bottom:1px solid #e5dfd2;padding:6px 0}
+.tsf .tsf-today{background:rgba(196,30,58,.05)}
+.tsf .tsf-dh{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;padding:0 2px 4px}
+.tsf .tsf-dh span{font-weight:700;color:var(--brand)}
+.tsf .tsf-off{font-size:13px;padding:4px 2px;color:#2d6a3e}
+.tsf .tsf-none{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px}
+.tsf .tsf-none .pillbtn{min-height:44px}
+.tsf .tsf-row{width:100%;min-height:44px;background:#fff;color:#222}
+.tsf .tsf-ed{display:block;font-size:11px;font-weight:600;color:var(--brand)}

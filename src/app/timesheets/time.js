@@ -56,6 +56,7 @@ import {
   crsTravelHtml,
 } from "./check-reasons.js";
 import { dwTradeSheet } from "./day-work.js";
+import { tsFull, wireTsFull } from "./full-sheet.js";
 import { LWK } from "./lone-work.js";
 import { tsPaper, wireTsPaper } from "./monthly-sheet.js";
 import { nstClientId, nstGroups, nstIs } from "./non-site-time.js";
@@ -235,13 +236,15 @@ function empTime() {
     clockCard() +
     dueSoonCard("mine") +
     `<div class="actions"><button class="btn primary" id="addH" type="button">+ Timesheet</button><button class="btn hv" id="addJ" type="button">+ Day work / job time</button></div>
-    <div class="seg tsmode" style="margin-top:10px"><button type="button" data-v="ts" aria-pressed="${(S.f.tsmode || "ts") === "ts"}">📅 Timesheet</button><button type="button" data-v="dw" aria-pressed="${S.f.tsmode === "dw"}">🧱 Day work sheet</button></div>` +
+    <div class="seg tsmode" style="margin-top:10px"><button type="button" data-v="ts" aria-pressed="${(S.f.tsmode || "ts") === "ts"}">📅 Timesheet</button><button type="button" data-v="full" aria-pressed="${S.f.tsmode === "full"}">📋 Full timesheet</button><button type="button" data-v="dw" aria-pressed="${S.f.tsmode === "dw"}">🧱 Day work sheet</button></div>` +
     (S.f.tsmode === "dw"
       ? dwTradeSheet(ym, wk)
-      : tsPaper(
-          ym,
-          wk.filter((e) => e.type === "hours"),
-        ));
+      : S.f.tsmode === "full"
+        ? tsFull(ym, wk)
+        : tsPaper(
+            ym,
+            wk.filter((e) => e.type === "hours"),
+          ));
   if (false)
     weekDays().forEach((day) => {
       const di = iso(day);
@@ -282,6 +285,7 @@ function empTime() {
   $("addH").onclick = () => openEntry("hours");
   $("addJ").onclick = () => openEntry("job");
   wireTsPaper($("main"), null, render);
+  wireTsFull($("main"));
   $("main")
     .querySelectorAll(".tsmode button")
     .forEach(

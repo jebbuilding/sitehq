@@ -18,7 +18,7 @@ import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { signOnly } from "../sites/sign-in-book.js";
 import { myName } from "../survey/door-window-survey.js";
 import { entrySub, openEntry, sumH, typeTag } from "./time.js";
-export { openPersonMonth, personEntries, tsPaper, wireTsPaper };
+export { openPersonMonth, personEntries, tsLeave, tsPaper, wireTsPaper };
 function tsLeave(di, who) {
   const out = [];
   const me = who || S.me;
