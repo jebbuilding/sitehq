@@ -6,6 +6,7 @@ import { portalTab } from "../clients/portal-calendar.js";
 import { renderClient, renderClientJoin, renderWelcomeChoice } from "../clients/portal.js";
 import { signoffsTab } from "../clients/sign-offs.js";
 import { bossFirst } from "./company-names.js";
+import { dualBtnShow } from "./dual-screen.js";
 import { $, addDays, esc, iso, monday, store, toast } from "./helpers.js";
 import { drawNowBar } from "./now-bar.js";
 import { issueBadge } from "./report-issue.js";
@@ -467,6 +468,7 @@ function render() {
                                                                     ? "Calculator"
                                                                     : "Team";
     $("who").textContent = "Owner view · you see everyone";
+    dualBtnShow();
     const ASK = {
       policies: "policy",
       todo: "",

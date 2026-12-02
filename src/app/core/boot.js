@@ -11,6 +11,7 @@ import { startAi } from "./ask-claude.js";
 import { initBackButton } from "./back-button.js";
 import { mapDocs, startEmployee, startOwner } from "./data.js";
 import { initDictation } from "./dictation.js";
+import { initDualScreen } from "./dual-screen.js";
 import { $ } from "./helpers.js";
 import { wrapDb } from "./live-feed.js";
 import { refreshNowWx, startNowBar } from "./now-bar.js";
@@ -46,6 +47,7 @@ import { initSdiWeather } from "../sites/site-diary.js";
 import { initLoneWork } from "../timesheets/lone-work.js";
 /* Everything that happens when the page loads, in this order. Each init wires up the part of the page that its
    file owns. This is the only file with statements that run at load (npm run check enforces that). */
+initDualScreen();
 initTabsWeek();
 initSheet();
 initOutbox();

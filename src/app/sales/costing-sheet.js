@@ -7,6 +7,7 @@ import { newId } from "../files/outbox.js";
 import { printBlob } from "../files/print.js";
 import { coData } from "../owner/company-details.js";
 import { crewIds, nameOf } from "../owner/owner.js";
+import { cmpFirms, cmpPeople } from "../people/companies.js";
 import { EMP_TYPES } from "../people/employment-types.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
@@ -509,7 +510,12 @@ function cshWire() {
     di.addEventListener("focus", () => cshSugShow(r, l, pick));
     di.addEventListener("blur", () => setTimeout(() => cshSugHide(r), 250));
     di.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") cshSugHide(r);
+      /* Escape closes the list only, not the costing sheet */
+      if (e.key === "Escape" && r.querySelector(".csh-sug")) {
+        e.preventDefault();
+        e.stopPropagation();
+        cshSugHide(r);
+      }
     });
     /* an item priced before: its last price and unit go in */
     r.querySelector(".csh-d").onchange = (e) => {
@@ -1175,6 +1181,61 @@ function cshPeople() {
     })
     .filter((p) => p.d);
 }
+/* subcontractors: the companies (their "day rate or prices", e.g. "£280 a day") and the self-employed trades (day rate) */
+function cshRateText(t) {
+  const m = String(t || "")
+    .replace(/,/g, "")
+    .match(/£?\s*(\d+(?:\.\d+)?)/);
+  const r = m ? +m[1] : 0;
+  const u = /hour|hr\b/i.test(t)
+    ? "hour"
+    : /day/i.test(t)
+      ? "day"
+      : /week/i.test(t)
+        ? "week"
+        : r
+          ? "item"
+          : "";
+  return { r, u };
+}
+function cshSubbies() {
+  let firms = [],
+    ppl = [];
+  try {
+    firms = cmpFirms();
+    ppl = cmpPeople();
+  } catch (e) {}
+  const F = firms
+    .filter((fm) => fm && fm.name)
+    .map((fm) => {
+      const x = cshRateText(fm.rate);
+      return {
+        d: fm.name,
+        r: x.r,
+        u: x.u || "day",
+        sub: [fm.trades, fm.rate || "no rate yet"].filter(Boolean).join(" · "),
+        src: "🏢",
+        now: fm.status === "now",
+      };
+    });
+  const P = ppl
+    .filter((p) => p && (p.d.tradingName || p.name))
+    .map((p) => ({
+      d: p.d.tradingName || p.name,
+      r: +p.d.dayRate || 0,
+      u: "day",
+      sub: [
+        p.d.trade,
+        p.d.tradingName && p.d.tradingName !== p.name ? p.name : "",
+        +p.d.dayRate ? "" : "no day rate yet",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      src: "🔧",
+      now: !!p.now,
+    }));
+  return F.concat(P).sort((a, b) => b.now - a.now || a.d.localeCompare(b.d));
+}
 const CSH_PLANT_RE =
   /plant|hire|skip|scaffold|digger|excavat|dumper|mixer|tool|access|welfare|toilet/i;
 function cshSugs(l, q) {
@@ -1185,6 +1246,7 @@ function cshSugs(l, q) {
   const hit = (s) => words.every((w) => s.toLowerCase().includes(w));
   let out = [];
   if (l.k === "lab") out = out.concat(cshPeople().filter((p) => hit(p.d + " " + p.sub)));
+  if (l.k === "sub") out = out.concat(cshSubbies().filter((p) => hit(p.d + " " + p.sub)));
   if ((l.k === "mat" || l.k === "plant") && words.length) {
     const L = CSH_MATS.filter(
       (m) => m && m.name && hit([m.name, m.category, m.supplier].join(" ")),
@@ -1203,7 +1265,7 @@ function cshSugs(l, q) {
       })),
     );
   }
-  if (words.length || l.k === "lab")
+  if (words.length || l.k === "lab" || l.k === "sub")
     out = out.concat(
       [...((CSH_CUR && CSH_CUR.prices) || new Map()).values()]
         .filter((p) => hit(p.d))

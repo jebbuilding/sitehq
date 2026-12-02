@@ -11,6 +11,7 @@ import { closeFile } from "../files/in-app-files.js";
 export { initBackButton };
 /* Runs once when the app starts, called from core/boot.js. Nothing else in this file runs at load. */
 function initBackButton() {
+  if (window.__dualCopy) return;
   (function () {
     const vis = (id) => {
       const e = document.getElementById(id);

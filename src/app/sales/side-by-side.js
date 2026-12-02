@@ -1,16 +1,19 @@
 /* ================= SIDE BY SIDE: an enquiry's details and plans in a panel beside whatever is open (costing, estimating) ================= */
+import { dualFrame, dualOk } from "../core/dual-screen.js";
 import { $, esc, store } from "../core/helpers.js";
 import { S } from "../core/state.js";
 import { blobUrl } from "../files/files.js";
 import { getFileBlob, loadPdfJs, openFile } from "../files/in-app-files.js";
 import { ejpEnquiries } from "./estimator-page.js";
-export { sbsBtnHtml, sbsOpen };
+export { SBS, SBS_APP, sbsBtnHtml, sbsClose, sbsOpen };
 /* James (Dec 2026): "i will also need to be able to work on the different part of the app at the same time like
    estimating and looking at the new enquiry information or plans". ◧ Beside opens a panel on the right (on a phone,
    along the bottom) showing an enquiry or client: what they want, their budget, contact details and their plans,
    photos and documents – a plan opens inside the panel (zoom in and out), so the costing sheet, the estimate or the
    estimator stays open next to it. The panel stays put while he moves round the app, until he closes it. */
 const SBS = { on: false, sel: "", file: null, zoom: 1, gen: 0 };
+/* the panel's choice that shows a whole second SiteHQ (core/dual-screen.js) */
+const SBS_APP = "__app";
 function sbsList() {
   try {
     return ejpEnquiries();
@@ -23,7 +26,16 @@ function sbsOpen(id) {
   const L = sbsList();
   const want = id || SBS.sel || store.get("jeb.sbsSel", "");
   const hit = L.find((x) => x.id === want) || L.find((x) => x.clientId === want);
-  SBS.sel = hit ? hit.id : L.length ? L[0].id : "";
+  SBS.sel =
+    want === SBS_APP && dualOk()
+      ? SBS_APP
+      : hit
+        ? hit.id
+        : L.length
+          ? L[0].id
+          : dualOk()
+            ? SBS_APP
+            : "";
   store.set("jeb.sbsSel", SBS.sel);
   SBS.file = null;
   SBS.on = true;
@@ -32,7 +44,8 @@ function sbsOpen(id) {
     el = document.createElement("aside");
     el.id = "sbs";
     el.className = "sbs-pane";
-    el.setAttribute("aria-label", "Enquiry beside");
+    el.setAttribute("aria-label", "Beside");
+    el.innerHTML = `<div class="sbs-in" id="sbs-in"></div><div class="sbs-appbox" id="sbs-appbox" hidden></div>`;
     document.body.appendChild(el);
   }
   el.hidden = false;
@@ -45,16 +58,25 @@ function sbsClose() {
   const el = $("sbs");
   if (el) {
     el.hidden = true;
-    el.innerHTML = "";
   }
-  document.body.classList.remove("sbs-on");
+  document.body.classList.remove("sbs-on", "sbs-dual");
 }
 function sbsDraw() {
-  const el = $("sbs");
+  const el = $("sbs-in");
   if (!el || !SBS.on) return;
   const L = sbsList();
   const e = L.find((x) => x.id === SBS.sel);
-  const top = `<div class="sbs-top"><b class="sbs-h">◧ Beside</b><select id="sbs-pick" aria-label="Which enquiry or client">${
+  const app = SBS.sel === SBS_APP;
+  const ab = $("sbs-appbox");
+  ab.hidden = !app;
+  el.classList.toggle("sbs-in-app", app);
+  document.body.classList.toggle("sbs-dual", app);
+  if (app && !ab.firstChild) ab.appendChild(dualFrame());
+  const top = `<div class="sbs-top"><b class="sbs-h">◧ Beside</b><select id="sbs-pick" aria-label="What to show beside">${
+    dualOk()
+      ? `<option value="${SBS_APP}"${app ? " selected" : ""}>🖥 Second screen – any part of SiteHQ</option>`
+      : ""
+  }${
     L.length
       ? L.map(
           (x) =>
@@ -62,6 +84,11 @@ function sbsDraw() {
         ).join("")
       : `<option value="">No enquiries or clients yet</option>`
   }</select><button type="button" class="iconbtn sbs-x" id="sbs-x" aria-label="Close the side panel">✕</button></div>`;
+  if (app) {
+    el.innerHTML = top;
+    sbsWire();
+    return;
+  }
   if (SBS.file && e) {
     const f = SBS.file;
     el.innerHTML = `${top}<div class="sbs-fbar"><button type="button" class="btn" id="sbs-back">‹ ${esc(e.client || "Back")}</button><span class="sbs-fn">${esc(f.name)}</span>

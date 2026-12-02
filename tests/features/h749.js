@@ -74,7 +74,18 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await row.locator('.csh-d').type('mini dig');await p.waitForTimeout(300);
  ok(/Test mini digger hire/.test(await row.locator('.csh-sug').innerText().catch(()=>'')),'items are found on the next sheet too');
  await row.locator('.csh-d').press('Escape');await p.waitForTimeout(200);
- ok(!(await row.locator('.csh-sug').count()),'Escape closes the list');
+ ok(!(await row.locator('.csh-sug').count())&&await p.isVisible('#csh'),'Escape closes the list (and only the list)');
+ /* subcontractors: the companies and the self-employed trades */
+ await p.evaluate(async()=>{await window.__S.db.doc('todos/firm-t749').set({kind:'firm',name:'Test Roofing Ltd',trades:'Roofer',rate:'£280 a day',status:'now'})});await p.waitForTimeout(400);
+ await st(0).locator('.csh-add[data-k=sub]').click();await p.waitForTimeout(200);
+ row=st(0).locator('.csh-row').last();
+ await row.locator('.csh-d').focus();await p.waitForTimeout(300);
+ const ss=await row.locator('.csh-sug').innerText().catch(()=>'');
+ ok(/Test Roofing Ltd/.test(ss)&&/Roofer · £280 a day/.test(ss)&&/£280\.00/.test(ss),'a subcontractor line lists the companies and trades with their rate');
+ await row.locator('.csh-d').type('roof');await p.waitForTimeout(300);
+ await row.locator('.csh-sg').filter({hasText:'Test Roofing Ltd'}).click();await p.waitForTimeout(400);
+ row=st(0).locator('.csh-row').last();
+ ok((await row.locator('.csh-d').inputValue())==='Test Roofing Ltd'&&(await row.locator('.csh-r').inputValue())==='280'&&(await row.locator('.csh-u').inputValue())==='day','tapping one puts in the company at £280 a day');
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}
  console.log(bad?'h749: '+bad+' FAILED':'h749: all passed');
  await b.close();process.exit(bad?1:0)})();
