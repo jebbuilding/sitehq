@@ -21,6 +21,7 @@ import {
   stampPhoto,
 } from "../photos/photos.js";
 import { loadJsPdf, sigPad } from "./site-inductions.js";
+import { vacOpen, vacRows } from "./van-accident.js";
 import { lhFinish, lhFrame } from "../sales/letterhead-setup.js";
 import { siteLabel } from "../sites/job-details.js";
 export { INC_KINDS, incidentsBlock, openIncident, viewIncident, wireIncidents };
@@ -29,6 +30,7 @@ const INC_KINDS = {
   nearmiss: "Near miss (nobody hurt)",
   dangerous: "Dangerous occurrence",
   damage: "Damage to property or plant",
+  vehicle: "Van or road accident",
 };
 const incOf = (list) => (list || []).filter((s) => s.type === "incident");
 const riddorFlag = (d) =>
@@ -101,6 +103,12 @@ function openIncident() {
   };
   const sync = () => {
     const k = segv("in-kind");
+    /* a road accident has its own form (safety/van-accident.js) */
+    if (k === "vehicle") {
+      closeForm();
+      setTimeout(vacOpen, 50);
+      return;
+    }
     $("in-inj").hidden = k !== "injury";
     $("in-riddor").hidden = !riddorFlag({
       kind: k,
@@ -315,26 +323,30 @@ function wireIncidents(owner) {
 function viewIncident(x, owner) {
   const yn = (v) =>
     v === "yes" ? "Yes" : v === "no" ? "No" : v === "unknown" ? "Don't know yet" : "";
-  const rows = [
-    ["Type", INC_KINDS[x.kind]],
-    ["When", shortDay(x.date) + " " + (x.time || "")],
-    ["Site", x.site],
-    ["Reported by", x.name || nameOf(x.who)],
-    ["Person hurt", [x.person, x.personRole].filter(Boolean).join(" · ")],
-    ["Injury", x.injury],
-    ["First aid", [yn(x.firstAid), x.firstAidBy].filter(Boolean).join(", by ")],
-    ["Went to hospital", yn(x.hospital)],
-    ["Off over 7 days", yn(x.off7)],
-    ["Serious injury", x.specified ? "Yes" : ""],
-    ["What happened", x.what],
-    ["Done straight away", x.action],
-    ["Witnesses", x.witnesses],
-    ["Sent", stamp(x.created)],
-  ].filter((r) => r[1]);
+  const rows = (
+    x.kind === "vehicle"
+      ? vacRows(x)
+      : [
+          ["Type", INC_KINDS[x.kind]],
+          ["When", shortDay(x.date) + " " + (x.time || "")],
+          ["Site", x.site],
+          ["Reported by", x.name || nameOf(x.who)],
+          ["Person hurt", [x.person, x.personRole].filter(Boolean).join(" · ")],
+          ["Injury", x.injury],
+          ["First aid", [yn(x.firstAid), x.firstAidBy].filter(Boolean).join(", by ")],
+          ["Went to hospital", yn(x.hospital)],
+          ["Off over 7 days", yn(x.off7)],
+          ["Serious injury", x.specified ? "Yes" : ""],
+          ["What happened", x.what],
+          ["Done straight away", x.action],
+          ["Witnesses", x.witnesses],
+          ["Sent", stamp(x.created)],
+        ]
+  ).filter((r) => r[1]);
   openViewer(`<h3 style="font-family:var(--f-display);margin:0 0 4px">${esc(INC_KINDS[x.kind] || "Incident")}</h3>
     ${x.riddor ? `<div class="notice warn"><b>This may need reporting to the HSE under RIDDOR.</b> Over-7-day injuries must be reported within 15 days; deaths, serious injuries and dangerous occurrences straight away. Check at <a href="https://www.hse.gov.uk/riddor/" target="_blank" rel="noopener">hse.gov.uk/riddor ↗</a></div>` : ""}
     <div class="details">${rows.map(([l, v]) => `<div class="drow"><span>${esc(l)}</span><span>${esc(v)}</span></div>`).join("")}</div>
-    ${(x.photos || []).map((id) => `<img src="${blobUrl(id)}" alt="Incident photo" style="width:100%;border-radius:8px;margin-top:8px">`).join("")}
+    ${(x.photos || []).map((id, k) => `${x.photoLabels && x.photoLabels[k] ? `<div class="flabel" style="margin-top:10px">📷 ${esc(x.photoLabels[k])}</div>` : ""}<img src="${blobUrl(id)}" alt="${esc((x.photoLabels && x.photoLabels[k]) || "Incident photo")}" style="width:100%;border-radius:8px;margin-top:8px">`).join("")}
     ${x.signature ? `<div class="flabel" style="margin-top:10px">Signed</div><img src="${esc(x.signature)}" alt="Signature" style="background:#fff;border:1px solid var(--line);border-radius:8px;max-width:300px;width:100%">` : ""}
     ${
       owner

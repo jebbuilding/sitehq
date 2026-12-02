@@ -19,7 +19,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
    /* ring/text links: note them instead of leaving the page */
    document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="tel:"],a[href^="sms:"],a[target=_blank]');if(a){e.preventDefault();(window.__rang=window.__rang||[]).push(a.getAttribute('href'))}},true);});
   const html='<!doctype html><html><head><meta charset=utf8></head><body>'+fake(owner)+page_src+'</body></html>';
-  await ctx.route(/^https?:\/\//,r=>r.request().url().startsWith('https://sitehq.test/')?r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}):r.abort());
+  await ctx.route(/^https?:\/\//,r=>/api\.open-meteo\.com/.test(r.request().url())?r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({current:{weather_code:61,temperature_2m:8,is_day:1}})}):r.request().url().startsWith('https://sitehq.test/')?r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}):r.abort());
   const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
   await p.goto('https://sitehq.test/');await p.waitForTimeout(2500);await p.keyboard.press('Escape');
   return p;
@@ -39,8 +39,37 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(rec&&rec.id&&rec.lat>50.6&&rec.acts.length===0,'opening it puts an SOS on his record, with where he is');
  await t.click('.sos-999');await t.waitForTimeout(300);await t.click('.sos-box [data-sos=nok]');await t.waitForTimeout(600);
  rec=await t.evaluate(()=>(window.__st['sheets/emp1']||{}).sos);
- ok(rec&&rec.acts.map(x=>x.k).join(',')==='999,nok','each thing he taps is added (Ring 999, next of kin)');
+ ok(rec&&rec.acts.map(x=>x.k).slice(0,2).join(',')==='999,nok','each thing he taps is added (Ring 999, next of kin)');
  ok((await t.evaluate(()=>window.__rang||[])).includes('tel:999'),'Ring 999 rings 999');
+ /* leaks and hit pipes or cables */
+ const st=await t.innerText('.sos-box');
+ ok(/A leak, or hit a pipe or cable/.test(st)&&await t.isVisible('.sos-box a[href="tel:0800111999"]')&&await t.isVisible('.sos-box a[href="tel:105"]')&&await t.isVisible('.sos-box a[href="tel:03443462020"]')&&/South West Water/.test(st),'SOS has gas, electric and water numbers for a leak or a hit pipe or cable');
+ ok(!(await t.isVisible('.sos-uedit')),'…which a trade can\'t change');
+ /* 🚐 Van accident (James: "for the trades that drive vans create a accident report …") */
+ await t.evaluate(()=>window.__S.db.doc('equipment/van1').set({name:'Test van',kind:'vehicle',assignee:'emp1',info:{reg:'TE57 VAN',make:'Test Transit',insurer:'Test Insure Ltd',policy:'TP-123'}}));await t.waitForTimeout(400);
+ await t.click('.sos-vac');await t.waitForTimeout(800);
+ ok(await t.isVisible('#vac-how')&&!(await t.isVisible('.sos-mask')),'🚐 Van accident opens the report (the SOS screen steps aside)');
+ const give=await t.innerText('#vac-give');
+ ok(/Sam Test/.test(give)&&/TE57 VAN/.test(give)&&/Test Insure Ltd/.test(give)&&/TP-123/.test(give),'📋 Give them these: his name, the van reg, insurer and policy, from his van');
+ ok(/Don't say whose fault/.test(await t.innerText('.vac-first')),'…reminds him what to do first');
+ ok(await t.locator('.vac-shot').count()===7,'📷 7 photo prompts (the scene, our damage, theirs, their plate…)');
+ await t.waitForTimeout(800);
+ const pr=id=>t.$eval(id+' [aria-pressed=true]',b=>b.dataset.v).catch(()=>'');
+ ok((await pr('#vac-wx'))==='wet'&&(await pr('#vac-light'))==='day'&&await t.isVisible('#vac-wxnote'),'the weather and light are filled in from where he is (wet, daylight)');
+ ok(/TE57 VAN/.test(await t.$eval('#vac-van',s=>s.options[s.selectedIndex].text))&&(await t.inputValue('#vac-date')).length===10&&/^\d\d:\d\d$/.test(await t.inputValue('#vac-time')),'…and his van, the date and the time');
+ await t.screenshot({path:'h752-van.png'});
+ await t.click('#vac-wx [data-v=dry]');
+ await t.click('#vac-how [data-v=hitme]');
+ await t.fill('#vac-t-name','Test Driver');await t.fill('#vac-t-reg','XY99 ZZZ');await t.fill('#vac-t-insurer','Other Test Insure');
+ await t.fill('#vac-where','Test Road, Exmouth');await t.fill('#vac-what','Test: they reversed into the van');
+ const jpg=await t.evaluate(async()=>{const c=document.createElement('canvas');c.width=200;c.height=150;c.getContext('2d').fillRect(10,10,50,50);return Array.from(new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',0.8))).arrayBuffer()))});
+ await t.setInputFiles('#vac-p-plate',{name:'IMG_1.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpg)});await t.waitForTimeout(300);
+ ok(/1 photo/.test(await t.innerText('#vac-n-plate')),'a photo added under "Their number plate"');
+ await t.click('#f-save');await t.waitForTimeout(2500);
+ const vr=await t.evaluate(()=>Object.entries(window.__st).filter(([k])=>/^sheets\/emp1\/signoffs\/inc-/.test(k)).map(([,v])=>v)[0]);
+ ok(vr&&vr.vac.weather==='dry'&&vr.type==='incident'&&vr.kind==='vehicle'&&vr.vac.them.reg==='XY99 ZZZ'&&vr.vac.van.reg==='TE57 VAN'&&(vr.photos||[]).length===1&&vr.photoLabels[0]==='Their number plate','sent to James as an accident report, with their details, our van and the labelled photo');
+ rec=await t.evaluate(()=>(window.__st['sheets/emp1']||{}).sos);
+ ok(rec.acts.some(x=>x.k==='vac'),'…and his SOS alert says he started a van accident report');
  /* ---- James, on the iPad, somewhere else in the app ---- */
  const o=await mk(true,{width:1180,height:950});
  ok(!(await o.isVisible('#sos-alert')),'no alert before anyone opens SOS');
@@ -58,6 +87,8 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(await o.isVisible('#sosbtn'),'James has 🆘 SOS too');
  await o.click('#sosbtn');await o.waitForTimeout(800);
  ok(await o.isVisible('.sos-box')&&!(await o.evaluate(()=>!!(window.__st['sheets/owner']||{}).sos)),'…and opening it himself records nothing');
+ await o.click('.sos-uedit');await o.waitForTimeout(300);await o.fill('#sos-u-water','01234 000999');await o.fill('#sos-u-wn','Test Water');await o.click('.sos-u-ok');await o.waitForTimeout(600);
+ ok(await o.isVisible('.sos-box a[href="tel:01234000999"]')&&/Test Water/.test(await o.innerText('.sos-box'))&&(await o.evaluate(()=>(window.__st['settings/app'].emgNums||{}).water))==='01234 000999','James can change the leak numbers (✏️), for everyone');
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}
  console.log(bad?'h752: '+bad+' FAILED':'h752: all passed');
  await b.close();process.exit(bad?1:0)})();

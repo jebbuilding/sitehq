@@ -1,16 +1,17 @@
 /* ================= SOS: an emergency button at the top of every screen – 999, where you are, your details, directions to A&E ================= */
 import { bossFirst } from "../core/company-names.js";
-import { $, esc } from "../core/helpers.js";
+import { $, esc, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { newId, saveOrKeep } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { nameOf } from "../owner/owner.js";
 import { meInfo, myDetails } from "../people/personal-details.js";
 import { siteRec } from "../photos/photos.js";
+import { vacOpen } from "./van-accident.js";
 import { siteLabel } from "../sites/job-details.js";
 import { onSiteNow } from "../sites/roll-call.js";
 import { EMG_HOSP, emgHosp, emgKm } from "../sites/site-emergency.js";
-export { initSos, sosAlertSync, sosShow };
+export { SOS_GEO, initSos, sosAlertSync, sosShow };
 /* James (Dec 2026): "at the top of the page on the whole app and emergency sos button that brings up my details,
    emergency number and directions and there location". 🆘 SOS (top right, on every page, for James and the trades)
    opens a red screen:
@@ -39,7 +40,50 @@ const SOS_ACTS = {
   gas: "Rang the gas line",
   power: "Rang 105 (power)",
   111: "Rang 111",
+  vac: "Started a van accident report",
+  water: "Rang the water company",
 };
+/* the numbers for a leak, or a pipe or cable that's been hit (James, Dec 2026: "have the number for water, gas and
+   electric when they are leaks or gone through a pipe or cable"). James can change them on the SOS screen
+   (settings/app.emgNums { gas, elec, water, waterName }); the water company is South West Water unless he does. */
+const SOS_UTIL_DEF = {
+  gas: "0800 111 999",
+  elec: "105",
+  water: "0344 346 2020",
+  waterName: "South West Water",
+};
+const sosUtil = () => Object.assign({}, SOS_UTIL_DEF, (S.settings || {}).emgNums || {});
+function sosUtilEdit(d) {
+  const u = sosUtil();
+  const m = document.createElement("div");
+  m.className = "dimask sos-um";
+  m.style.zIndex = "400";
+  m.innerHTML = `<div class="dimbox" role="dialog" aria-label="Leak and damage numbers"><b>Numbers for leaks and damage</b>
+    <label for="sos-u-gas">Gas emergency<input id="sos-u-gas" type="tel" value="${esc(u.gas)}"></label>
+    <label for="sos-u-elec">Electricity (power cut or damaged cable)<input id="sos-u-elec" type="tel" value="${esc(u.elec)}"></label>
+    <label for="sos-u-wn">Water company<input id="sos-u-wn" value="${esc(u.waterName)}"></label>
+    <label for="sos-u-water">Its leaks and bursts number<input id="sos-u-water" type="tel" value="${esc(u.water)}"></label>
+    <div class="dimbtns"><button type="button" class="btn sos-u-x">Cancel</button><button type="button" class="btn primary sos-u-ok">Save</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector(".sos-u-x").onclick = () => m.remove();
+  m.querySelector(".sos-u-ok").onclick = async () => {
+    const emgNums = {
+      gas: $("sos-u-gas").value.trim(),
+      elec: $("sos-u-elec").value.trim(),
+      water: $("sos-u-water").value.trim(),
+      waterName: $("sos-u-wn").value.trim(),
+    };
+    try {
+      await S.db.doc("settings/app").update({ emgNums });
+      S.settings = Object.assign({}, S.settings, { emgNums });
+      m.remove();
+      toast("Saved – everyone sees the new numbers");
+      if (d.isConnected) sosDraw(d);
+    } catch (e) {
+      toast("Couldn't save");
+    }
+  };
+}
 /* a trade's SOS goes to their own record, so James sees it at once (with no signal: as soon as there is) */
 function sosSend() {
   if (!SOS_REC || !S.db || !S.me) return;
@@ -173,6 +217,7 @@ function sosDraw(d) {
     v ? `<div class="sos-kv"><span>${esc(l)}</span><span>${v}</span></div>` : "";
   d.innerHTML = `<div class="dimbox sos-box" role="dialog" aria-label="Emergency"><div class="sos-head"><b>🆘 Emergency</b><button type="button" class="iconbtn sos-x" aria-label="Close">✕</button></div>
     <a data-sos="999" class="sos-999" href="tel:999">📞 Ring 999</a>
+    <button type="button" data-sos="vac" class="btn sos-vac">🚐 Van accident – what to do and the report</button>
     <div class="who sos-c">Ambulance, fire, police, coastguard. Say which service, then where you are.</div>
     <section class="sos-sec"><h4>📍 Where you are</h4>
       ${site ? row("Site", esc(siteAddr)) : ""}
@@ -208,9 +253,21 @@ function sosDraw(d) {
         ? `<section class="sos-sec"><h4>🏢 Tell the office</h4><div class="actions">${boss && !ownerMode() ? `<a data-sos="boss" class="btn" href="tel:${esc(sosTel(boss))}">📞 Ring ${esc(bossFirst())}</a><a data-sos="text" class="btn" href="sms:${esc(sosTel(boss))}?&amp;body=${esc(encodeURIComponent(txt))}">💬 Text ${esc(bossFirst())} where you are</a>` : ""}${ooh.map(([n, t]) => `<a data-sos="ooh" class="btn" href="tel:${esc(sosTel(t))}">📞 Out of hours${n ? " – " + esc(n) : ""}</a>`).join("")}</div></section>`
         : ""
     }
-    <div class="sos-small">${row("Smell gas", `<a data-sos="gas" href="tel:0800111999">0800 111 999</a>`)}${row("Power cut or damaged cables", `<a data-sos="power" href="tel:105">105</a>`)}${row("Non-emergency medical", `<a data-sos="111" href="tel:111">111</a>`)}</div>
+    ${(() => {
+      const u = sosUtil();
+      const L = (k, t, n, what) =>
+        `<div class="sos-util"><a data-sos="${k}" class="btn" href="tel:${esc(sosTel(n))}">${t} · ${esc(n)}</a><div class="who">${what}</div></div>`;
+      return `<section class="sos-sec"><h4>🔧 A leak, or hit a pipe or cable</h4>
+      ${L("gas", "🔥 Gas", u.gas, "Smell gas or hit a gas pipe: get everyone out, no switches, flames or phones near it, turn it off at the meter if it's safe, then ring from outside.")}
+      ${L("power", "⚡ Electric", u.elec, "Hit a cable or a power cut: stand clear, don't touch it or anything touching it, keep everyone away. Ring 999 if it's sparking, on fire or anyone's hurt.")}
+      ${L("water", "💧 Water – " + esc(u.waterName || "water company"), u.water, "A burst or a pipe gone through: turn off the stopcock if you can, keep water away from electrics.")}
+      ${ownerMode() ? `<button type="button" class="linkbtn sos-uedit">✏️ Change these numbers</button>` : ""}</section>`;
+    })()}
+    <div class="sos-small">${row("Non-emergency medical", `<a data-sos="111" href="tel:111">111</a>`)}${row("Police, not an emergency", `<a href="tel:101">101</a>`)}</div>
   </div>`;
   d.querySelector(".sos-x").onclick = () => d.remove();
+  d.querySelector(".sos-vac").onclick = () => vacOpen();
+  if (d.querySelector(".sos-uedit")) d.querySelector(".sos-uedit").onclick = () => sosUtilEdit(d);
 }
 /* ---- James's side: a red alert at the top of every screen while someone's SOS is new to him ---- */
 function sosSeen() {
