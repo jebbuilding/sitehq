@@ -9,7 +9,7 @@ let page_src=fs.readFileSync('timesheets.html','utf8');{const i=page_src.lastInd
 const R=[];const ok=(name,cond,info)=>{R.push((cond?'✅ ':'❌ ')+name+(info?'  — '+info:''))};
 (async()=>{const b=await chromium.launch();
  const mk=async(html,src)=>{const ctx=await b.newContext({viewport:{width:390,height:1000}});ctx.setDefaultTimeout(3000);await ctx.route(/^https?:\/\//,r=>r.abort());const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.dismiss());
-   await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+html+src+'</body></html>');await p.waitForTimeout(1500);await p.keyboard.press('Escape');return p};
+   await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+html+src+'</body></html>',{timeout:15000});await p.waitForTimeout(1500);await p.keyboard.press('Escape');return p};
  const st=p=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__store)));
  const tab=async(p,t)=>{for(let i=0;i<2;i++){await p.keyboard.press('Escape');for(const q of ['#viewer-close','#f-cancel','#chat-back']){const e=await p.$(q);if(e&&await e.isVisible())await e.click().catch(()=>{})}}await p.click(`#tabs .tab[data-t="${t}"]`);await p.waitForTimeout(250)};
  const txt=async p=>(await p.innerText('#main')).replace(/\s+/g,' ');
