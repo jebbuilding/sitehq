@@ -446,3 +446,8 @@ button.sd-jobrow,button.jf-sale{cursor:pointer}
   .qcs-page .qcs-row .qcs-d{grid-column:1/-1}
   .qcs-page .qcs-row .qcs-lt{grid-column:1/-2;text-align:left}
 }
+/* 📐 the Job Pack Estimator in a frame that fills the screen */
+.ejp-page{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 90px);min-height:480px}
+.ejp-page .ejp-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.ejp-page .ejp-top .who{flex:1 1 220px}
+.ejp-page .ejp-frame{flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}

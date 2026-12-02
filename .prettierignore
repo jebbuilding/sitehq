@@ -3,3 +3,5 @@
 !/src
 /src/*
 !/src/app
+# generated from src/estimator/estimator.html, one long line on purpose
+/src/app/sales/estimator-src.js

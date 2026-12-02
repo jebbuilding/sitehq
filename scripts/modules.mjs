@@ -86,7 +86,8 @@ try {
   const folders = new Set(files.map(f => f.file.split("/")[0]));
   const shellHtml = fs.readFileSync(path.join(root, "src/shell.html"), "utf8");
   const text = new Map(); // app folder -> all its source
-  for (const f of files) { const k = f.file.split("/")[0]; text.set(k, (text.get(k) || "") + f.src + "\n"); }
+  /* the estimator's own page (sales/estimator-src.js) runs in its own frame with its own styles: not app markup */
+  for (const f of files) { if (f.file === "sales/estimator-src.js") continue; const k = f.file.split("/")[0]; text.set(k, (text.get(k) || "") + f.src + "\n"); }
   const esc = s => s.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
   const seen = new Map();
   const usersOf = name => { // which folders mention this class or id; null if nothing does
