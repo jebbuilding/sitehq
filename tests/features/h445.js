@@ -43,7 +43,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('.nl-b[data-s=estim]');await p.waitForTimeout(400);
  await p.screenshot({path:'h445-sales-sec.png'});
  await p.click('.nl-go[data-t=estim]');await p.waitForTimeout(400);
- ok(/Estimator/.test(await p.innerText('#h1'))&&/hasn't been brought in yet/.test(await p.innerText('#main')),'it says the estimator goes here, not brought in yet');
+ ok(/Estimator/.test(await p.innerText('#h1'))&&/Open the Job Pack Estimator/.test(await p.innerText('#main')),'the estimator is here: Open the Job Pack Estimator');
  ok(/claude\.ai\/artifact\//.test(await p.getAttribute('#main a.btn','href')||''),'with a button to open the estimator where it is now');
  await p.click('.nl-b[data-s=today]');await p.waitForTimeout(400);
  /* the notebook from a new client */
