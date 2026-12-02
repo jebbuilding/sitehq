@@ -7,7 +7,7 @@ import { coData } from "../owner/company-details.js";
 import { allIds, nameOf } from "../owner/owner.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { LLD } from "./long-lead.js";
-import { pgCalc, pgOnWork, pgWorkBetween } from "./programme.js";
+import { PG_BH, pgCalc, pgIsWork, pgOnWork, pgWorkBetween } from "./programme.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhFrame } from "../sales/letterhead-setup.js";
 import { siteLabel } from "../sites/job-details.js";
@@ -23,32 +23,7 @@ export { pgcHtml, pgcPdf, pgcWire };
    stage that needs them. "By trade" groups the bars under each trade. 📄 A3 PDF prints the chart on the letterhead.
    Stage fields added: trade, who, kind (work | wait | mile). Nothing here is copied from that app – a bar chart of a
    programme is the usual way any builder draws one. Bank holidays are England and Wales (gov.uk). */
-const PGC_BH = new Set([
-  "2026-01-01",
-  "2026-04-03",
-  "2026-04-06",
-  "2026-05-04",
-  "2026-05-25",
-  "2026-08-31",
-  "2026-12-25",
-  "2026-12-28",
-  "2027-01-01",
-  "2027-03-26",
-  "2027-03-29",
-  "2027-05-03",
-  "2027-05-31",
-  "2027-08-30",
-  "2027-12-27",
-  "2027-12-28",
-  "2028-01-03",
-  "2028-04-14",
-  "2028-04-17",
-  "2028-05-01",
-  "2028-05-29",
-  "2028-08-28",
-  "2028-12-25",
-  "2028-12-26",
-]);
+
 const PGC_TRADES = [
   "Groundworks",
   "Drainage",
@@ -181,11 +156,11 @@ function pgcHtml(site, pr, dt) {
     if (k % 7 === 0)
       weeks += `<div class="pgc-wk" style="left:${k * DW}px;width:${7 * DW}px">w/c ${esc(d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</div>`;
     const we = d.getDay() === 0 || d.getDay() === 6;
-    days += `<div class="pgc-d${we ? " pgc-we" : ""}${PGC_BH.has(di) ? " pgc-bh" : ""}${di === today ? " pgc-td" : ""}" style="left:${k * DW}px;width:${DW}px" title="${esc(d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + (PGC_BH.has(di) ? " – bank holiday" : ""))}">${"MTWTFSS"[(d.getDay() + 6) % 7]}<b>${d.getDate()}</b></div>`;
+    days += `<div class="pgc-d${we ? " pgc-we" : ""}${PG_BH.has(di) ? " pgc-bh" : ""}${di === today ? " pgc-td" : ""}" style="left:${k * DW}px;width:${DW}px" title="${esc(d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + (PG_BH.has(di) ? " – bank holiday" : ""))}">${"MTWTFSS"[(d.getDay() + 6) % 7]}<b>${d.getDate()}</b></div>`;
   }
   /* bank holidays shaded down every row */
   const bh = [...Array(n).keys()]
-    .filter((k) => PGC_BH.has(iso(addDays(parse(lo), k))))
+    .filter((k) => PG_BH.has(iso(addDays(parse(lo), k))))
     .map((k) => `<i class="pgc-bhcol" style="left:${k * DW}px;width:${DW}px"></i>`)
     .join("");
   const tline =
@@ -210,8 +185,8 @@ function pgcHtml(site, pr, dt) {
       const bar =
         k === "mile"
           ? `<button type="button" class="pgc-ms" data-i="${r.i}" style="left:${x + DW / 2 - 11}px;--c:${col}" aria-label="${esc(nm)}, ${esc(shortDay(d.from))}">◆</button><span class="pgc-out" style="left:${x + DW + 6}px">${esc(nm)} · ${esc(shortDay(d.from))}</span>`
-          : `<button type="button" class="pgc-bar pgc-${k}${s.done ? " pgc-done" : ""}${lt ? " pgc-late" : ""}" data-i="${r.i}" style="left:${x + 1}px;width:${w - 2}px;--c:${col}" aria-label="${esc(nm)}, ${esc(shortDay(d.from))} to ${esc(shortDay(d.to))}"><span class="pgc-bl">${s.done ? "✓ " : ""}${esc(nm)}</span>${s.done ? "" : `<i class="pgc-hd" data-i="${r.i}" aria-hidden="true"></i>`}</button>${w < 150 ? `<span class="pgc-out" style="left:${x + w + 6}px">${esc(nm)}</span>` : ""}`;
-      return `<div class="pgc-row${s.done ? " pgc-rdone" : ""}"><div class="pgc-lab"><b>${r.i + 1}. ${esc(nm)}</b><small>${esc([tr, s.who].filter(Boolean).join(" · ") || "Tap the bar to say who")}${k === "wait" ? " · drying / waiting" : ""} · ${k === "mile" ? "key date" : days + " day" + (days === 1 ? "" : "s")}${lt ? ` · <span class="pgc-lt">${lt} late</span>` : ""}</small></div><div class="pgc-trk" style="width:${W}px">${bh}${tline}${bar}</div></div>`;
+          : `<button type="button" class="pgc-bar pgc-${k}${s.done ? " pgc-done" : ""}${lt ? " pgc-late" : ""}" data-i="${r.i}" style="left:${x + 1}px;width:${w - 2}px;--c:${col}" aria-label="${esc(nm)}, ${esc(shortDay(d.from))} to ${esc(shortDay(d.to))}">${s.done ? "" : `<i class="pgc-hs" data-i="${r.i}" aria-hidden="true"></i>`}<span class="pgc-bl">${s.done ? "✓ " : ""}${esc(nm)}</span>${s.done ? "" : `<i class="pgc-hd" data-i="${r.i}" aria-hidden="true"></i>`}</button>${w < 150 ? `<span class="pgc-out" style="left:${x + w + 6}px">${esc(nm)}</span>` : ""}`;
+      return `<div class="pgc-row${s.done ? " pgc-rdone" : ""}" data-i="${r.i}"><div class="pgc-lab">${byTrade ? "" : `<button type="button" class="pgc-mv" data-i="${r.i}" aria-label="Drag to move stage ${r.i + 1} up or down" title="Drag up or down to reorder">≡</button>`}<b>${r.i + 1}. ${esc(nm)}</b><small>${esc([tr, s.who].filter(Boolean).join(" · ") || "Tap the bar to say who")}${k === "wait" ? " · drying / waiting" : ""} · ${k === "mile" ? "key date" : days + " day" + (days === 1 ? "" : "s")}${lt ? ` · <span class="pgc-lt">${lt} late</span>` : ""}</small></div><div class="pgc-trk" style="width:${W}px">${bh}${tline}${bar}</div></div>`;
     })
     .join("");
   const ordHtml = orders
@@ -236,7 +211,7 @@ function pgcHtml(site, pr, dt) {
       <div class="pgc-head"><div class="pgc-lab pgc-lh">Stage · trade · who</div><div class="pgc-cal" style="width:${W}px"><div class="pgc-wks">${weeks}</div><div class="pgc-days">${days}</div></div></div>
       ${rowsHtml}${ordHtml}
     </div></div>
-    <div class="who">Tap a bar to say the trade, who's doing it, and whether it's work, drying or a key date. Drag a bar to move it (the stages after it move too); drag its right-hand end to make it longer or shorter. Changes aren't kept until you Save.</div></div>`;
+    <div class="who">Tap a bar to say the trade, who's doing it, what it waits for, and whether it's work, drying or a key date. Drag a bar to move it (the stages after it move too); drag either end to start it earlier or later, or finish it sooner or later. Drag ≡ up or down to put the stages in a different order. Changes aren't kept until you Save.</div></div>`;
 }
 /* the trades' and firms' names, for "who's doing it" */
 function pgcWhoList() {
@@ -265,7 +240,15 @@ function pgcStageSheet(pr, i, redo) {
       .join("")}</datalist></label></div>
     <div class="grid2"><label for="pgc-days">Working days<input id="pgc-days" type="number" inputmode="numeric" min="1" max="200" value="${esc(s.days || 1)}"></label>
     <label for="pgc-lag">Delay days before it<input id="pgc-lag" type="number" inputmode="numeric" min="0" max="200" value="${esc(s.lag || 0)}"></label></div>
+    <label for="pgc-af">Can't start until<select id="pgc-af"><option value="">The job starts</option>${pr.stages
+      .slice(0, i)
+      .map(
+        (o, j) =>
+          `<option value="${esc(o.id)}|end"${s.after === o.id && s.link !== "with" ? " selected" : ""}>${j + 1}. ${esc((o.name || "").slice(0, 40))} finishes</option><option value="${esc(o.id)}|with"${s.after === o.id && s.link === "with" ? " selected" : ""}>${j + 1}. ${esc((o.name || "").slice(0, 40))} starts (at the same time)</option>`,
+      )
+      .join("")}</select></label>
     <label class="inl"><input type="checkbox" id="pgc-cl"${s.hide ? "" : " checked"}> The client sees this stage</label>
+    <div class="actions"><button type="button" class="btn" id="pgc-up"${i ? "" : " disabled"}>↑ Move up</button><button type="button" class="btn" id="pgc-dn"${i < pr.stages.length - 1 ? "" : " disabled"}>↓ Move down</button></div>
     ${formFoot(false, "OK")}`,
     () => {
       const kind = $("pgc-k").value;
@@ -279,11 +262,48 @@ function pgcStageSheet(pr, i, redo) {
           kind === "mile" ? 1 : Math.max(1, Math.min(200, Math.round(+$("pgc-days").value || 1)));
         q.lag = Math.max(0, Math.min(200, Math.round(+$("pgc-lag").value || 0)));
         q.hide = !$("pgc-cl").checked;
+        const [af, link] = ($("pgc-af").value || "").split("|");
+        q.after = af || "";
+        q.link = af ? link || "end" : "";
       });
       closeForm();
     },
     "pgc-tr",
   );
+  [
+    ["pgc-up", -1],
+    ["pgc-dn", 1],
+  ].forEach(([id, dir]) => {
+    if ($(id))
+      $(id).onclick = () => {
+        closeForm();
+        redo((p) => pgcMove(p, i, i + dir));
+      };
+  });
+}
+/* a stage moved to another place in the order; anything left waiting for a stage that now comes after it waits for
+   the stage just before it instead (the table only lets a stage wait for an earlier one) */
+function pgcMove(p, from, to) {
+  const st = p.stages;
+  if (to < 0 || to >= st.length || to === from) return;
+  const [s] = st.splice(from, 1);
+  st.splice(to, 0, s);
+  let fixed = 0;
+  st.forEach((x, k) => {
+    if (!x.after) return;
+    const j = st.findIndex((y) => y.id === x.after);
+    if (j < 0 || j >= k) {
+      x.after = k ? st[k - 1].id : "";
+      x.link = k ? "end" : "";
+      fixed++;
+    }
+  });
+  if (fixed)
+    toast(
+      fixed === 1
+        ? "One stage now waits for the stage before it – check it in the table"
+        : fixed + " stages now wait for the stage before them – check them in the table",
+    );
 }
 /* dragging: a bar moves (delay days on or off), its end stretches (days); a tap with no move opens the stage */
 function pgcWire(site, getPr, redo) {
@@ -310,7 +330,11 @@ function pgcWire(site, getPr, redo) {
       if (e.button) return;
       x0 = e.clientX;
       moved = 0;
-      mode = e.target.classList.contains("pgc-hd") ? "end" : "move";
+      mode = e.target.classList.contains("pgc-hd")
+        ? "end"
+        : e.target.classList.contains("pgc-hs")
+          ? "start"
+          : "move";
       left0 = parseFloat(bar.style.left);
       w0 = parseFloat(bar.style.width);
       try {
@@ -323,7 +347,11 @@ function pgcWire(site, getPr, redo) {
       const dx = e.clientX - x0;
       moved = Math.max(moved, Math.abs(dx));
       if (mode === "move") bar.style.left = left0 + dx + "px";
-      else bar.style.width = Math.max(DW - 2, w0 + dx) + "px";
+      else if (mode === "start") {
+        const ddx = Math.min(dx, w0 - DW + 2);
+        bar.style.left = left0 + ddx + "px";
+        bar.style.width = w0 - ddx + "px";
+      } else bar.style.width = Math.max(DW - 2, w0 + dx) + "px";
     };
     const end = (e) => {
       if (!bar.classList.contains("pgc-drag")) return;
@@ -346,27 +374,74 @@ function pgcWire(site, getPr, redo) {
       /* a day dropped on a weekend goes to the Monday after (dragged on) or the Friday before (dragged back) */
       const snap = (ds) => {
         const x = parse(ds);
-        while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + (dd > 0 ? 1 : -1));
+        while (!pgIsWork(x)) x.setDate(x.getDate() + (dd > 0 ? 1 : -1));
         return iso(x);
       };
+      const wdiff = (a, b) => (b > a ? pgWorkBetween(a, b) : -pgWorkBetween(b, a));
+      if (mode === "start") {
+        /* the start moves, the finish stays: delay days on or off, and the days the other way */
+        let from = snap(iso(addDays(parse(d.from), dd)));
+        if (from > d.to) from = d.to;
+        const lag = Math.max(0, (+s.lag || 0) + wdiff(d.from, from));
+        const shift = lag - (+s.lag || 0);
+        if ((+s.lag || 0) + wdiff(d.from, from) < 0)
+          toast(
+            s.after
+              ? "It can't start before the stage it waits for – tap the bar to change what it waits for"
+              : "It can't start before the job's start date – change the start date",
+          );
+        return redo((p) => {
+          p.stages[i].lag = Math.min(200, lag);
+          p.stages[i].days = Math.max(1, Math.min(200, (+s.days || 1) - shift));
+        });
+      }
       if (mode === "end") {
         const to = snap(iso(addDays(parse(d.to), dd)));
         const days = to <= d.from ? 1 : pgWorkBetween(d.from, to) + 1;
         return redo((p) => (p.stages[i].days = Math.max(1, Math.min(200, days))));
       }
       const target = snap(iso(addDays(parse(d.from), dd)));
-      const wd = target > d.from ? pgWorkBetween(d.from, target) : -pgWorkBetween(target, d.from);
+      const wd = wdiff(d.from, target);
       const lag = (+s.lag || 0) + wd;
       if (lag < 0)
         toast(
           s.after
-            ? "It can't start before the stage it waits for – change that in the table"
+            ? "It can't start before the stage it waits for – tap the bar to change what it waits for"
             : "It can't start before the job's start date – change the start date",
         );
       redo((p) => (p.stages[i].lag = Math.max(0, Math.min(200, lag))));
     };
     bar.onpointerup = end;
     bar.onpointercancel = end;
+  });
+  root.querySelectorAll(".pgc-mv").forEach((h) => {
+    const row = h.closest(".pgc-row");
+    let y0 = 0,
+      on = false;
+    h.onpointerdown = (e) => {
+      if (e.button) return;
+      y0 = e.clientY;
+      on = true;
+      try {
+        h.setPointerCapture(e.pointerId);
+      } catch (er) {}
+      row.classList.add("pgc-rowdrag");
+    };
+    h.onpointermove = (e) => {
+      if (on) row.style.transform = "translateY(" + (e.clientY - y0) + "px)";
+    };
+    const end = (e) => {
+      if (!on) return;
+      on = false;
+      row.classList.remove("pgc-rowdrag");
+      row.style.transform = "";
+      const rh = row.getBoundingClientRect().height || 46;
+      const i = +h.dataset.i;
+      const to = i + Math.round((e.clientY - y0) / rh);
+      if (to !== i) redo((p) => pgcMove(p, i, Math.max(0, Math.min(p.stages.length - 1, to))));
+    };
+    h.onpointerup = end;
+    h.onpointercancel = end;
   });
 }
 /* 📄 the chart on A3 landscape: the letterhead's top, the job, the bars by trade, the orders and a key */
@@ -460,8 +535,8 @@ async function pgcPdf(site, pr) {
         doc.setLineWidth(0.2);
         doc.line(x0 + k * dw, y, x0 + k * dw, y + 11);
       }
-      if (we || PGC_BH.has(di)) {
-        doc.setFillColor(...(PGC_BH.has(di) ? [252, 228, 214] : [236, 236, 236]));
+      if (we || PG_BH.has(di)) {
+        doc.setFillColor(...(PG_BH.has(di) ? [252, 228, 214] : [236, 236, 236]));
         doc.rect(x0 + k * dw, y + 6, dw, 5, "F");
       }
       if (dw >= 3.2) {
@@ -489,8 +564,8 @@ async function pgcPdf(site, pr) {
     for (let k = 0; k < n; k++) {
       const d = addDays(parse(lo), k);
       const di = iso(d);
-      if (d.getDay() === 0 || d.getDay() === 6 || PGC_BH.has(di)) {
-        doc.setFillColor(...(PGC_BH.has(di) ? [252, 236, 226] : [244, 244, 244]));
+      if (d.getDay() === 0 || d.getDay() === 6 || PG_BH.has(di)) {
+        doc.setFillColor(...(PG_BH.has(di) ? [252, 236, 226] : [244, 244, 244]));
         doc.rect(x0 + k * dw, y, dw, RH, "F");
       }
       if (k % 7 === 0) {
@@ -642,7 +717,9 @@ async function pgcPdf(site, pr) {
   });
   doc.text(
     clean(
-      "Hatched = drying / waiting.  Diamond = key date.  Dot = order by (green once ordered).  Shaded = weekend, pink = bank holiday, red line = today.  Working days are Monday to Friday.",
+      clean(
+        `Hatched = drying / waiting.  Diamond = key date.  Dot = order by (green once ordered).  Shaded = weekend, pink = bank holiday, red line = today.  Working days are Monday to Friday${pr.bh ? ", not bank holidays" : ""}.`,
+      ),
     ),
     M,
     y + 6,

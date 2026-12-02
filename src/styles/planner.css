@@ -341,3 +341,12 @@
 .pgc .pgc-ob.pgc-obok{color:#2f9e5b;font-weight:700}
 .pgc .pgc-ob.pgc-obl{filter:drop-shadow(0 0 3px #c81e28)}
 .pgc,.pgc .pgc-scroll{min-width:0;max-width:100%}
+/* 📊 Programme chart: the left-hand handle, ≡ to reorder rows */
+.pgc .pgc-bar{padding-left:16px}
+.pgc .pgc-hs{position:absolute;left:0;top:0;bottom:0;width:14px;cursor:ew-resize;background:rgba(0,0,0,.18)}
+.pgc .pgc-hs::after{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:4px;border-left:1px solid #fff;border-right:1px solid #fff}
+.pgc .pgc-lab{padding-left:40px}
+.pgc .pgc-lh{padding-left:8px}
+.pgc .pgc-mv{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:34px;height:40px;border:0;background:none;color:var(--ink);font-size:20px;cursor:grab;touch-action:none;opacity:.6}
+.pgc .pgc-rowdrag{position:relative;z-index:6;box-shadow:0 4px 14px rgba(0,0,0,.25);background:var(--surface)}
+.pgc .pgc-rowdrag .pgc-mv{cursor:grabbing;opacity:1}

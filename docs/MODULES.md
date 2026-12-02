@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 341 files, 6701 KB, 159022 lines.
-- 3077 names declared at the top level (the shared scope); 1512 of them are used by a file other than the one that declares them.
+- 341 files, 6706 KB, 159133 lines.
+- 3079 names declared at the top level (the shared scope); 1514 of them are used by a file other than the one that declares them.
 - 3597 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 294 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -1850,17 +1850,17 @@ VEHICLES & PLANT: one register for vans, trailers, diggers and small plant – w
 
 PROGRAMME CHART: a job's programme as a bar chart by trade – drag to move, stretch to lengthen, print A3
 
-- 651 lines, 26 KB. Declares 17 names, 3 used elsewhere.
+- 728 lines, 30 KB. Declares 17 names, 3 used elsewhere.
 - **Used elsewhere:** `pgcHtml` (1), `pgcPdf` (1), `pgcWire` (1)
-- **Uses names from 13 files:** `core/helpers.js` (8), `core/sheet.js` (3), `planner/programme.js` (3), `owner/owner.js` (2), `photos/photos.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `planner/long-lead.js` (1), `safety/site-inductions.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
+- **Uses names from 13 files:** `core/helpers.js` (8), `planner/programme.js` (5), `core/sheet.js` (3), `owner/owner.js` (2), `photos/photos.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `planner/long-lead.js` (1), `safety/site-inductions.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 1 files**
 
 ### `planner/programme.js`
 
 PROGRAMME: a job's stages in order, linked ("can't start until…"), with delay days; dates move when one slips
 
-- 585 lines, 26 KB. Declares 19 names, 7 used elsewhere.
-- **Used elsewhere:** `pgRec` (5), `pgCalc` (4), `pgWorkBetween` (2), `pgClientHtml` (1), `pgHtml` (1), `pgOnWork` (1), `pgWire` (1)
+- 619 lines, 27 KB. Declares 21 names, 9 used elsewhere.
+- **Used elsewhere:** `pgRec` (5), `pgCalc` (4), `pgWorkBetween` (2), `PG_BH` (1), `pgClientHtml` (1), `pgHtml` (1), `pgIsWork` (1), `pgOnWork` (1), `pgWire` (1)
 - **Uses names from 11 files:** `core/helpers.js` (8), `core/sheet.js` (3), `planner/programme-chart.js` (3), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `planner/long-lead.js` (1), `planner/stage-history.js` (1), `sites/job-details.js` (1), `sites/site-diary.js` (1), `sites/summary.js` (1)
 - **Used by 8 files**
 

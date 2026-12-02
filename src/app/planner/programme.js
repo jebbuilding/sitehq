@@ -10,7 +10,7 @@ import { STH } from "./stage-history.js";
 import { siteLabel } from "../sites/job-details.js";
 import { sdiSlug } from "../sites/site-diary.js";
 import { siteClient } from "../sites/summary.js";
-export { pgCalc, pgClientHtml, pgHtml, pgOnWork, pgRec, pgWire, pgWorkBetween };
+export { PG_BH, pgCalc, pgClientHtml, pgHtml, pgIsWork, pgOnWork, pgRec, pgWire, pgWorkBetween };
 /* On a site's 📊 Programme tab James lists the stages (or starts from a typical extension, loft or kitchen), each with
    how many working days it takes, what it can't start until (an earlier stage finishing, or the same day as one), and
    any delay days. The dates work themselves out from the start date, Monday to Friday. When a stage runs over (its
@@ -70,7 +70,37 @@ const pgId = (site) => "prog-" + sdiSlug(site);
 const pgRec = (site) => (S.programmes || []).find((p) => p.id === pgId(site)) || null;
 /* what the table shows: the unsaved changes if there are any, else the saved programme */
 const pgCur = (site) => (pgRec(site) && pgDrafts[pgId(site)]) || pgRec(site);
-const pgIsWork = (d) => d.getDay() !== 0 && d.getDay() !== 6;
+/* bank holidays in England and Wales (gov.uk). A programme with "Skip bank holidays" ticked (pr.bh – new ones
+   have it) doesn't count them as working days (James, Dec 2026); pgCalc sets which applies for the counting that
+   follows it */
+const PG_BH = new Set([
+  "2026-01-01",
+  "2026-04-03",
+  "2026-04-06",
+  "2026-05-04",
+  "2026-05-25",
+  "2026-08-31",
+  "2026-12-25",
+  "2026-12-28",
+  "2027-01-01",
+  "2027-03-26",
+  "2027-03-29",
+  "2027-05-03",
+  "2027-05-31",
+  "2027-08-30",
+  "2027-12-27",
+  "2027-12-28",
+  "2028-01-03",
+  "2028-04-14",
+  "2028-04-17",
+  "2028-05-01",
+  "2028-05-29",
+  "2028-08-28",
+  "2028-12-25",
+  "2028-12-26",
+]);
+let PG_SKIPBH = false;
+const pgIsWork = (d) => d.getDay() !== 0 && d.getDay() !== 6 && !(PG_SKIPBH && PG_BH.has(iso(d)));
 /* the programme shown as the 📊 Chart or the 📋 Table (James, Dec 2026) – remembered on this device */
 const pgChart = () => store.get("jeb.pgview", "tbl") === "chart";
 /* the first working day on or after a date */
@@ -102,6 +132,7 @@ function pgWorkBetween(a, b) {
 }
 /* each stage's dates: after a stage finishes (the next working day), the same day as it starts, or from the start */
 function pgCalc(pr) {
+  PG_SKIPBH = !!(pr && pr.bh);
   const out = {};
   const start = pgOnWork(pr.start || iso(new Date()));
   (pr.stages || []).forEach((s) => {
@@ -143,6 +174,7 @@ function pgHtml(site) {
   const c = siteClient(site);
   const unsaved = !!pgDrafts[pgId(site)];
   return `<div class="pg">${unsaved ? `<div class="pg-unsaved" role="status"><b>Changes not saved yet</b><span class="who">Tap Save to keep them and move the planner.</span><span class="actions"><button type="button" class="btn primary" id="pg-save2">💾 Save</button><button type="button" class="btn" id="pg-undo">Undo changes</button></span></div>` : ""}<div class="pg-top"><label for="pg-start">Job starts<input id="pg-start" type="date" value="${esc(pr.start || "")}"></label><span class="who">Finishes <b>${esc(shortDay(hi))}</b> · ${pgWorkBetween(lo, hi) + 1} working days${st.some(late) ? ` · <span class="pg-late">${Math.max(...st.map(late))} days later than first planned</span>` : ""}</span></div>
+    <label class="inl pg-bhw"><input type="checkbox" id="pg-bh"${pr.bh ? " checked" : ""}> Skip bank holidays (England & Wales) – they aren't counted as working days</label>
     <div class="seg pg-view" style="margin:8px 0"><button type="button" data-v="tbl" aria-pressed="${!pgChart()}">📋 Table</button><button type="button" data-v="chart" aria-pressed="${pgChart()}">📊 Chart</button></div>
     ${pgChart() ? pgcHtml(site, pr, dt) : ""}
     <div class="pg-tblw"${pgChart() ? " hidden" : ""}>
@@ -325,6 +357,7 @@ function pgWire(site) {
         try {
           await pgSave(site, {
             start: pgOnWork($("pg-start").value || iso(new Date())),
+            bh: true,
             stages,
             toClient: !!(c && c.portalUid),
           });
@@ -470,6 +503,7 @@ function pgWire(site) {
         render();
       }),
   );
+  if ($("pg-bh")) $("pg-bh").onchange = (e) => redo((p) => (p.bh = e.target.checked));
   if (pgChart()) pgcWire(site, () => pgRead(pgCur(site)), redo);
   if ($("pg-pdf"))
     $("pg-pdf").onclick = async () => {
