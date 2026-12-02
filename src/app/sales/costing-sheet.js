@@ -31,7 +31,7 @@ export { cshForClient, cshForSite, cshListHtml, cshListWire };
    - 📄 Make it an estimate: a section for each stage with its lines, the mark-ups and contingency in the prices;
    - for a job, a client or enquiry, or a new client typed in; ⧉ copy one to start the next.
    Owner-only: todos/cs-{id} (kind "costsheet"): { name, site, clientId, client, cPhone, cEmail, cAddr, stages: [{ id,
-   n }], lines: [{ id, st (stage id), k mat|lab|plant|sub, d, q, u, r }], mkMat, mkLab, cont, vat (%), notes, from
+   n }], lines: [{ id, st (stage id), k mat|lab|plant|sub, d, q, u, r }], mkMat, mkLab, cont, vat (%), vz (true: zero-rated), notes, from
    (the spreadsheet it was brought in from), updated }; the estimate made from it carries fromCs. */
 const CSH_KINDS = [
   ["mat", "🧱", "Material", "each"],
@@ -245,9 +245,12 @@ function cshOpen(D, saved) {
       <label>VAT<select id="csh-vat">${[
         [20, "20%"],
         [5, "5% (e.g. converting a building into homes)"],
+        ["z", "0% – zero-rated (e.g. new-build homes, disabled adaptations)"],
         [0, "No VAT"],
       ]
-        .map(([v, x]) => `<option value="${v}"${+D.vat === v ? " selected" : ""}>${x}</option>`)
+        .map(
+          ([v, x]) => `<option value="${v}"${cshVatSel(D) === v ? " selected" : ""}>${x}</option>`,
+        )
         .join("")}</select></label></div>
       <div id="csh-sum"></div>
       <label>Notes (just for you)<textarea data-cf="notes" rows="2" maxlength="3000" placeholder="e.g. Steel price from the fabricator's quote of 12 Nov; check the drainage run on site">${esc(D.notes || "")}</textarea></label></div>
@@ -304,7 +307,7 @@ function cshSums() {
     ${t.upLab ? `<div class="drow"><span>Mark-up on labour &amp; subcontractors (${esc(String(cshN(D.mkLab)))}%)</span><span>${gbp(t.upLab)}</span></div>` : ""}
     ${t.cont ? `<div class="drow"><span>Contingency (${esc(String(cshN(D.cont)))}%)</span><span>${gbp(t.cont)}</span></div>` : ""}
     <div class="drow csh-strong"><span>Price before VAT</span><b>${gbp(t.net)}</b></div>
-    ${t.vat ? `<div class="drow"><span>VAT (${esc(String(cshN(D.vat)))}%)</span><span>${gbp(t.vat)}</span></div>` : ""}
+    ${t.vat ? `<div class="drow"><span>VAT (${esc(String(cshN(D.vat)))}%)</span><span>${gbp(t.vat)}</span></div>` : D.vz ? `<div class="drow"><span>VAT (0% – zero-rated)</span><span>${gbp(0)}</span></div>` : ""}
     <div class="drow csh-grand"><span>Total for the client</span><b>${gbp(t.total)}</b></div>
     ${t.cost ? `<div class="who">Profit and overhead in it: ${gbp(up)} (${Math.round((up / t.net) * 100) || 0}% of the price before VAT).</div>` : ""}</div>`;
   $("csh-big").textContent = gbp(t.total);
@@ -372,7 +375,8 @@ function cshWire() {
       }),
   );
   $("csh-vat").onchange = (e) => {
-    D.vat = +e.target.value;
+    D.vz = e.target.value === "z";
+    D.vat = D.vz ? 0 : +e.target.value;
     cshSums();
     cshSaveSoon();
   };
@@ -553,7 +557,7 @@ function cshWire() {
     if (!t.cost) return toast("Put in some costs first");
     if (CSH_SAVE_T) await cshSaveNow();
     const kc = 1 + cshN(D.cont) / 100;
-    const vc = +D.vat === 20 ? "S20" : +D.vat === 5 ? "R5" : sdSet().vatReg === false ? "NV" : "Z0";
+    const vc = +D.vat === 20 ? "S20" : +D.vat === 5 ? "R5" : D.vz ? "Z0" : "NV";
     const lines = [];
     D.stages.forEach((s) => {
       const L = D.lines.filter((l) => l.st === s.id && cshLine(l) > 0);
@@ -697,4 +701,9 @@ async function cshImport(file, open) {
     `Brought in ${file.name}: ${D.stages.length} stage${D.stages.length === 1 ? "" : "s"}, ${D.lines.length} line${D.lines.length === 1 ? "" : "s"}${flagged ? ` – ${flagged} with a price but no quantity` : ""}`,
   );
   if (open) cshOpen(JSON.parse(JSON.stringify(D)), true);
+}
+
+/* which VAT choice is picked: 20, 5, "z" (zero-rated: 0% but still a VAT-registered sale) or 0 (no VAT) */
+function cshVatSel(D) {
+  return D.vz && !+D.vat ? "z" : +D.vat;
 }

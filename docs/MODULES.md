@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 346 files, 7116 KB, 161584 lines.
-- 3160 names declared at the top level (the shared scope); 1536 of them are used by a file other than the one that declares them.
+- 346 files, 7117 KB, 161602 lines.
+- 3162 names declared at the top level (the shared scope); 1536 of them are used by a file other than the one that declares them.
 - 3666 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 299 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -2363,7 +2363,7 @@ COST PLUS STATEMENTS: a signed statement of a cost-plus job's costs for a period
 
 COSTING SHEET: a whole job priced stage by stage – materials and labour for each stage, totalled like James's spreadsheets
 
-- 700 lines, 30 KB. Declares 28 names, 4 used elsewhere.
+- 709 lines, 30 KB. Declares 29 names, 4 used elsewhere.
 - **Used elsewhere:** `cshForClient` (1), `cshForSite` (1), `cshListHtml` (1), `cshListWire` (1)
 - **Uses names from 11 files:** `core/helpers.js` (5), `sales/sales-calc.js` (4), `core/state.js` (2), `core/viewer.js` (2), `core/tabs-week.js` (1), `files/outbox.js` (1), `sales/quick-costing.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1), `timesheets/day-work-xlsx.js` (1)
 - **Used by 3 files**
@@ -2534,7 +2534,7 @@ PAYMENT PLAN: an estimate paid in percentages – deposit, stages, final – eac
 
 QUICK COSTING: a simple costing sheet for smaller jobs – lines in, everything totalled, then the estimate
 
-- 401 lines, 18 KB. Declares 20 names, 5 used elsewhere.
+- 410 lines, 18 KB. Declares 21 names, 5 used elsewhere.
 - **Used elsewhere:** `qcsClient` (1), `qcsForClient` (1), `qcsForSite` (1), `qcsListHtml` (1), `qcsListWire` (1)
 - **Uses names from 9 files:** `core/helpers.js` (5), `sales/sales-calc.js` (4), `core/state.js` (2), `core/viewer.js` (2), `core/tabs-week.js` (1), `files/outbox.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 4 files**

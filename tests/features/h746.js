@@ -74,6 +74,8 @@ function book(){
  ok(/\(20%\)\s+£238\.00/.test(s2)&&/\(10%\)\s+£80\.00/.test(s2)&&/Contingency \(5%\)\s+£115\.40/.test(s2)&&/Price before VAT\s+£2,423\.40/.test(s2)&&(await p.innerText('#csh-big'))==='£2,908.08','the percentages can be changed and everything follows: 20% materials, 10% labour, 5% contingency – £2,908.08');
  await p.selectOption('#csh-vat','0');await p.waitForTimeout(200);
  ok((await p.innerText('#csh-big'))==='£2,423.40','…and the VAT (none: £2,423.40)');
+await p.selectOption('#csh-vat','z');await p.waitForTimeout(200);
+{ const sz=await p.innerText('#csh-sum'); ok(/VAT \(0% – zero-rated\)\s+£0\.00/.test(sz)&&(await p.innerText('#csh-big'))==='£2,423.40'&&(await p.inputValue('#csh-vat'))==='z','zero-rated VAT can be picked: shown as 0% zero-rated, £2,423.40'); }
  await p.fill('#csh [data-cf=mkMat]','15');await p.fill('#csh [data-cf=mkLab]','0');await p.fill('#csh [data-cf=cont]','0');await p.selectOption('#csh-vat','20');await p.waitForTimeout(800);
  /* the estimate */
  await p.click('#csh-est');await p.waitForTimeout(800);

@@ -19,7 +19,7 @@ export { qcsClient, qcsForClient, qcsForSite, qcsListHtml, qcsListWire };
    each costing line with the mark-up already in, labour and subcontractors as labour, the rest as materials (so 📦
    Order the materials picks them up) – ready to check and send; the estimate is linked back (estId). Owner-only:
    todos/qc-{id} (kind "qcost"): { name, site, clientId, client, cPhone, cEmail, cAddr, lines: [{ id, s (section), d,
-   q, u, r }], mk (%), cont (%), vat (%), notes, estId, updated }. (💷 Price this job on a client is the fuller one,
+   q, u, r }], mk (%), cont (%), vat (%), vz (true: zero-rated), notes, estId, updated }. (💷 Price this job on a client is the fuller one,
    for collecting prices from suppliers and trades.) */
 const QCS_SECTIONS = [
   ["lab", "👷 Labour", "e.g. Bricklayer", "day"],
@@ -171,9 +171,12 @@ function qcsOpen(D, saved) {
       <label>VAT<select id="qcs-vat">${[
         [20, "20%"],
         [5, "5% (e.g. converting a building into homes)"],
+        ["z", "0% – zero-rated (e.g. new-build homes, disabled adaptations)"],
         [0, "No VAT"],
       ]
-        .map(([v, t]) => `<option value="${v}"${+D.vat === v ? " selected" : ""}>${t}</option>`)
+        .map(
+          ([v, t]) => `<option value="${v}"${qcsVatSel(D) === v ? " selected" : ""}>${t}</option>`,
+        )
         .join("")}</select></label></div>
       <div id="qcs-sum"></div>
       <label>Notes (just for you)<textarea data-qf="notes" rows="2" maxlength="1500" placeholder="e.g. Allowed 2 days for the digger; check access for the skip">${esc(D.notes || "")}</textarea></label></div>
@@ -203,7 +206,7 @@ function qcsSums() {
     ${t.mk ? `<div class="drow"><span>Mark-up (${esc(String(qcsN(D.mk)))}%)</span><span>${gbp(t.mk)}</span></div>` : ""}
     ${t.cont ? `<div class="drow"><span>Contingency (${esc(String(qcsN(D.cont)))}%)</span><span>${gbp(t.cont)}</span></div>` : ""}
     <div class="drow qcs-strong"><span>Price before VAT</span><b>${gbp(t.net)}</b></div>
-    ${t.vat ? `<div class="drow"><span>VAT (${esc(String(qcsN(D.vat)))}%)</span><span>${gbp(t.vat)}</span></div>` : ""}
+    ${t.vat ? `<div class="drow"><span>VAT (${esc(String(qcsN(D.vat)))}%)</span><span>${gbp(t.vat)}</span></div>` : D.vz ? `<div class="drow"><span>VAT (0% – zero-rated)</span><span>${gbp(0)}</span></div>` : ""}
     <div class="drow qcs-grand"><span>Total for the client</span><b>${gbp(t.total)}</b></div>
     ${t.cost ? `<div class="who">Profit and overhead in it: ${gbp(t.mk + t.cont)} (${Math.round(((t.mk + t.cont) / t.net) * 100) || 0}% of the price)</div>` : ""}</div>`;
   $("qcs-big").textContent = gbp(t.total);
@@ -264,7 +267,8 @@ function qcsWire() {
       }),
   );
   $("qcs-vat").onchange = (e) => {
-    D.vat = +e.target.value;
+    D.vz = e.target.value === "z";
+    D.vat = D.vz ? 0 : +e.target.value;
     qcsSums();
     qcsSaveSoon();
   };
@@ -366,7 +370,7 @@ function qcsWire() {
     if (QCS_SAVE_T) await qcsSaveNow();
     const k = 1 + qcsN(D.mk) / 100;
     const k2 = 1 + qcsN(D.cont) / 100;
-    const vc = +D.vat === 20 ? "S20" : +D.vat === 5 ? "R5" : sdSet().vatReg === false ? "NV" : "Z0";
+    const vc = +D.vat === 20 ? "S20" : +D.vat === 5 ? "R5" : D.vz ? "Z0" : "NV";
     const lines = (D.lines || [])
       .filter((l) => qcsLine(l) > 0)
       .map((l) => {
@@ -398,4 +402,9 @@ function qcsWire() {
     });
     toast("The estimate is filled in from the costing – check it and save");
   };
+}
+
+/* which VAT choice is picked: 20, 5, "z" (zero-rated: 0% but still a VAT-registered sale) or 0 (no VAT) */
+function qcsVatSel(D) {
+  return D.vz && !+D.vat ? "z" : +D.vat;
 }
