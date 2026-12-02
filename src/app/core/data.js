@@ -9,6 +9,7 @@ import { render } from "./tabs-week.js";
 import { sphotoPut, sphotoWanted } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { allTeam } from "../owner/owner.js";
+import { sosAlertSync } from "../safety/sos.js";
 export { mapDocs, startEmployee, startOwner };
 const mapDocs = (snap) => snap.docs.map((d) => Object.assign({}, d.data(), { id: d.id }));
 function startEmployee() {
@@ -65,6 +66,7 @@ function startOwner() {
       });
       syncTradeFetches();
       resolveNames();
+      sosAlertSync();
       render();
       syncSettings();
       if (!S.sphTimer) {

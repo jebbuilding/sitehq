@@ -6,7 +6,7 @@ import { auditLog } from "../owner/deletion-record.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { EMP_TYPES } from "./employment-types.js";
 import { empTypeOf, siteFull } from "../sites/job-details.js";
-export { acMySites, acTabAllowed, acView };
+export { acMySites, acOffice, acTabAllowed, acView };
 /* Kept in settings/app (which everyone's app reads, so each trade's app can follow it) as access:
      { roles: { emp|sub|agency: { tabs: [trade tab keys] } },
        people: { uid: { role: "emp"|"sub"|"agency", sites: null (every job) | [site names] } } }

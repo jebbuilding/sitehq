@@ -104,3 +104,28 @@
 .tpr-card{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:12px 14px;border-left:4px solid var(--danger);cursor:pointer;color:var(--ink)}
 .tpr-wtn{display:flex;flex-direction:column;gap:6px;padding:10px 12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .tpr-wtn .tpr-wrow{text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg,transparent);color:var(--ink);cursor:pointer;min-height:44px}
+/* 🆘 SOS: the button at the top of every page, and its red screen */
+.sosbtn{display:flex;align-items:center;gap:4px;min-height:44px;padding:8px 14px;border-radius:999px;border:0;background:#c8102e;color:#fff;font:inherit;font-weight:800;letter-spacing:.04em;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.sosbtn[hidden]{display:none}
+.sos-mask{align-items:flex-start;overflow:auto}
+.sos-mask .sos-box{width:min(560px,100%);max-height:none;border-top:8px solid #c8102e;display:flex;flex-direction:column;gap:10px}
+.sos-box .sos-head{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+.sos-box .sos-x{min-width:44px;min-height:44px}
+.sos-box .sos-999{display:block;text-align:center;background:#c8102e;color:#fff;font-size:28px;font-weight:800;padding:18px;border-radius:14px;text-decoration:none}
+.sos-box .sos-c{text-align:center}
+.sos-box .sos-sec{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.sos-box .sos-sec h4{margin:0}
+.sos-box .sos-kv{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.sos-box .sos-kv>span:first-child{color:var(--muted,#666)}
+.sos-box .sos-say{background:var(--soft);border-radius:10px;padding:10px;font-size:17px}
+.sos-box .actions{display:flex;flex-wrap:wrap;gap:8px}
+.sos-box .btn{min-height:44px}
+.sos-box .sos-small{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+@media (max-width:520px){.sosbtn{padding:7px 10px}}
+html.dual-copy .sosbtn{display:none}
+.sos-alert{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9000;width:min(560px,calc(100% - 16px));display:flex;flex-direction:column;gap:8px}
+.sos-alert .sos-al{background:#c8102e;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px}
+.sos-alert .sos-al-t{font-size:17px}
+.sos-alert .sos-al-b{display:flex;flex-wrap:wrap;gap:8px}
+.sos-alert .btn{min-height:44px;background:#fff;color:#c8102e;border-color:#fff;text-decoration:none}
+html.dual-copy .sos-alert{display:none}

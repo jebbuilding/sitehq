@@ -1,5 +1,7 @@
 /* ================= DUAL SCREEN: a second, whole copy of SiteHQ beside the first, to see two things at once ================= */
 import { $ } from "./helpers.js";
+import { S } from "./state.js";
+import { acOffice } from "../people/access.js";
 import { SBS, SBS_APP, sbsClose, sbsOpen } from "../sales/side-by-side.js";
 export { dualBtnShow, dualFrame, dualOk, initDualScreen };
 /* James (Dec 2026): "can you do dual screens for for everything incase i need to see 2 things at once". ◧ Two screens
@@ -42,8 +44,16 @@ function dualFrame() {
   return f;
 }
 /* the ◧ Two screens button by the name at the top (owner, not in the copy) */
+/* only James and his managers – not an accounts person, and never the trades (James: "2 screens is only for me
+   and managers"); the trades' app never calls this */
 function dualBtnShow() {
   if (!dualOk()) return;
+  const role = (acOffice().people || {})[S.me];
+  if (role && role !== "manager") {
+    const x = $("dual-btn");
+    if (x) x.remove();
+    return;
+  }
   let b = $("dual-btn");
   if (!b) {
     const top = document.querySelector("header.top");

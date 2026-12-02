@@ -41,6 +41,7 @@ import { initOwnWeather } from "../planner/own-weather.js";
 import { initToolSync } from "../planner/tool-register.js";
 import { scheduleSupSync } from "../purchasing/suppliers.js";
 import { initExpiryDates } from "../safety/expiry-dates.js";
+import { initSos } from "../safety/sos.js";
 import { initHsQr } from "../sites/hs-qr.js";
 import { initMapsPins } from "../sites/maps-pins.js";
 import { initSdiWeather } from "../sites/site-diary.js";
@@ -48,6 +49,7 @@ import { initLoneWork } from "../timesheets/lone-work.js";
 /* Everything that happens when the page loads, in this order. Each init wires up the part of the page that its
    file owns. This is the only file with statements that run at load (npm run check enforces that). */
 initDualScreen();
+initSos();
 initTabsWeek();
 initSheet();
 initOutbox();
@@ -279,6 +281,7 @@ initOpening();
         S.rfqs = all.filter((t) => t.kind === "rfq");
         S.valuations = all.filter((t) => t.kind === "valuation");
         S.firms = all.filter((t) => t.kind === "firm");
+        S.bizBook = all.filter((t) => t.kind === "bizbook");
         S.audit = all.filter((t) => t.kind === "audit");
         S.bin = all.filter((t) => t.kind === "bin");
         if (!window.__binPurgeT)

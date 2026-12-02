@@ -9,6 +9,7 @@ import { openFile } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { noBin } from "../owner/deleted-items.js";
 import { nameOf, teamIds } from "../owner/owner.js";
+import { bbSegAdd, bbSync, bbView } from "./business-book.js";
 import { makersView, wireMakers } from "./makers.js";
 import { MCSV } from "./merchants-csv.js";
 import { mkCopies, syncMakers, tradeMakersHtml, whoSeesDlg } from "./merchants.js";
@@ -173,6 +174,9 @@ function scheduleSupSync() {
     syncSuppliers();
     syncSiteJobs();
     try {
+      bbSync();
+    } catch (e) {}
+    try {
       syncMakers();
     } catch (e) {}
   }, 4000);
@@ -223,6 +227,11 @@ function supCard(sp, owner) {
 }
 function suppliersView() {
   const owner = ownerMode();
+  if (S.f.merTab === "book") {
+    bbView();
+    return;
+  }
+  bbSegAdd();
   if (owner && S.f.merTab === "prices") {
     plView(
       `<div class="seg" style="margin-bottom:8px"><button type="button" class="mer-t" data-v="mer" aria-pressed="false">🏪 Merchants</button><button type="button" class="mer-t" data-v="makers" aria-pressed="false">🏭 Suppliers &amp; brochures</button><button type="button" class="mer-t" data-v="prices" aria-pressed="true">💷 Price lists</button></div>`,

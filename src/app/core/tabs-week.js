@@ -75,6 +75,7 @@ import { cfmCardHtml, cfmWire } from "../safety/custom-forms.js";
 import { myVehIns } from "../safety/expiry-dates.js";
 import { myPolTodo, policiesView } from "../safety/policies-insurance.js";
 import { empIndTodo, indFor } from "../safety/site-inductions.js";
+import { sosShow } from "../safety/sos.js";
 import { expiryState, myTalkTodo, trainingView } from "../safety/training.js";
 import { accountsView } from "../sales/accounts.js";
 import { acTradeRcpts } from "../sales/acct-receipts.js";
@@ -364,6 +365,8 @@ function render() {
     renderClient();
     return;
   }
+  /* 🆘 SOS for everyone signed in, even before they have filled in their details */
+  if (!S.roleChecking && S.wcRole !== "client") sosShow();
   if (S.roleChecking) {
     $("tabs").hidden = true;
     $("weekbar").hidden = true;
