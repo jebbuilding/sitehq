@@ -23,7 +23,7 @@ const SITE='4 Rolle Road, Exmouth';
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
  const job=async t=>{await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},SITE);await p.waitForTimeout(600);await p.evaluate(t=>document.querySelector(`.pjtile[data-t=${t}]`).click(),t);await p.waitForTimeout(600)};
  await job('programme');
- await p.click('.pg-new[data-t=extension]',{force:true});await p.waitForTimeout(1500);
+ await p.dispatchEvent('.pg-new[data-t=extension]','click');await p.waitForTimeout(1500);
  await job('bc');
  ok(await p.locator('.bcq .bcq-row').count()===10,'the Building control tile has the checklist (10 stages)');
  const txt=await p.innerText('.bcq');

@@ -23,7 +23,7 @@ const SITE='4 Rolle Road, Exmouth';
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
  const open=async()=>{await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},SITE);await p.waitForTimeout(600);await p.evaluate(()=>document.querySelector('.pjtile[data-t=programme]').click());await p.waitForTimeout(500)};
  await open();
- await p.click('.pg-new[data-t=extension]',{force:true});await p.waitForTimeout(1500);
+ await p.dispatchEvent('.pg-new[data-t=extension]','click');await p.waitForTimeout(1500);
  ok(await p.locator('.pg-view button[data-v=chart]').count()===1&&await p.isVisible('.pg-tbl'),'the Programme has 📋 Table / 📊 Chart (the table to start, as before)');
  await p.click('.pg-view button[data-v=chart]');await p.waitForTimeout(600);
  ok(await p.locator('.pgc .pgc-bar').count()===12&&!(await p.isVisible('.pg-tbl')),'📊 Chart: a bar for each of the 12 stages');

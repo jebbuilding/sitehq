@@ -64,7 +64,7 @@ const SITE='4 Rolle Road, Exmouth';
  await p.click('#f-cancel').catch(()=>{});await p.waitForTimeout(300);
  const di=await p.evaluate(()=>{const d=new Date();let k=0;while(k<2){d.setDate(d.getDate()+1);if(d.getDay()%6)k++}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
  await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},'12 Marine Way, Exmouth');await p.waitForTimeout(600);
- await p.evaluate(()=>document.querySelector('.pjtile[data-t=programme]').click());await p.waitForTimeout(500);await p.fill('#pg-start',di);await p.click('.pg-new[data-t=""]',{force:true});await p.waitForTimeout(1200);
+ await p.evaluate(()=>document.querySelector('.pjtile[data-t=programme]').click());await p.waitForTimeout(500);await p.evaluate(v=>{document.getElementById('pg-start').value=v},di);await p.dispatchEvent('.pg-new[data-t=""]','click');await p.waitForTimeout(1200);
  await p.fill('.pg-tbl .pg-name','Plaster');await p.dispatchEvent('.pg-tbl .pg-name','change');await p.waitForTimeout(800);await p.click('#pg-save');await p.waitForTimeout(1200);
  await p.evaluate(()=>{window.__S.otab='today';window.render()});await p.waitForTimeout(800);
  const td=await p.locator('.bcq-today').count()?await p.innerText('.bcq-today'):'';

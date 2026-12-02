@@ -348,10 +348,11 @@ function render() {
   }
   const a = document.activeElement;
   if (
-    a &&
-    $("main").contains(a) &&
-    /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) &&
-    a.type !== "checkbox"
+    (a &&
+      $("main").contains(a) &&
+      /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) &&
+      a.type !== "checkbox") ||
+    $("main").querySelector(".pgc-drag, .pgc-rowdrag")
   ) {
     S.pending = true;
     return;

@@ -390,6 +390,10 @@ function pgcWire(site, getPr, redo) {
         bar.setPointerCapture(e.pointerId);
       } catch (er) {}
       bar.classList.add("pgc-drag");
+      pgcFollow(
+        (ev) => bar.onpointermove(ev),
+        (ev) => end(ev),
+      );
     };
     bar.onpointermove = (e) => {
       if (!bar.classList.contains("pgc-drag")) return;
@@ -412,6 +416,7 @@ function pgcWire(site, getPr, redo) {
       if (moved < 6 || !dd) {
         bar.style.left = left0 + "px";
         bar.style.width = w0 + "px";
+        if (S.pending) render();
         if (moved < 6) pgcStageSheet(pr, i, redo);
         return;
       }
@@ -460,8 +465,6 @@ function pgcWire(site, getPr, redo) {
         );
       redo((p) => (p.stages[i].lag = Math.max(0, Math.min(200, lag))));
     };
-    bar.onpointerup = end;
-    bar.onpointercancel = end;
   });
   root.querySelectorAll(".pgc-mv").forEach((h) => {
     const row = h.closest(".pgc-row");
@@ -475,6 +478,10 @@ function pgcWire(site, getPr, redo) {
         h.setPointerCapture(e.pointerId);
       } catch (er) {}
       row.classList.add("pgc-rowdrag");
+      pgcFollow(
+        (ev) => h.onpointermove(ev),
+        (ev) => end(ev),
+      );
     };
     h.onpointermove = (e) => {
       if (on) row.style.transform = "translateY(" + (e.clientY - y0) + "px)";
@@ -488,10 +495,22 @@ function pgcWire(site, getPr, redo) {
       const i = +h.dataset.i;
       const to = i + Math.round((e.clientY - y0) / rh);
       if (to !== i) redo((p) => pgcMove(p, i, Math.max(0, Math.min(p.stages.length - 1, to))));
+      else if (S.pending) render();
     };
-    h.onpointerup = end;
-    h.onpointercancel = end;
   });
+}
+/* a drag followed on the whole page until it's let go (the chart can be redrawn while a finger is on it) */
+function pgcFollow(move, up) {
+  const mv = (e) => move(e);
+  const fin = (e) => {
+    removeEventListener("pointermove", mv);
+    removeEventListener("pointerup", fin);
+    removeEventListener("pointercancel", fin);
+    up(e);
+  };
+  addEventListener("pointermove", mv);
+  addEventListener("pointerup", fin);
+  addEventListener("pointercancel", fin);
 }
 /* 📄 the chart on A3 landscape: the letterhead's top, the job, the bars by trade, the orders and a key */
 async function pgcPdf(site, pr) {

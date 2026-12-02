@@ -22,7 +22,7 @@ const SITE='4 Rolle Road, Exmouth';
  /* no forecast yet */
  await p.evaluate(()=>{window.__S.wxFc=null;window.__S.wxFeed=null});
  await open();
- await p.click('.pg-new[data-t=extension]',{force:true});await p.waitForTimeout(1500);
+ await p.dispatchEvent('.pg-new[data-t=extension]','click');await p.waitForTimeout(1500);
  ok(await p.locator('.pgc .pgc-bar').count()===12&&await p.locator('.pgc .pgc-wxl').count()===0,'no forecast: the chart has no weather warnings');
  /* a wet week */
  await p.evaluate(()=>{const days=[];const d=new Date();for(let k=0;k<10;k++){const x=new Date(d);x.setDate(d.getDate()+k);const di=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');days.push({d:di,rain:85,mm:12,max:9,min:6,gust:30,phrase:'Heavy rain'})}window.__S.wxFc={at:Date.now(),places:[{name:'Exmouth, Devon',days}]};window.render()});
