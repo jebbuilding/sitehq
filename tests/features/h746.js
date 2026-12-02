@@ -29,7 +29,7 @@ function book(){
  const ctx=await b.newContext({viewport:{width:1100,height:1000}});ctx.setDefaultTimeout(8000);
  await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.newlook','true');localStorage.setItem('jeb.instLater','true');localStorage.setItem('jeb.splash','1')}catch(e){}});
  const html='<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>';
- await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();if(u.startsWith('https://sitehq.test/'))return r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});if(u.includes('xlsx'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('xlsxpkg/package/dist/xlsx.full.min.js','utf8')});r.abort()});
+ await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();if(u.startsWith('https://sitehq.test/'))return r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});if(u.includes('jspdf.umd'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8')});if(u.includes('xlsx'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('xlsxpkg/package/dist/xlsx.full.min.js','utf8')});r.abort()});
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
  const est=async()=>{await p.evaluate(()=>{const o=document.getElementById('ohq');if(o)o.hidden=true;window.__S.otab='estim';window.render()});await p.waitForTimeout(400)};
@@ -57,6 +57,18 @@ function book(){
  row=(await st(0)).locator('.csh-row').last();
  await row.locator('.csh-d').fill('Test CDM pack');await row.locator('.csh-q').fill('');await row.locator('.csh-r').fill('120');
  ok((await row.locator('.csh-lt').innerText())==='no quantity'&&/no quantity/.test(await (await st(0)).locator('.csh-ss').innerText()),'a price with no quantity is flagged (it adds nothing)');
+ /* each item has a number (stage.item), and tapping it moves the item */
+ { const nos=async n=>(await st(n)).locator('.csh-no').allInnerTexts();
+   ok((await nos(2)).join(',')==='3.1,3.2'&&(await nos(0)).join(',')==='1.1','each item is numbered by stage: 3.1, 3.2, 1.1');
+   await (await st(2)).locator('.csh-no').nth(1).click();await p.waitForTimeout(200);
+   ok(await p.isVisible('.csh-mv-mask')&&(await p.innerText('.csh-mv-no'))==='3.2','tapping 3.2 opens "Move item 3.2"');
+   await p.click('.csh-mv-up');await p.waitForTimeout(300);
+   ok((await (await st(2)).locator('.csh-d').first().inputValue())==='Test groundworker'&&(await p.innerText('.csh-mv-no'))==='3.1','↑ Up: the groundworker is now 3.1, ahead of the concrete');
+   await p.selectOption('.csh-mv-st',{index:1});await p.waitForTimeout(300);
+   ok((await (await st(1)).locator('.csh-d').first().inputValue())==='Test groundworker'&&(await p.innerText('.csh-mv-no'))==='2.1'&&(await nos(2)).join(',')==='3.1','…and it can go into another stage (now 2.1)');
+   await p.selectOption('.csh-mv-st',{index:2});await p.waitForTimeout(300);
+   await p.click('.csh-mv-ok');await p.waitForTimeout(200);
+   ok(!(await p.isVisible('.csh-mv-mask'))&&(await nos(2)).join(',')==='3.1,3.2'&&(await (await st(2)).locator('.csh-d').last().inputValue())==='Test groundworker','…back into Foundations at the end (3.2); Done closes it'); }
  const tbl=await p.innerText('#csh-table');
  ok(/Foundations\s+£1,190\.00\s+£800\.00\s+£1,990\.00/.test(tbl),'the totals table by stage, as his Totals sheet: materials, labour, total');
  const sum=await p.innerText('#csh-sum');
@@ -106,6 +118,36 @@ await p.selectOption('#csh-vat','z');await p.waitForTimeout(200);
  ok(imp&&!imp.some(x=>/Tile and half/.test(x)),'…empty rows are left out');
  ok(imp&&imp.includes('mat:Test CDM pack::120')&&/no quantity/.test(await p.innerText('#csh')),'…and its price-with-no-quantity line is flagged');
  ok(/Brought in from Test Lane extension\.xlsx/.test(await p.innerText('#csh')),'it says where it came from');
+ /* the pie: each stage's share of the cost */
+ const pie=await p.innerText('#csh-pie');
+ ok(/Where the money goes/.test(pie)&&/2\. Foundations\s+84%/.test(pie)&&/1\. Site set up\s+16%/.test(pie)&&await p.locator('#csh-pie svg path').count()===2,'a pie chart of the breakdown: Foundations 84%, Site set up 16%');
+ /* stages move from their own bar, without opening them */
+ await p.locator('#csh .csh-stage').first().locator('.csh-dn').click();await p.waitForTimeout(300);
+ const moved=await p.$$eval('#csh .csh-sn',x=>x.map(e=>e.textContent));
+ ok(moved.join('|')==='1. Foundations|2. Site set up'&&!(await p.locator('#csh .csh-stage').nth(1).evaluate(e=>e.open)),'↓ on a stage\'s bar moves it down (without opening it)');
+ ok(await p.locator('#csh .csh-stage').first().locator('.csh-up').isDisabled(),'…the top stage can\'t go higher');
+ await p.locator('#csh .csh-stage').nth(1).locator('.csh-up').click();await p.waitForTimeout(300);
+ ok((await p.$$eval('#csh .csh-sn',x=>x.map(e=>e.textContent))).join('|')==='1. Site set up|2. Foundations','↑ moves it back');
+ /* a separate mark-up on subcontractors */
+ const fnd=p.locator('#csh .csh-stage').nth(1);
+ if(!(await fnd.evaluate(e=>e.open)))await fnd.locator('summary .csh-sn').click();
+ await fnd.locator('.csh-add[data-k=sub]').click();await p.waitForTimeout(200);
+ row=p.locator('#csh .csh-stage').nth(1).locator('.csh-row').last();
+ await row.locator('.csh-d').fill('Test roofer');await row.locator('.csh-q').fill('1');await row.locator('.csh-r').fill('1000');
+ await p.fill('#csh [data-cf=mkLab]','5');await p.fill('#csh [data-cf=mkSub]','10');await p.waitForTimeout(300);
+ const ss=await p.innerText('#csh-sum');
+ ok(/Mark-up on labour \(5%\)\s+£155\.00/.test(ss)&&/Mark-up on subcontractors \(10%\)\s+£100\.00/.test(ss),'labour and subcontractors have their own mark-ups: 5% on £3,100 labour, 10% on the £1,000 roofer');
+ await p.evaluate(()=>document.querySelector('#csh .csh-tot h3').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'h746-pie.png'});
+ await p.evaluate(()=>document.querySelector('#csh .csh-stage').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'h746-stages.png'});
+ /* 📄 Save as PDF */
+ await p.waitForTimeout(1000);
+ await p.click('#csh-pdf');await p.waitForTimeout(3000);
+ const pd=await p.evaluate(async()=>{const r=(window.__dl||[]).slice(-1)[0];if(!r)return null;const ab=await r.data.arrayBuffer();let s='';new Uint8Array(ab).forEach(c=>s+=String.fromCharCode(c));return {name:r.filename,b64:btoa(s)}});
+ const praw=pd?Buffer.from(pd.b64,'base64').toString('latin1'):'';
+ if(pd)fs.writeFileSync('h746-sheet.pdf',Buffer.from(pd.b64,'base64'));
+ ok(pd&&/^Costing sheet .*\.pdf$/.test(pd.name)&&/^%PDF/.test(praw),'📄 Save as PDF makes a PDF ('+(pd&&pd.name)+')');
+ ok(/Where the money goes/.test(praw)&&/Mark-up on subcontractors .{1,2}10%/.test(praw)&&/\(2\.3\)/.test(praw)&&/Test roofer/.test(praw),'…with each stage\'s numbered lines, the pie and the mark-ups');
+ ok(await p.isVisible('#csh-print'),'🖨️ Print is there too');
  /* on a phone */
  await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);
  await p.click('#csh-all');await p.waitForTimeout(300);

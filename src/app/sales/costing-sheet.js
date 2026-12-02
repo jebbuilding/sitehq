@@ -4,6 +4,11 @@ import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { newId } from "../files/outbox.js";
+import { printBlob } from "../files/print.js";
+import { coData } from "../owner/company-details.js";
+import { BRGB, pdfLogo } from "../photos/photos.js";
+import { loadJsPdf } from "../safety/site-inductions.js";
+import { lhFinish, lhFrame } from "./letterhead-setup.js";
 import { qcsClient } from "./quick-costing.js";
 import { sdNo, sdR2, sdSales, sdSet } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
@@ -31,7 +36,7 @@ export { cshForClient, cshForSite, cshListHtml, cshListWire };
    - 📄 Make it an estimate: a section for each stage with its lines, the mark-ups and contingency in the prices;
    - for a job, a client or enquiry, or a new client typed in; ⧉ copy one to start the next.
    Owner-only: todos/cs-{id} (kind "costsheet"): { name, site, clientId, client, cPhone, cEmail, cAddr, stages: [{ id,
-   n }], lines: [{ id, st (stage id), k mat|lab|plant|sub, d, q, u, r }], mkMat, mkLab, cont, vat (%), vz (true: zero-rated), notes, from
+   n }], lines: [{ id, st (stage id), k mat|lab|plant|sub, d, q, u, r }], mkMat, mkLab, mkSub (missing on older sheets: mkLab is used), cont, vat (%), vz (true: zero-rated), notes, from
    (the spreadsheet it was brought in from), updated }; the estimate made from it carries fromCs. */
 const CSH_KINDS = [
   ["mat", "🧱", "Material", "each"],
@@ -87,25 +92,41 @@ function cshTotals(D) {
   const st = {};
   (D.stages || []).forEach((s) => (st[s.id] = { mat: 0, lab: 0 }));
   let mat = 0,
-    lab = 0;
+    lab = 0,
+    sub = 0;
   (D.lines || []).forEach((l) => {
     const v = cshLine(l);
     if (!st[l.st]) st[l.st] = { mat: 0, lab: 0 };
     if (cshLabSide(l.k)) {
       st[l.st].lab = sdR2(st[l.st].lab + v);
-      lab = sdR2(lab + v);
+      if (l.k === "sub") sub = sdR2(sub + v);
+      else lab = sdR2(lab + v);
     } else {
       st[l.st].mat = sdR2(st[l.st].mat + v);
       mat = sdR2(mat + v);
     }
   });
-  const cost = sdR2(mat + lab);
+  const cost = sdR2(mat + lab + sub);
   const upMat = sdR2((mat * cshN(D.mkMat)) / 100);
   const upLab = sdR2((lab * cshN(D.mkLab)) / 100);
-  const cont = sdR2(((cost + upMat + upLab) * cshN(D.cont)) / 100);
-  const net = sdR2(cost + upMat + upLab + cont);
+  const upSub = sdR2((sub * cshN(cshMkSub(D))) / 100);
+  const cont = sdR2(((cost + upMat + upLab + upSub) * cshN(D.cont)) / 100);
+  const net = sdR2(cost + upMat + upLab + upSub + cont);
   const vat = sdR2((net * cshN(D.vat)) / 100);
-  return { st, mat, lab, cost, upMat, upLab, cont, net, vat, total: sdR2(net + vat) };
+  return {
+    st,
+    mat,
+    lab: sdR2(lab + sub),
+    sub,
+    cost,
+    upMat,
+    upLab,
+    upSub,
+    cont,
+    net,
+    vat,
+    total: sdR2(net + vat),
+  };
 }
 function cshBlank(pre) {
   const D = {
@@ -121,6 +142,7 @@ function cshBlank(pre) {
     lines: [],
     mkMat: store.get("jeb.csMkMat", 15),
     mkLab: store.get("jeb.csMkLab", 0),
+    mkSub: store.get("jeb.csMkSub", 0),
     cont: store.get("jeb.csCont", 0),
     vat: sdSet().vatReg === false ? 0 : 20,
     notes: "",
@@ -203,8 +225,8 @@ function cshOpen(D, saved) {
   const t = cshTotals(D);
   const f = (k, l, v, extra) =>
     `<label>${l}<input data-cf="${k}" value="${esc(v == null ? "" : String(v))}" ${extra || 'maxlength="120" autocomplete="off"'}></label>`;
-  const row = (l) =>
-    `<div class="csh-row${cshNoQty(l) ? " csh-warn" : ""}" data-id="${esc(l.id)}"><select class="csh-k" aria-label="Material, labour, plant or subcontractor">${CSH_KINDS.map(([k, ic, n]) => `<option value="${k}"${k === l.k ? " selected" : ""} title="${esc(n)}">${ic} ${esc(n)}</option>`).join("")}</select><input class="csh-d" list="csh-dl" value="${esc(l.d)}" maxlength="120" placeholder="${l.k === "lab" ? "e.g. Bricklayer" : "e.g. Concrete blocks"}" aria-label="What"><input class="csh-q" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.q))}" aria-label="How many"><select class="csh-u" aria-label="Unit">${CSH_UNITS.concat(
+  const row = (l, no) =>
+    `<div class="csh-row${cshNoQty(l) ? " csh-warn" : ""}" data-id="${esc(l.id)}"><button type="button" class="iconbtn csh-no" aria-label="Item ${no} – move it">${no}</button><select class="csh-k" aria-label="Material, labour, plant or subcontractor">${CSH_KINDS.map(([k, ic, n]) => `<option value="${k}"${k === l.k ? " selected" : ""} title="${esc(n)}">${ic} ${esc(n)}</option>`).join("")}</select><input class="csh-d" list="csh-dl" value="${esc(l.d)}" maxlength="120" placeholder="${l.k === "lab" ? "e.g. Bricklayer" : "e.g. Concrete blocks"}" aria-label="What"><input class="csh-q" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.q))}" aria-label="How many"><select class="csh-u" aria-label="Unit">${CSH_UNITS.concat(
       CSH_UNITS.includes(l.u) || !l.u ? [] : [l.u],
     )
       .map((u) => `<option${u === l.u ? " selected" : ""}>${esc(u)}</option>`)
@@ -214,10 +236,10 @@ function cshOpen(D, saved) {
   const stage = (s, i) => {
     const L = (D.lines || []).filter((l) => l.st === s.id);
     const v = t.st[s.id] || { mat: 0, lab: 0 };
-    return `<details class="card csh-stage" data-st="${esc(s.id)}"${CSH_CUR.open.has(s.id) ? " open" : ""}><summary><span class="csh-sn">${i + 1}. ${esc(s.n || "Stage")}</span><span class="csh-ss" data-st="${esc(s.id)}">${cshStageSum(v, L)}</span></summary>
-      <div class="csh-sbody"><div class="csh-shead"><input class="csh-snm" value="${esc(s.n || "")}" maxlength="60" aria-label="Stage name"><span class="csh-smv"><button type="button" class="iconbtn csh-up" aria-label="Move this stage up">↑</button><button type="button" class="iconbtn csh-dn" aria-label="Move this stage down">↓</button><button type="button" class="linkdanger csh-sdel">Take out this stage</button></span></div>
-      ${L.length ? `<div class="csh-hd who"><span>Type</span><span>What</span><span>How many</span><span>Unit</span><span>£ each</span><span>Total</span><span></span></div>` : ""}
-      ${L.map(row).join("")}
+    return `<details class="card csh-stage" data-st="${esc(s.id)}"${CSH_CUR.open.has(s.id) ? " open" : ""}><summary><span class="csh-sn">${i + 1}. ${esc(s.n || "Stage")}</span><span class="csh-ss" data-st="${esc(s.id)}">${cshStageSum(v, L)}</span><span class="csh-smv2"><button type="button" class="iconbtn csh-up" aria-label="Move this stage up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" class="iconbtn csh-dn" aria-label="Move this stage down"${i === D.stages.length - 1 ? " disabled" : ""}>↓</button></span></summary>
+      <div class="csh-sbody"><div class="csh-shead"><input class="csh-snm" value="${esc(s.n || "")}" maxlength="60" aria-label="Stage name"><span class="csh-smv"><button type="button" class="linkdanger csh-sdel">Take out this stage</button></span></div>
+      ${L.length ? `<div class="csh-hd who"><span>No.</span><span>Type</span><span>What</span><span>How many</span><span>Unit</span><span>£ each</span><span>Total</span><span></span></div>` : ""}
+      ${L.map((l, j) => row(l, i + 1 + "." + (j + 1))).join("")}
       <div class="csh-adds">${CSH_KINDS.map(([k, ic, n]) => `<button type="button" class="pillbtn csh-add" data-k="${k}">＋ ${ic} ${esc(n)}</button>`).join("")}</div></div></details>`;
   };
   openViewer(`<div class="csh-page" id="csh">
@@ -237,10 +259,11 @@ function cshOpen(D, saved) {
       .slice(0, 400)
       .map((p) => `<option value="${esc(p.d)}">£${esc(String(p.r))} ${esc(p.u || "")}</option>`)
       .join("")}</datalist>
-    <div class="card csh-tot"><h3>Totals</h3><div id="csh-table"></div>
+    <div class="card csh-tot"><h3>Totals</h3><div id="csh-table"></div><div id="csh-pie"></div>
       <div class="csh-g">
       ${f("mkMat", "Mark-up on materials, plant &amp; hire (%)", D.mkMat, 'type="number" inputmode="decimal" step="any" min="0"')}
-      ${f("mkLab", "Mark-up on labour &amp; subcontractors (%)", D.mkLab, 'type="number" inputmode="decimal" step="any" min="0"')}
+      ${f("mkLab", "Mark-up on labour (%)", D.mkLab, 'type="number" inputmode="decimal" step="any" min="0"')}
+      ${f("mkSub", "Mark-up on subcontractors (%)", cshMkSub(D), 'type="number" inputmode="decimal" step="any" min="0"')}
       ${f("cont", "Contingency (%)", D.cont, 'type="number" inputmode="decimal" step="any" min="0"')}
       <label>VAT<select id="csh-vat">${[
         [20, "20%"],
@@ -256,7 +279,7 @@ function cshOpen(D, saved) {
       <label>Notes (just for you)<textarea data-cf="notes" rows="2" maxlength="3000" placeholder="e.g. Steel price from the fabricator's quote of 12 Nov; check the drainage run on site">${esc(D.notes || "")}</textarea></label></div>
     <div class="csh-bar"><div><span class="who">Total for the client</span><b id="csh-big"></b></div><button type="button" class="btn primary" id="csh-est">📄 ${cshEst(D) ? "Make another estimate" : "Make it an estimate"}</button></div>
     ${cshEst(D) ? `<div class="actions"><button type="button" class="btn" id="csh-open-est">📄 Open estimate ${esc(sdNo(cshEst(D)))}</button></div>` : ""}
-    <div class="actions"><button type="button" class="btn" id="csh-copy">⧉ Copy it for another job</button>${CSH_CUR.saved ? `<button type="button" class="linkdanger" id="csh-del">Delete this costing sheet</button>` : ""}</div>
+    <div class="actions"><button type="button" class="btn" id="csh-print">🖨️ Print</button><button type="button" class="btn" id="csh-pdf">📄 Save as PDF</button><button type="button" class="btn" id="csh-copy">⧉ Copy it for another job</button>${CSH_CUR.saved ? `<button type="button" class="linkdanger" id="csh-del">Delete this costing sheet</button>` : ""}</div>
     <div class="who" id="csh-stat">${CSH_CUR.saved ? "Saved." : "It's saved as soon as you change something."}</div></div>`);
   cshSums();
   cshWire();
@@ -300,11 +323,13 @@ function cshSums() {
           "",
         )}</tbody><tfoot><tr><td>Cost of the job</td><td>${gbp(t.mat)}</td><td>${gbp(t.lab)}</td><td><b>${gbp(t.cost)}</b></td></tr></tfoot></table>`
     : `<div class="who">Open a stage and add its materials and labour – the totals build up here.</div>`;
-  const up = sdR2(t.upMat + t.upLab + t.cont);
+  $("csh-pie").innerHTML = cshPieHtml(D, t);
+  const up = sdR2(t.upMat + t.upLab + t.upSub + t.cont);
   $("csh-sum").innerHTML = `<div class="csh-sums">
     <div class="drow csh-strong"><span>Cost of the job</span><b>${gbp(t.cost)}</b></div>
     ${t.upMat ? `<div class="drow"><span>Mark-up on materials, plant &amp; hire (${esc(String(cshN(D.mkMat)))}%)</span><span>${gbp(t.upMat)}</span></div>` : ""}
-    ${t.upLab ? `<div class="drow"><span>Mark-up on labour &amp; subcontractors (${esc(String(cshN(D.mkLab)))}%)</span><span>${gbp(t.upLab)}</span></div>` : ""}
+    ${t.upLab ? `<div class="drow"><span>Mark-up on labour (${esc(String(cshN(D.mkLab)))}%)</span><span>${gbp(t.upLab)}</span></div>` : ""}
+    ${t.upSub ? `<div class="drow"><span>Mark-up on subcontractors (${esc(String(cshN(cshMkSub(D))))}%)</span><span>${gbp(t.upSub)}</span></div>` : ""}
     ${t.cont ? `<div class="drow"><span>Contingency (${esc(String(cshN(D.cont)))}%)</span><span>${gbp(t.cont)}</span></div>` : ""}
     <div class="drow csh-strong"><span>Price before VAT</span><b>${gbp(t.net)}</b></div>
     ${t.vat ? `<div class="drow"><span>VAT (${esc(String(cshN(D.vat)))}%)</span><span>${gbp(t.vat)}</span></div>` : D.vz ? `<div class="drow"><span>VAT (0% – zero-rated)</span><span>${gbp(0)}</span></div>` : ""}
@@ -369,6 +394,7 @@ function cshWire() {
         D[k] = el.value;
         if (k === "mkMat") store.set("jeb.csMkMat", cshN(el.value));
         if (k === "mkLab") store.set("jeb.csMkLab", cshN(el.value));
+        if (k === "mkSub") store.set("jeb.csMkSub", cshN(el.value));
         if (k === "cont") store.set("jeb.csCont", cshN(el.value));
         cshSums();
         cshSaveSoon();
@@ -421,8 +447,16 @@ function cshWire() {
       cshSaveSoon();
       again();
     };
-    el.querySelector(".csh-up").onclick = () => move(-1);
-    el.querySelector(".csh-dn").onclick = () => move(1);
+    el.querySelector(".csh-up").onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      move(-1);
+    };
+    el.querySelector(".csh-dn").onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      move(1);
+    };
     el.querySelector(".csh-sdel").onclick = (e) => {
       const b = e.currentTarget;
       const has = D.lines.some((l) => l.st === s.id);
@@ -485,6 +519,7 @@ function cshWire() {
       cshSums();
       cshSaveSoon();
     };
+    r.querySelector(".csh-no").onclick = () => cshMoveDlg(D, l, again);
     r.querySelector(".csh-x").onclick = () => {
       D.lines = D.lines.filter((x) => x.id !== l.id);
       cshSaveSoon();
@@ -510,6 +545,8 @@ function cshWire() {
       closeViewer();
       sdEdit(e);
     };
+  $("csh-print").onclick = () => cshPdfOut(D, "print");
+  $("csh-pdf").onclick = () => cshPdfOut(D, "save");
   $("csh-copy").onclick = async () => {
     if (CSH_SAVE_T) await cshSaveNow();
     const C = JSON.parse(JSON.stringify(D));
@@ -564,7 +601,7 @@ function cshWire() {
       if (!L.length) return;
       lines.push({ h: 1, d: s.n || "Stage" });
       L.forEach((l) => {
-        const k = 1 + cshN(cshLabSide(l.k) ? D.mkLab : D.mkMat) / 100;
+        const k = 1 + cshN(l.k === "sub" ? cshMkSub(D) : cshLabSide(l.k) ? D.mkLab : D.mkMat) / 100;
         const r = sdR2(cshN(l.r) * k * kc);
         lines.push({
           d: l.d || cshKind(l.k)[2],
@@ -706,4 +743,374 @@ async function cshImport(file, open) {
 /* which VAT choice is picked: 20, 5, "z" (zero-rated: 0% but still a VAT-registered sale) or 0 (no VAT) */
 function cshVatSel(D) {
   return D.vz && !+D.vat ? "z" : +D.vat;
+}
+
+/* an item's number (stage.item, e.g. 3.2) */
+function cshItemNo(D, l) {
+  const si = D.stages.findIndex((x) => x.id === l.st);
+  return si + 1 + "." + (D.lines.filter((x) => x.st === l.st).indexOf(l) + 1);
+}
+/* tap an item's number: move it up or down its stage, or into another stage (it goes to the end there) */
+function cshMoveDlg(D, l, again) {
+  const old = document.querySelector(".csh-mv-mask");
+  if (old) old.remove();
+  const d = document.createElement("div");
+  d.className = "dimask csh-mv-mask";
+  const draw = () => {
+    const L = D.lines.filter((x) => x.st === l.st);
+    const j = L.indexOf(l);
+    d.innerHTML = `<div class="dimbox" role="dialog" aria-label="Move this item"><b>Move item <span class="csh-mv-no">${esc(cshItemNo(D, l))}</span></b>
+      <div class="who">${esc(l.d || "(not named yet)")}</div>
+      <div class="dimbtns"><button type="button" class="btn csh-mv-up"${j <= 0 ? " disabled" : ""}>↑ Up</button><button type="button" class="btn csh-mv-dn"${j >= L.length - 1 ? " disabled" : ""}>↓ Down</button></div>
+      <label>Move to another stage<select class="csh-mv-st">${D.stages.map((s, i) => `<option value="${esc(s.id)}"${s.id === l.st ? " selected" : ""}>${i + 1}. ${esc(s.n || "Stage")}</option>`).join("")}</select></label>
+      <div class="dimbtns"><button type="button" class="btn primary csh-mv-ok">Done</button></div></div>`;
+    const step = (by) => {
+      const k = L[j + by];
+      if (!k) return;
+      const a = D.lines.indexOf(l),
+        b = D.lines.indexOf(k);
+      D.lines[a] = k;
+      D.lines[b] = l;
+      done();
+    };
+    d.querySelector(".csh-mv-up").onclick = () => step(-1);
+    d.querySelector(".csh-mv-dn").onclick = () => step(1);
+    d.querySelector(".csh-mv-st").onchange = (e) => {
+      const st = e.target.value;
+      if (!D.stages.some((x) => x.id === st) || st === l.st) return;
+      D.lines = D.lines.filter((x) => x !== l);
+      l.st = st;
+      D.lines.push(l);
+      CSH_CUR.open.add(st);
+      done();
+    };
+    d.querySelector(".csh-mv-ok").onclick = () => d.remove();
+  };
+  const done = () => {
+    cshSaveSoon();
+    again();
+    draw();
+  };
+  d.onclick = (e) => {
+    if (e.target === d) d.remove();
+  };
+  draw();
+  document.body.appendChild(d);
+}
+
+/* the mark-up on subcontractors (older sheets had one mark-up for labour and subcontractors together) */
+function cshMkSub(D) {
+  return D.mkSub == null ? D.mkLab : D.mkSub;
+}
+
+/* ---------- the breakdown as a pie: each stage's share of the cost (the biggest 7, the rest together) ---------- */
+const CSH_PIE_COL = [
+  "#2f6fd6",
+  "#e07a2f",
+  "#2f9e72",
+  "#c2408a",
+  "#8460cf",
+  "#c9a227",
+  "#2fa3c2",
+  "#8a8a8a",
+];
+function cshPieData(D, t) {
+  const all = (D.stages || [])
+    .map((s, i) => {
+      const v = t.st[s.id];
+      return { n: i + 1 + ". " + (s.n || "Stage"), v: v ? sdR2(v.mat + v.lab) : 0 };
+    })
+    .filter((x) => x.v > 0)
+    .sort((a, b) => b.v - a.v);
+  const top = all.slice(0, all.length > 8 ? 7 : 8);
+  const rest = sdR2(all.slice(top.length).reduce((a, x) => a + x.v, 0));
+  if (rest > 0) top.push({ n: "Everything else", v: rest });
+  const tot = top.reduce((a, x) => a + x.v, 0);
+  return top.map((x, i) => ({
+    ...x,
+    p: tot ? (x.v / tot) * 100 : 0,
+    c: CSH_PIE_COL[i % CSH_PIE_COL.length],
+  }));
+}
+function cshPct(p) {
+  return p >= 10 || p === 0 ? Math.round(p) + "%" : p.toFixed(1) + "%";
+}
+function cshPieHtml(D, t) {
+  const P = cshPieData(D, t);
+  if (!P.length) return "";
+  let a = -Math.PI / 2;
+  const pt = (ang) =>
+    (60 + 56 * Math.cos(ang)).toFixed(2) + " " + (60 + 56 * Math.sin(ang)).toFixed(2);
+  const paths = P.map((x) => {
+    if (x.p >= 99.99)
+      return `<circle cx="60" cy="60" r="56" fill="${x.c}"><title>${esc(x.n)}: 100%</title></circle>`;
+    const b = a + (x.p / 100) * Math.PI * 2;
+    const d = `M60 60 L${pt(a)} A56 56 0 ${b - a > Math.PI ? 1 : 0} 1 ${pt(b)} Z`;
+    a = b;
+    return `<path d="${d}" fill="${x.c}" stroke="var(--surface)" stroke-width="1.5"><title>${esc(x.n)}: ${cshPct(x.p)}</title></path>`;
+  }).join("");
+  return `<div class="csh-pie"><h3>Where the money goes</h3><div class="csh-pie-in"><svg viewBox="0 0 120 120" role="img" aria-label="Pie chart of the cost by stage">${paths}</svg>
+    <ul class="csh-leg">${P.map((x) => `<li><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${cshPct(x.p)}</b><span class="who">${gbp(x.v)}</span></li>`).join("")}</ul></div>
+    <div class="who">Each stage's share of the cost of the job (before mark-ups and VAT).</div></div>`;
+}
+/* ---------- 🖨️ Print / 📄 Save as PDF: every stage and its lines, the totals table, the pie and the sums ---------- */
+function cshTxt(v) {
+  return String(v == null ? "" : v)
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^\x20-\xff–—€]/g, "")
+    .trim();
+}
+async function cshPdfBlob(D) {
+  await loadJsPdf();
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+  const LH = await lhFrame();
+  const W = 210,
+    M = 14,
+    co = coData(),
+    t = cshTotals(D),
+    bottom = (LH.bot || 282) - 8,
+    top2 = LH.top || 18;
+  let y = top2;
+  if (!LH.pics) {
+    doc.setFillColor(...BRGB());
+    doc.rect(0, 0, W, 6, "F");
+    await pdfLogo(doc, W - M, 10, 50, 22);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text(cshTxt((co.name || "").toUpperCase()), M, y);
+    y += 16;
+  }
+  const need = (h) => {
+    if (y + h > bottom) {
+      doc.addPage();
+      y = top2;
+    }
+  };
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text(
+    doc.splitTextToSize(
+      cshTxt("Costing sheet" + (D.name ? " – " + D.name : "")),
+      W - 2 * M - 52,
+    )[0],
+    M,
+    y,
+  );
+  y += 6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(90);
+  doc.text(
+    cshTxt(
+      [
+        D.client && "Client: " + D.client,
+        D.site && "Job: " + siteLabel(D.site),
+        "Printed " + new Date().toLocaleDateString("en-GB"),
+      ]
+        .filter(Boolean)
+        .join("    "),
+    ),
+    M,
+    y,
+  );
+  doc.setTextColor(0);
+  y += 9;
+  /* columns: No., Type, What, How many, Unit, £ each, Total */
+  const C = [M, M + 11, M + 35, M + 122, M + 126, M + 154, W - M];
+  const kindName = (k) => (CSH_KINDS.find((x) => x[0] === k) || CSH_KINDS[0])[2];
+  D.stages.forEach((st, si) => {
+    const L = D.lines.filter((l) => l.st === st.id);
+    if (!L.some((l) => cshLine(l) > 0 || l.d)) return;
+    const v = t.st[st.id] || { mat: 0, lab: 0 };
+    need(20);
+    doc.setFillColor(...BRGB());
+    doc.rect(M, y - 4.2, W - 2 * M, 6.2, "F");
+    doc.setTextColor(255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(cshTxt(si + 1 + ". " + (st.n || "Stage")), M + 2, y);
+    doc.text(gbp(sdR2(v.mat + v.lab)), W - M - 2, y, { align: "right" });
+    doc.setTextColor(0);
+    y += 6;
+    doc.setFontSize(8);
+    doc.setTextColor(100);
+    doc.text("No.", C[0], y);
+    doc.text("Type", C[1], y);
+    doc.text("What", C[2], y);
+    doc.text("How many", C[3], y, { align: "right" });
+    doc.text("Unit", C[4], y);
+    doc.text("£ each", C[5], y, { align: "right" });
+    doc.text("Total", C[6], y, { align: "right" });
+    doc.setTextColor(0);
+    y += 4.5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    L.forEach((l, j) => {
+      const what = doc.splitTextToSize(cshTxt(l.d) || "–", 84);
+      need(what.length * 4 + 2);
+      doc.text(si + 1 + "." + (j + 1), C[0], y);
+      doc.text(kindName(l.k), C[1], y);
+      doc.text(what, C[2], y);
+      doc.text(String(cshN(l.q) || ""), C[3], y, { align: "right" });
+      doc.text(cshTxt(l.u), C[4], y);
+      doc.text(cshN(l.r) ? gbp(cshN(l.r)) : "", C[5], y, { align: "right" });
+      doc.text(cshNoQty(l) ? "no quantity" : cshLine(l) ? gbp(cshLine(l)) : "", C[6], y, {
+        align: "right",
+      });
+      y += what.length * 4 + 1;
+      doc.setDrawColor(225);
+      doc.line(M, y - 3, W - M, y - 3);
+    });
+    doc.setFontSize(8.5);
+    doc.setTextColor(90);
+    doc.text(
+      `Materials, plant & hire ${gbp(v.mat)}    Labour & subbies ${gbp(v.lab)}`,
+      W - M,
+      y + 1,
+      { align: "right" },
+    );
+    doc.setTextColor(0);
+    y += 9;
+  });
+  /* the totals by stage */
+  const used = D.stages.filter((s) => {
+    const v = t.st[s.id];
+    return v && v.mat + v.lab;
+  });
+  need(16 + used.length * 5);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("Totals", M, y);
+  y += 6;
+  doc.setFontSize(8.5);
+  doc.setTextColor(100);
+  doc.text("Stage", M, y);
+  doc.text("Materials, plant & hire", W - M - 60, y, { align: "right" });
+  doc.text("Labour & subbies", W - M - 30, y, { align: "right" });
+  doc.text("Total", W - M, y, { align: "right" });
+  doc.setTextColor(0);
+  y += 4.5;
+  doc.setFontSize(9.5);
+  const trow = (n, a, b, c, bold) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.text(doc.splitTextToSize(cshTxt(n), W - 2 * M - 100)[0], M, y);
+    doc.text(gbp(a), W - M - 60, y, { align: "right" });
+    doc.text(gbp(b), W - M - 30, y, { align: "right" });
+    doc.text(gbp(c), W - M, y, { align: "right" });
+    y += 5;
+  };
+  used.forEach((s) => {
+    const v = t.st[s.id];
+    trow(D.stages.indexOf(s) + 1 + ". " + (s.n || "Stage"), v.mat, v.lab, sdR2(v.mat + v.lab));
+  });
+  doc.setDrawColor(150);
+  doc.line(M, y - 3.6, W - M, y - 3.6);
+  trow("Cost of the job", t.mat, t.lab, t.cost, true);
+  y += 5;
+  /* the pie, with its key */
+  const P = cshPieData(D, t);
+  if (P.length) {
+    need(66);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text("Where the money goes", M, y);
+    y += 4;
+    const r = 25,
+      cx = M + r + 2,
+      cy = y + r + 2;
+    let a = -Math.PI / 2;
+    P.forEach((x) => {
+      const b = a + (x.p / 100) * Math.PI * 2;
+      doc.setFillColor(x.c);
+      /* one filled shape per slice: the centre, then round the edge (relative steps, as jsPDF's lines() wants) */
+      const n = Math.max(2, Math.ceil((b - a) / 0.04));
+      const pts = [[cx, cy]];
+      for (let i = 0; i <= n; i++) {
+        const ang = a + ((b - a) * i) / n;
+        pts.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]);
+      }
+      const segs = pts.slice(1).map((q, i) => [q[0] - pts[i][0], q[1] - pts[i][1]]);
+      doc.lines(segs, cx, cy, [1, 1], "F", true);
+      a = b;
+    });
+    let ly = y + 5;
+    doc.setFontSize(9.5);
+    P.forEach((x) => {
+      doc.setFillColor(x.c);
+      doc.rect(M + 2 * r + 12, ly - 3, 3.5, 3.5, "F");
+      doc.setFont("helvetica", "normal");
+      doc.text(doc.splitTextToSize(cshTxt(x.n), 78)[0], M + 2 * r + 18, ly);
+      doc.setFont("helvetica", "bold");
+      doc.text(cshPct(x.p), W - M - 28, ly, { align: "right" });
+      doc.setFont("helvetica", "normal");
+      doc.text(gbp(x.v), W - M, ly, { align: "right" });
+      ly += 5.5;
+    });
+    y = Math.max(cy + r, ly) + 8;
+  }
+  /* the sums */
+  const rows = [["Cost of the job", t.cost, 1]];
+  if (t.upMat) rows.push([`Mark-up on materials, plant & hire (${cshN(D.mkMat)}%)`, t.upMat]);
+  if (t.upLab) rows.push([`Mark-up on labour (${cshN(D.mkLab)}%)`, t.upLab]);
+  if (t.upSub) rows.push([`Mark-up on subcontractors (${cshN(cshMkSub(D))}%)`, t.upSub]);
+  if (t.cont) rows.push([`Contingency (${cshN(D.cont)}%)`, t.cont]);
+  rows.push(["Price before VAT", t.net, 1]);
+  if (t.vat) rows.push([`VAT (${cshN(D.vat)}%)`, t.vat]);
+  else if (D.vz) rows.push(["VAT (0% – zero-rated)", 0]);
+  rows.push(["Total for the client", t.total, 1]);
+  need(rows.length * 5.5 + 12);
+  doc.setFontSize(10);
+  rows.forEach(([n, v, b]) => {
+    doc.setFont("helvetica", b ? "bold" : "normal");
+    doc.text(cshTxt(n), W - M - 40, y, { align: "right" });
+    doc.text(gbp(v), W - M, y, { align: "right" });
+    y += 5.5;
+  });
+  const up = sdR2(t.upMat + t.upLab + t.upSub + t.cont);
+  if (t.cost) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(90);
+    doc.text(
+      `Profit and overhead in it: ${gbp(up)} (${Math.round((up / t.net) * 100) || 0}% of the price before VAT).`,
+      W - M,
+      y + 1,
+      { align: "right" },
+    );
+    doc.setTextColor(0);
+    y += 8;
+  }
+  if (D.notes) {
+    const nl = doc.splitTextToSize(cshTxt(D.notes), W - 2 * M);
+    need(nl.length * 4.2 + 8);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Notes", M, y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(nl, M, y + 5);
+  }
+  lhFinish(doc, LH);
+  const name =
+    (cshTxt("Costing sheet " + (D.name || ""))
+      .replace(/[\\/:*?"<>|]+/g, "-")
+      .trim() || "Costing sheet") + ".pdf";
+  return { blob: doc.output("blob"), name };
+}
+async function cshPdfOut(D, how) {
+  toast("Making the PDF…");
+  let p;
+  try {
+    p = await cshPdfBlob(D);
+  } catch (e) {
+    toast("Couldn't make the PDF. Check your connection.");
+    return;
+  }
+  if (how === "print") return printBlob(p.blob, p.name);
+  if (!S.dl)
+    return toast("Downloads only work when the app is open in claude.ai or on the website");
+  try {
+    await S.dl.save({ filename: p.name, data: p.blob });
+  } catch (e) {}
 }
