@@ -88,7 +88,7 @@ const NL_SECTIONS = [
     ["people", "firms", "selfemp", "inductions", "wages", "time", "training", "chat"],
   ],
   /* 🙋 My page is the Me button at the top now, not in Paperwork (James, Nov 2026) */
-  ["paper", "Paperwork", ["jobs", "hs", "policies", "checks", "suppliers"]],
+  ["paper", "Paperwork", ["jobs", "hs", "policies", "checks", "accidents", "suppliers"]],
   /* Accounts: the money pages, their own area (James, Nov 2026) */
   /* The order James set (21 Nov 2026): Today, Calendar, Jobs, People, Papers, Estimating, Accounts, Setup. Estimating
      holds the estimates (the Estimates & invoices page opened on Estimates) and the estimating tool; the invoices are
@@ -156,7 +156,7 @@ const NL_GROUPS = {
     ["Invoices and CIS", ["sales", "invoices", "cis"], true],
   ],
   paper: [
-    ["Health & safety", ["hs", "checks", "jobs"]],
+    ["Health & safety", ["hs", "checks", "accidents", "jobs"]],
     ["Company and suppliers", ["policies", "suppliers"]],
   ],
 };

@@ -9,6 +9,7 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { blobUrl, csvSave } from "../files/files.js";
 import { newId, submitJob } from "../files/outbox.js";
+import { printBlob } from "../files/print.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { meBtn, meInfo } from "../people/personal-details.js";
 import {
@@ -237,18 +238,19 @@ function incRow(x, owner) {
   return `<button type="button" class="incrow" data-i="${esc(x.id)}" data-w="${esc(x.who || "")}"><span><b>${esc(INC_KINDS[x.kind] || "Incident")}</b>${x.riddor ? ' <span class="tag bad">RIDDOR?</span>' : ""}${owner && x.status !== "reviewed" ? ' <span class="tag day">New</span>' : ""}
     <br><span class="who">${esc(siteLabel(x.site) || "")} · ${esc(shortDay(x.date))} ${esc(x.time || "")}${owner ? " · reported by " + esc(x.name || nameOf(x.who)) : ""}</span><br><span class="sub">${esc((x.what || "").slice(0, 120))}</span></span><span aria-hidden="true">›</span></button>`;
 }
-function incidentsBlock(owner) {
+function incidentsBlock(owner, opt) {
+  opt = opt || {};
   const list = (
     owner ? allTeam("signoffs") : S.mine.signoffs.map((x) => Object.assign({ who: S.me }, x))
   )
-    .filter((s) => s.type === "incident")
+    .filter((s) => s.type === "incident" && (!opt.kind || opt.kind(s)))
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   const fresh = list.filter((x) => x.status !== "reviewed");
   return `<div class="day incblock"><div class="dayh"><span>Accidents &amp; near misses</span><span class="sum">${owner ? fresh.length + " to review" : list.length}</span></div>
     <div class="actions"><button class="btn danger" id="inc-new" type="button">Report an accident or near miss</button>${owner && list.length ? `<button class="pillbtn" id="inc-csv" type="button">Download accident book (CSV)</button>` : ""}</div>
     ${
       list
-        .slice(0, owner ? 30 : 10)
+        .slice(0, opt.all ? 100000 : owner ? 30 : 10)
         .map((x) => incRow(x, owner))
         .join("") ||
       `<div class="nothing">${owner ? "Nothing reported." : "You haven't reported anything."}</div>`
@@ -351,7 +353,9 @@ function viewIncident(x, owner) {
     ${
       owner
         ? `<label for="iv-notes" style="margin-top:12px">Your notes and action taken<textarea id="iv-notes" maxlength="1000">${esc(x.ownerNotes || "")}</textarea></label>
-      <div class="actions" style="margin-top:8px"><button class="btn primary" id="iv-rev" type="button">${x.status === "reviewed" ? "Save notes" : "Mark as reviewed"}</button><button class="btn" id="iv-pdf" type="button">Download PDF</button></div>`
+      <div class="actions" style="margin-top:8px"><button class="btn primary" id="iv-rev" type="button">${x.status === "reviewed" ? "Save notes" : "Mark as reviewed"}</button></div>
+      <div class="actions inc-out"><button class="btn" id="iv-pdf" type="button">⬇️ Download or save PDF</button><button class="btn" id="iv-print" type="button">🖨️ Print</button></div>
+      <div class="who">Every report is kept in 🚑 Accident book.</div>`
         : `<div class="who" style="margin-top:10px">${x.status === "reviewed" ? `${bossFirst()} has reviewed this.` : `Sent to ${bossFirst()}.`}${x.ownerNotes ? ` ${bossFirst()}'s notes: ` + esc(x.ownerNotes) : ""}</div>`
     }`);
   if ($("iv-rev"))
@@ -369,9 +373,12 @@ function viewIncident(x, owner) {
       }
     };
   if ($("iv-pdf")) $("iv-pdf").onclick = () => incidentPdf(x, rows);
+  if ($("iv-print")) $("iv-print").onclick = () => incidentPdf(x, rows, "print");
 }
-async function incidentPdf(x, rows) {
-  if (!S.dl) {
+/* the report as a PDF: saved (with the Print bar) or straight to the printer (James, Dec 2026: "does the accident report
+   be able to download or save and print") */
+async function incidentPdf(x, rows, how) {
+  if (how !== "print" && !S.dl) {
     toast("Downloads only work when the page is opened in claude.ai");
     return;
   }
@@ -415,7 +422,12 @@ async function incidentPdf(x, rows) {
     await pdfLogo(doc, W - M, 11, 52, 24);
     text(coName().toUpperCase(), 9, "bold", 6);
   }
-  text("Accident / incident report", 18, "bold", 2);
+  text(
+    x.kind === "vehicle" ? "Van / road accident report" : "Accident / incident report",
+    18,
+    "bold",
+    2,
+  );
   text(x.site, 12, "bold", 4);
   if (x.riddor) text("Possible RIDDOR report needed - check hse.gov.uk/riddor", 10, "bold", 3);
   rows.forEach(([l, v]) => {
@@ -445,7 +457,7 @@ async function incidentPdf(x, rows) {
     } catch (e) {}
     y += 30;
   }
-  for (const id of x.photos || []) {
+  for (const [k, id] of (x.photos || []).entries()) {
     try {
       const b = await (await fetch(blobUrl(id))).blob();
       const u = await new Promise((res) => {
@@ -456,19 +468,28 @@ async function incidentPdf(x, rows) {
       const im = await loadImage(b);
       const w = W - 2 * M,
         h = Math.min(150, (w * im.naturalHeight) / im.naturalWidth);
-      need(h + 4);
+      const lab = x.photoLabels && x.photoLabels[k];
+      need(h + (lab ? 10 : 4));
+      if (lab) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.text(clean("Photo: " + lab), M, y + 3);
+        y += 6;
+      }
       doc.addImage(u, "JPEG", M, y, (h * im.naturalWidth) / im.naturalHeight, h);
       y += h + 4;
     } catch (e) {}
   }
   try {
     lhFinish(doc, LH);
-    await S.dl.save({
-      filename: `Incident ${x.date} ${clean(x.site)
-        .replace(/[^\w\s-]/g, "")
-        .trim()}.pdf`,
-      data: doc.output("blob"),
-    });
+    const name = `${x.kind === "vehicle" ? "Van accident" : "Incident"} ${x.date} ${clean(x.site)
+      .replace(/[^\w\s-]/g, "")
+      .trim()}.pdf`;
+    if (how === "print") {
+      await printBlob(doc.output("blob"), name);
+      return;
+    }
+    await S.dl.save({ filename: name, data: doc.output("blob") });
   } catch (e) {
     if (!(e && e.code === "declined")) toast("Download didn't go through");
   }

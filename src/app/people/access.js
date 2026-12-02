@@ -36,11 +36,12 @@ const AC_AREAS = [
   ["paper", "Paperwork"],
   ["money", "Accounts"],
   ["estim", "Estimating"],
+  ["accidents", "🚑 Accident book"],
   /* James (Nov 2026): "managers and accounts can adjust holidays" – change, add, delete and adjust anyone's */
   ["hol", "🌴 Holidays & leave: change, add and adjust anyone's"],
 ];
 const AC_OFFICE_PRESET = {
-  manager: ["jobs", "people", "paper", "estim", "hol"],
+  manager: ["jobs", "people", "paper", "estim", "hol", "accidents"],
   accounts: ["sales", "money", "hol"],
 };
 const acOffice = () => acAccess().office || {};

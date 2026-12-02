@@ -69,6 +69,7 @@ import { empInvoices } from "../purchasing/invoices.js";
 import { isInv, materialsView, receiptsView } from "../purchasing/materials-receipts.js";
 import { SAMPLES } from "../purchasing/samples.js";
 import { suppliersView } from "../purchasing/suppliers.js";
+import { accBookView } from "../safety/accident-book.js";
 import { ckiApply } from "../safety/check-items.js";
 import { hasProblem } from "../safety/checklists.js";
 import { cfmCardHtml, cfmWire } from "../safety/custom-forms.js";
@@ -132,6 +133,8 @@ const OWN_TABS = [
   ["portal", "🏡 Client portal"],
   ["hs", "🦺 Health & safety"],
   ["checks", "📋 Reports"],
+  /* every accident and van accident report in one place, only for James and managers (James, Dec 2026) */
+  ["accidents", "🚑 Accident book"],
   ["photos", "📷 Photos"],
   ["materials", "🧰 Materials & tools"],
   ["suppliers", "🏪 Merchants"],
@@ -235,6 +238,10 @@ function renderTabs() {
           (x.type === "ra" && !x.reviewedAt && x.who !== S.me),
       ).length;
     if (def) badge.checks = def;
+    const acc = allTeam("signoffs").filter(
+      (x) => x.type === "incident" && x.status !== "reviewed",
+    ).length;
+    if (acc) badge.accidents = acc;
     const inv = allTeam("invoices").filter(
       (i) => isInv(i) && (i.status || "sent") === "sent",
     ).length;
@@ -449,27 +456,29 @@ function render() {
                                               ? "Health & safety"
                                               : t === "checks"
                                                 ? "Reports"
-                                                : t === "jobs"
-                                                  ? "Forms"
-                                                  : t === "training"
-                                                    ? "Training"
-                                                    : t === "chat"
-                                                      ? "Chat"
-                                                      : t === "planner"
-                                                        ? "Planner"
-                                                        : t === "materials"
-                                                          ? "Materials & tools"
-                                                          : t === "receipts"
-                                                            ? "Receipts"
-                                                            : t === "people"
-                                                              ? "Employees"
-                                                              : t === "todo"
-                                                                ? "To do"
-                                                                : t === "estim"
-                                                                  ? "Estimator"
-                                                                  : t === "calc"
-                                                                    ? "Calculator"
-                                                                    : "Team";
+                                                : t === "accidents"
+                                                  ? "Accident book"
+                                                  : t === "jobs"
+                                                    ? "Forms"
+                                                    : t === "training"
+                                                      ? "Training"
+                                                      : t === "chat"
+                                                        ? "Chat"
+                                                        : t === "planner"
+                                                          ? "Planner"
+                                                          : t === "materials"
+                                                            ? "Materials & tools"
+                                                            : t === "receipts"
+                                                              ? "Receipts"
+                                                              : t === "people"
+                                                                ? "Employees"
+                                                                : t === "todo"
+                                                                  ? "To do"
+                                                                  : t === "estim"
+                                                                    ? "Estimator"
+                                                                    : t === "calc"
+                                                                      ? "Calculator"
+                                                                      : "Team";
     $("who").textContent = "Owner view · you see everyone";
     dualBtnShow();
     const ASK = {
@@ -510,6 +519,7 @@ function render() {
         signoffs: signoffsTab,
         time: ownerTime,
         checks: ownerChecks,
+        accidents: accBookView,
         photos: ownerPhotos,
         invoices: ownerInvoices,
         plans: plansView,
