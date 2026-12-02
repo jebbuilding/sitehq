@@ -221,3 +221,13 @@
 .hsq-h{margin:0 0 4px}
 .hsq-docs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .hsq-docs .hsq-doc{display:flex;justify-content:space-between;text-align:left}
+/* ✅ building control checklist on a site's Building control tile */
+.bcq{margin-bottom:12px}
+.bcq .bcq-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bcq .bcq-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.bcq .bcq-main{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
+.bcq .bcq-acts{display:flex;flex-wrap:wrap;gap:6px}
+.bcq .bcq-acts .pillbtn{min-height:44px}
+.bcq .bcq-pass b{color:#2f7d4a}
+.bcq .bcq-na b{opacity:.55;text-decoration:line-through}
+.bcq .bcq-booked b::after{content:" 📅";font-weight:400}

@@ -261,6 +261,7 @@ initOpening();
         S.purchaseOrders = all.filter((t) => t.kind === "purchaseorder");
         S.siteDiary = all.filter((t) => t.kind === "sitediary");
         S.bcReports = all.filter((t) => t.kind === "bcreport");
+        S.bcChecks = all.filter((t) => t.kind === "bccheck");
         S.rfis = all.filter((t) => t.kind === "rfi");
         S.cpStates = all.filter((t) => t.kind === "cpstate");
         S.payPlans = all.filter((t) => t.kind === "payplan");

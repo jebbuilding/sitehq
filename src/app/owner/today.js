@@ -36,6 +36,7 @@ import { dueSoonCard } from "../safety/expiry-dates.js";
 import { TIPRUN } from "../safety/tip-run.js";
 import { jbTodayCard, jbTodayWire } from "../sales/job-budget.js";
 import { JRV } from "../sales/job-review.js";
+import { BCL } from "../sites/bc-checklist.js";
 import { onSiteNow, openRollCall } from "../sites/roll-call.js";
 import { chsCardHtml, chsWire } from "../timesheets/chase-hours.js";
 import { LWK } from "../timesheets/lone-work.js";
@@ -668,6 +669,7 @@ function todayView() {
     ${TIPRUN.todayCard()}
     ${WKU.todayCard()}
     ${LLD.todayCard()}
+    ${BCL.todayCard()}
     ${CBK.todayCard()}
     ${NBR.todayCard()}
     ${VNS.todayCard()}
@@ -696,6 +698,7 @@ function todayView() {
   TIPRUN.wireToday();
   WKU.wireToday();
   LLD.wireToday();
+  BCL.wireToday();
   CBK.wireToday();
   NBR.wireToday();
   VNS.wireToday();

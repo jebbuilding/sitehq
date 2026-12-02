@@ -8,9 +8,10 @@ import { uploadErr, uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { shrinkImage } from "../safety/training.js";
+import { BCL } from "./bc-checklist.js";
 import { same } from "./project-pages.js";
 import { siteClient } from "./summary.js";
-export { bcHtml, bcWire };
+export { bcHtml, bcSave, bcWire };
 /* On a site's 🏛️ Building control tile James adds each report or certificate building control sends him. From an
    email on the iPad: open the attachment, tap Share › Save to Files, then pick it here (PDFs or photos, several at
    once). Each has the date, the stage (foundations, DPC, drainage, pre-plaster, completion…), the result (passed,
@@ -47,7 +48,7 @@ const bcResult = (k) => (BC_RES.find((x) => x[0] === (k || "")) || BC_RES[3])[1]
 function bcHtml(site) {
   const L = bcAll(site);
   const c = siteClient(site);
-  return `<div class="bc-wrap">
+  return `<div class="bc-wrap">${BCL.html(site)}
     <div class="who">Reports and certificates from building control for this job. ${c ? `Ones marked "Client sees it" are in ${esc(c.name)}'s portal under Certificates &amp; warranties.` : "No client is linked to this site, so they're kept here only."}</div>
     <span class="btn primary bc-addw">🏛️ Add a report or certificate<input type="file" id="bc-file" accept="application/pdf,image/*" multiple aria-label="Add a building control report"></span>
     <div class="who">From an email: open the attachment, tap <b>Share</b> › <b>Save to Files</b>, then tap the button above and pick it.</div>
@@ -62,6 +63,7 @@ function bcHtml(site) {
     }</div>`;
 }
 function bcWire(site) {
+  BCL.wire(site);
   const f = $("bc-file");
   if (f)
     f.onchange = async (e) => {
