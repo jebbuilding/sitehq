@@ -542,3 +542,9 @@ body.sbs-on .viewer,body.sbs-on .sheet,body.sbs-on .fileview,body.sbs-on .scrim,
   body.sbs-on .viewer,body.sbs-on .sheet,body.sbs-on .fileview,body.sbs-on .scrim,body.sbs-on .chatwin{right:0;bottom:var(--sbs-h)}
 }
 .sbs-pane[hidden]{display:none}
+.csh-page .csh-sug{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:340px;overflow:auto;margin-top:-2px}
+.csh-page .csh-sg{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.csh-page .csh-sg:last-child{border-bottom:0}
+.csh-page .csh-sg:hover,.csh-page .csh-sg:focus{background:var(--soft)}
+.csh-page .csh-sg>span{display:flex;flex-direction:column;min-width:0}
+.csh-page .csh-sgn{font-weight:600}

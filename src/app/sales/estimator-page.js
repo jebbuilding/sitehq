@@ -9,7 +9,7 @@ import { logoId } from "../photos/photos.js";
 import { EJP_SRC } from "./estimator-src.js";
 import { sbsBtnHtml, sbsOpen } from "./side-by-side.js";
 import { myName } from "../survey/door-window-survey.js";
-export { ejpEnquiries, ejpOpen };
+export { ejpDb, ejpEnquiries, ejpOpen };
 /* James (Dec 2026): "bring the estimator into the app" – "move it in as it is". The Job Pack Estimator was its own
    claude.ai page with its own store. Here it runs unchanged (src/estimator/estimator.html, made into EJP_SRC by the
    build) in a frame that fills the screen, opened from 📐 Estimating. It asks for its platform the way it always did –

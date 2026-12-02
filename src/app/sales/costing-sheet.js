@@ -6,14 +6,17 @@ import { closeViewer, openViewer } from "../core/viewer.js";
 import { newId } from "../files/outbox.js";
 import { printBlob } from "../files/print.js";
 import { coData } from "../owner/company-details.js";
+import { crewIds, nameOf } from "../owner/owner.js";
+import { EMP_TYPES } from "../people/employment-types.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
+import { ejpDb } from "./estimator-page.js";
 import { lhFinish, lhFrame } from "./letterhead-setup.js";
 import { qcsClient } from "./quick-costing.js";
 import { sdNo, sdR2, sdSales, sdSet } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
 import { sbsBtnHtml, sbsOpen } from "./side-by-side.js";
-import { siteLabel } from "../sites/job-details.js";
+import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
 import { loadXlsx } from "../timesheets/day-work-xlsx.js";
 export { cshForClient, cshForSite, cshListHtml, cshListWire };
@@ -220,6 +223,7 @@ function cshForClient(c) {
 function cshOpen(D, saved) {
   if (!ownerMode()) return;
   const keepOpen = CSH_CUR && CSH_CUR.D.id === D.id ? CSH_CUR.open : null;
+  cshMatsWatch();
   CSH_CUR = { D, saved: !!saved, open: keepOpen || new Set(), prices: cshPrices(D.id) };
   const sites = (S.sites || []).filter((x) => !x.archived && x.name).map((x) => x.name);
   const cls = (S.clients || []).filter((c) => c && c.name && c.stage !== "lost");
@@ -227,7 +231,7 @@ function cshOpen(D, saved) {
   const f = (k, l, v, extra) =>
     `<label>${l}<input data-cf="${k}" value="${esc(v == null ? "" : String(v))}" ${extra || 'maxlength="120" autocomplete="off"'}></label>`;
   const row = (l, no) =>
-    `<div class="csh-row${cshNoQty(l) ? " csh-warn" : ""}" data-id="${esc(l.id)}"><button type="button" class="iconbtn csh-no" aria-label="Item ${no} – move it">${no}</button><select class="csh-k" aria-label="Material, labour, plant or subcontractor">${CSH_KINDS.map(([k, ic, n]) => `<option value="${k}"${k === l.k ? " selected" : ""} title="${esc(n)}">${ic} ${esc(n)}</option>`).join("")}</select><input class="csh-d" list="csh-dl" value="${esc(l.d)}" maxlength="120" placeholder="${l.k === "lab" ? "e.g. Bricklayer" : "e.g. Concrete blocks"}" aria-label="What"><input class="csh-q" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.q))}" aria-label="How many"><select class="csh-u" aria-label="Unit">${CSH_UNITS.concat(
+    `<div class="csh-row${cshNoQty(l) ? " csh-warn" : ""}" data-id="${esc(l.id)}"><button type="button" class="iconbtn csh-no" aria-label="Item ${no} – move it">${no}</button><select class="csh-k" aria-label="Material, labour, plant or subcontractor">${CSH_KINDS.map(([k, ic, n]) => `<option value="${k}"${k === l.k ? " selected" : ""} title="${esc(n)}">${ic} ${esc(n)}</option>`).join("")}</select><input class="csh-d" autocomplete="off" value="${esc(l.d)}" maxlength="120" placeholder="${l.k === "lab" ? "e.g. Bricklayer" : "e.g. Concrete blocks"}" aria-label="What"><input class="csh-q" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.q))}" aria-label="How many"><select class="csh-u" aria-label="Unit">${CSH_UNITS.concat(
       CSH_UNITS.includes(l.u) || !l.u ? [] : [l.u],
     )
       .map((u) => `<option${u === l.u ? " selected" : ""}>${esc(u)}</option>`)
@@ -256,10 +260,6 @@ function cshOpen(D, saved) {
     <div class="csh-tools"><button type="button" class="pillbtn" id="csh-all">${(D.stages || []).every((s) => CSH_CUR.open.has(s.id)) ? "Close all stages" : "Open all stages"}</button></div>
     ${(D.stages || []).map(stage).join("")}
     <button type="button" class="btn csh-addst" id="csh-addst">＋ Add a stage</button>
-    <datalist id="csh-dl">${[...CSH_CUR.prices.values()]
-      .slice(0, 400)
-      .map((p) => `<option value="${esc(p.d)}">£${esc(String(p.r))} ${esc(p.u || "")}</option>`)
-      .join("")}</datalist>
     <div class="card csh-tot"><h3>Totals</h3><div id="csh-table"></div><div id="csh-pie"></div>
       <div class="csh-g">
       ${f("mkMat", "Mark-up on materials, plant &amp; hire (%)", D.mkMat, 'type="number" inputmode="decimal" step="any" min="0"')}
@@ -495,6 +495,22 @@ function cshWire() {
     on(".csh-d", "d");
     on(".csh-q", "q");
     on(".csh-r", "r");
+    /* suggestions while typing: the price list, the team, earlier costings */
+    const di = r.querySelector(".csh-d");
+    const pick = (x) => {
+      l.d = x.d;
+      if (x.r > 0) l.r = x.r;
+      if (x.u) l.u = x.u;
+      cshSaveSoon();
+      again(`#csh .csh-row[data-id="${l.id}"] .csh-q`);
+      if (x.r > 0) toast(`${gbp(x.r)}${x.u ? " a " + x.u : ""} – ${x.sub}`);
+    };
+    di.addEventListener("input", () => cshSugShow(r, l, pick));
+    di.addEventListener("focus", () => cshSugShow(r, l, pick));
+    di.addEventListener("blur", () => setTimeout(() => cshSugHide(r), 250));
+    di.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") cshSugHide(r);
+    });
     /* an item priced before: its last price and unit go in */
     r.querySelector(".csh-d").onchange = (e) => {
       const p = CSH_CUR.prices.get(
@@ -1115,4 +1131,116 @@ async function cshPdfOut(D, how) {
   try {
     await S.dl.save({ filename: p.name, data: p.blob });
   } catch (e) {}
+}
+
+/* ---------- suggestions as he types "What": materials and plant from the price list (the estimator's materials),
+   labour from his team by name (their day rate), and anything priced on an earlier costing. Tap one: its name,
+   price and unit go in. ---------- */
+let CSH_MATS = [];
+let CSH_MW = null;
+function cshMatsWatch() {
+  if (CSH_MW) return;
+  CSH_MW = 1;
+  try {
+    CSH_MW = ejpDb()
+      .collection("materials")
+      .onSnapshot(
+        (s) => {
+          CSH_MATS = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+        },
+        () => {},
+      );
+  } catch (e) {}
+}
+function cshPeople() {
+  const pr = (S.payRates || {}).per || {};
+  return crewIds()
+    .filter((id) => id !== S.me && !(S.team[id] || {}).left)
+    .map((id) => {
+      const det = (S.team[id] && S.team[id].details) || {};
+      const day = +det.dayRate || (+pr[id] ? Math.round(+pr[id] * 8 * 100) / 100 : 0);
+      return {
+        d: nameOf(id),
+        r: day,
+        u: "day",
+        sub: [
+          det.trade,
+          EMP_TYPES[empTypeOf(id)],
+          +det.dayRate ? "" : +pr[id] ? "£" + pr[id] + " an hour × 8" : "no day rate yet",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        src: "👷",
+      };
+    })
+    .filter((p) => p.d);
+}
+const CSH_PLANT_RE =
+  /plant|hire|skip|scaffold|digger|excavat|dumper|mixer|tool|access|welfare|toilet/i;
+function cshSugs(l, q) {
+  const words = String(q || "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  const hit = (s) => words.every((w) => s.toLowerCase().includes(w));
+  let out = [];
+  if (l.k === "lab") out = out.concat(cshPeople().filter((p) => hit(p.d + " " + p.sub)));
+  if ((l.k === "mat" || l.k === "plant") && words.length) {
+    const L = CSH_MATS.filter(
+      (m) => m && m.name && hit([m.name, m.category, m.supplier].join(" ")),
+    );
+    const pl = (m) => (CSH_PLANT_RE.test(m.category || "") ? 2 : CSH_PLANT_RE.test(m.name) ? 1 : 0);
+    L.sort(
+      (a, b) => (l.k === "plant" ? pl(b) - pl(a) : pl(a) - pl(b)) || a.name.localeCompare(b.name),
+    );
+    out = out.concat(
+      L.map((m) => ({
+        d: m.name,
+        r: +m.price || 0,
+        u: m.unit || "",
+        sub: [m.category, m.supplier].filter(Boolean).join(" · ") || "price list",
+        src: "📋",
+      })),
+    );
+  }
+  if (words.length || l.k === "lab")
+    out = out.concat(
+      [...((CSH_CUR && CSH_CUR.prices) || new Map()).values()]
+        .filter((p) => hit(p.d))
+        .map((p) => ({ d: p.d, r: p.r, u: p.u || "", sub: "used on " + p.from, src: "🕘" })),
+    );
+  const seen = new Set();
+  return out
+    .filter((x) => {
+      const k = x.d.trim().toLowerCase();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .slice(0, 10);
+}
+function cshSugHide(r) {
+  const b = r.querySelector(".csh-sug");
+  if (b) b.remove();
+}
+function cshSugShow(r, l, pick) {
+  const q = r.querySelector(".csh-d").value;
+  const L = cshSugs(l, q);
+  let b = r.querySelector(".csh-sug");
+  if (!L.length) return cshSugHide(r);
+  if (!b) {
+    b = document.createElement("div");
+    b.className = "csh-sug";
+    b.setAttribute("role", "listbox");
+    r.appendChild(b);
+  }
+  b.innerHTML = L.map(
+    (x, i) =>
+      `<button type="button" class="csh-sg" role="option" data-i="${i}"><span><span class="csh-sgn">${x.src} ${esc(x.d)}</span><span class="who">${esc([x.u, x.sub].filter(Boolean).join(" · "))}</span></span><b>${x.r ? gbp(x.r) : ""}</b></button>`,
+  ).join("");
+  b.querySelectorAll(".csh-sg").forEach((o) => {
+    o.onpointerdown = (e) => e.preventDefault();
+    o.onmousedown = (e) => e.preventDefault();
+    o.onclick = () => pick(L[+o.dataset.i]);
+  });
 }
