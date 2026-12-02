@@ -1,5 +1,5 @@
 /* ================= VARIATIONS: extra work agreed on site – photo, price and the client's signature, then onto the next invoice ================= */
-import { ptSrc } from "../clients/portal.js";
+import { ptCl, ptOf, ptOnFor, ptSrc } from "../clients/portal.js";
 import { clAddr } from "../clients/stages-planner.js";
 import { $, esc, gbp, iso, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
@@ -20,7 +20,7 @@ import { sdShareMail } from "./sales-email.js";
 import { sdImgData } from "./sales-pdf.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
-export { vrNew, vrPrefill, vrTot, vrView };
+export { vrAll, vrCheckAll, vrNet, vrNew, vrPrefill, vrSave, vrTot, vrView };
 /* Owner-private, todos/var-<id> (kind "variation"): { site, clientId, client, title, details, photos: [assetId],
    amt (before VAT), vc (VAT code), status "open" (waiting for the client to sign) | "signed" | "cancelled",
    sign: { name, at, sigId (picture of the signature), pdfId (the signed sheet) }, invId (the invoice it went onto),
@@ -55,6 +55,7 @@ async function vrSave(v) {
 }
 /* ---------- the page (Estimates & invoices › Variations) ---------- */
 function vrView(tabs) {
+  vrCheckAll();
   const all = vrAll().filter((v) => v.status !== "cancelled" || S.f.vrc);
   /* signed, not on an invoice yet, by job */
   const toInv = {};
@@ -199,12 +200,42 @@ function vrRead(photos) {
 }
 /* ---------- the client signs ---------- */
 const VR_STMT = "I agree to this extra work at this price, on top of the price already agreed.";
+/* the clause in James's standard terms (Setup › 📜 My terms) that covers extra work, so a signed variation says which
+   part of the agreement it's made under (James, Dec 2026: "links to the right clause in your T&Cs"). The paragraph
+   that talks about variations / extra or additional work / changes; its own number if it starts with one, else its
+   place in the terms. Kept on the variation (v.clause) when it's signed, so later changes to the terms don't alter
+   what was agreed. */
+function vrClause() {
+  const t = String(sdSet().terms || "");
+  const paras = t
+    .split(/\n+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const i = paras.findIndex((p) =>
+    /variation|extra work|additional work|changes? to the (work|job|contract)|work not in the (quote|estimate)/i.test(
+      p,
+    ),
+  );
+  if (i < 0) return null;
+  const m = /^(\d+(?:\.\d+)*)[.)]?\s/.exec(paras[i]);
+  return {
+    no: m ? m[1] : String(i + 1),
+    text: paras[i].replace(/^(\d+(?:\.\d+)*)[.)]?\s*/, "").slice(0, 600),
+  };
+}
+const vrStmt = (v) => {
+  const cl = (v && v.clause) || vrClause();
+  return (
+    VR_STMT +
+    (cl ? ` It is made under clause ${cl.no} of the terms and conditions already agreed.` : "")
+  );
+};
 function vrSign(v) {
   openSheet(
     `<h3 id="sheettitle">✍️ ${esc(v.number)} · ${esc(v.title)}</h3>
     <div class="vr-sum"><div>${esc(siteLabel(v.site))}</div>${v.details ? `<div class="vr-det">${esc(v.details)}</div>` : ""}${(v.photos || []).length ? `<div class="vr-photos">${v.photos.map((id) => `<img src="${esc(blobUrl(id))}" alt="Photo" class="vr-thumb">`).join("")}</div>` : ""}
       <div class="drow"><span>Price</span><b>${gbp(vrNet(v))} + VAT ${gbp(vrVat(v))} = ${gbp(vrTot(v))}</b></div></div>
-    <div class="vr-stmt">${esc(VR_STMT)}</div>
+    <div class="vr-stmt">${esc(vrStmt(v))}</div>
     <label for="vr-name">Your name<input id="vr-name" maxlength="80" value="${esc(v.client || "")}" autocomplete="name"></label>
     <div><div class="checkhead"><span class="flabel" style="margin:0">Sign here</span><button type="button" class="pillbtn" id="vr-clear">Clear</button></div><canvas id="vr-pad" class="sigpad" aria-label="Signature box"></canvas></div>
     <div class="who">Not ready to sign? Tap Cancel: it's kept, waiting for a signature.</div>
@@ -220,6 +251,7 @@ function vrSign(v) {
         const signed = Object.assign({}, v, {
           status: "signed",
           sign: { name, at: Date.now(), sigId: sig.id },
+          clause: v.clause || vrClause() || null,
         });
         const pdf = await vrPdf(signed);
         const a = await uploadFile(pdf, `Variation ${v.number} ${v.site}.pdf`);
@@ -270,11 +302,17 @@ function vrOpen(v) {
     ${v.sign ? `<div class="drow"><span>Signed</span><span>${esc(v.sign.name)} · ${esc(new Date(v.sign.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))}</span></div>${v.sign.sigId ? `<img src="${esc(blobUrl(v.sign.sigId))}" alt="Signature" class="vr-sig">` : ""}` : ""}
     ${inv ? `<div class="drow"><span>Invoiced</span><span>${esc(sdNo(inv))}</span></div>` : ""}
     <div class="actions">${v.status === "open" ? `<button type="button" class="btn primary" id="vr-signnow">✍️ Client signs now</button><button type="button" class="btn" id="vr-edit">✎ Change it</button><button type="button" class="btn danger" id="vr-cancel">Cancel this variation</button>` : ""}${v.sign && v.sign.pdfId ? `<button type="button" class="btn" id="vr-pdf">📄 Signed sheet (PDF)</button><button type="button" class="btn" id="vr-send">📧 Send a copy</button>` : ""}${v.status === "signed" && !v.invId ? `<button type="button" class="btn primary" id="vr-toinv">🧾 Put on an invoice</button>` : ""}</div>
-    ${v.status === "signed" ? `<div class="who">🔒 Signed, so it can't be changed.</div>` : ""}`);
+    ${v.status === "signed" ? `<div class="who">🔒 Signed, so it can't be changed.</div>` : ""}
+    ${v.status === "open" && vrClientOf(v) && ptOnFor(vrClientOf(v)) ? `<div class="actions"><button type="button" class="btn" id="vr-phone">📲 ${v.req ? "Send it to their phone again" : "Send it to their phone to sign"}</button></div><div class="who">${v.req ? `Sent to ${esc(vrClientOf(v).name)}'s portal ${esc(new Date(v.req.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }))} – waiting for them to sign.` : `It goes to ${esc(vrClientOf(v).name)}'s portal (Sign-offs): they see the work, the photos and the price, and sign on their own phone. It's marked signed here as soon as they do.`}</div>` : ""}`);
   if ($("vr-signnow"))
     $("vr-signnow").onclick = () => {
       closeViewer();
       vrSign(v);
+    };
+  if ($("vr-phone"))
+    $("vr-phone").onclick = async () => {
+      closeViewer();
+      await vrAsk(v);
     };
   if ($("vr-edit"))
     $("vr-edit").onclick = () => {
@@ -407,8 +445,20 @@ async function vrPdf(v) {
   need(40);
   doc.setFont("helvetica", "italic");
   doc.setFontSize(10.5);
-  doc.text(doc.splitTextToSize(VR_STMT, R - M), M, y);
-  y += 8;
+  const stLines = doc.splitTextToSize(vrStmt(v), R - M);
+  doc.text(stLines, M, y);
+  y += 5 * stLines.length + 3;
+  const cl = v.clause || vrClause();
+  if (cl) {
+    need(16);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(90, 90, 90);
+    const cls = doc.splitTextToSize(`Clause ${cl.no}: ${cl.text}`, R - M);
+    doc.text(cls, M, y);
+    y += 4 * cls.length + 3;
+    doc.setTextColor(17, 17, 17);
+  }
   if (v.sign) {
     const sig = await sdImgData(v.sign.sigId);
     if (sig) {
@@ -476,6 +526,137 @@ async function vrInvoice(site) {
   }
 }
 
+/* ---------- 📲 signed on the client's own phone (James, Dec 2026: "variations are priced, approved on the
+   customer's phone, and added to the next invoice") ----------
+   The variation goes into the client's portal as a sign-off (kind "variation": the work, its photos, the price and
+   the agreement with the clause); v.req { id, at } keeps which. When they sign there, vrCheck picks it up (each time
+   the variations or a payment plan are looked at, and when the portal changes): the variation is signed with their
+   name and signature, the signed sheet made and put in their portal, ready for the next invoice. "Asked for
+   changes" is noted on it. */
+const vrClientOf = (v) =>
+  (S.clients || []).find((c) => c.id === v.clientId) || (v.site ? siteClient(v.site) : null);
+async function vrAsk(v) {
+  const c = vrClientOf(v);
+  if (!c) return toast("No client linked to this variation");
+  try {
+    const src = ptSrc(c);
+    const docIds = [];
+    for (const [i, id] of (v.photos || []).entries()) {
+      const did = newId();
+      docIds.push(did);
+      await src.addDoc(did, {
+        title: `${v.number} photo ${i + 1}`,
+        fileName: `${v.number}-photo-${i + 1}.jpg`,
+        assetId: id,
+        contentType: "image/jpeg",
+        folder: "quotes",
+        note: "For sign-off: " + v.title,
+        sharedAt: Date.now(),
+      });
+    }
+    const signId = (v.req && v.req.id) || "vr-" + v.id;
+    const vat = vrVat(v);
+    await src.addSign(signId, {
+      kind: "variation",
+      title: `Variation ${v.number}: ${v.title}`,
+      details: v.details || "",
+      amount: String(vrTot(v)),
+      vat: vat ? `inc. VAT ${gbp(vat)}` : "No VAT",
+      statement: vrStmt(v),
+      docIds,
+      site: v.site,
+      status: "open",
+      created: Date.now(),
+      varId: v.id,
+    });
+    await src.bump();
+    await vrSave(
+      Object.assign({}, v, {
+        req: { id: signId, at: Date.now() },
+        clause: v.clause || vrClause() || null,
+      }),
+    );
+    toast(`Sent to ${c.name}'s phone to sign – it's marked signed here as soon as they do`);
+    render();
+  } catch (e) {
+    toast("Couldn't send it. Check your connection.");
+  }
+}
+let VR_CHECKING = false;
+/* a signature already being taken in, so it's only done once (the list can be drawn again before it's saved) */
+const VR_TAKEN = new Set();
+const setVrChecking = (b) => (VR_CHECKING = b);
+async function vrCheck(v) {
+  const q = v && v.req;
+  if (!q || v.status !== "open") return false;
+  const c = vrClientOf(v);
+  if (!c) return false;
+  let x = null;
+  try {
+    const p = ptOf(c);
+    if (p) {
+      const d = await S.db.doc("portal/" + p.id + "/signs/" + q.id).get();
+      x = d.exists ? d.data() : null;
+    } else x = (ptCl(c).ptSigns || []).find((y) => y.id === q.id) || null;
+  } catch (e) {}
+  if (!x) return false;
+  if (x.status === "changes" && q.seen !== "changes:" + (x.signedAt || "")) {
+    await vrSave(
+      Object.assign({}, v, {
+        req: Object.assign({}, q, {
+          seen: "changes:" + (x.signedAt || ""),
+          changes: x.comment || "Asked for changes",
+        }),
+      }),
+    );
+    return true;
+  }
+  if (x.status !== "signed" || VR_TAKEN.has(v.id)) return false;
+  VR_TAKEN.add(v.id);
+  let sigId = "";
+  try {
+    if (x.sig)
+      sigId = (await uploadFile(await (await fetch(x.sig)).blob(), "variation-signature.png")).id;
+  } catch (e) {}
+  const signed = Object.assign({}, v, {
+    status: "signed",
+    sign: { name: x.signedName || c.name, at: x.signedAt || Date.now(), sigId, onPhone: true },
+    clause: v.clause || vrClause() || null,
+  });
+  try {
+    const pdf = await vrPdf(signed);
+    const a = await uploadFile(pdf, `Variation ${v.number} ${v.site}.pdf`);
+    signed.sign.pdfId = a.id;
+    const src = ptSrc(c);
+    await src.addDoc(newId(), {
+      title: `Variation ${v.number} – ${v.title} (signed)`,
+      fileName: `Variation ${v.number}.pdf`,
+      assetId: a.id,
+      contentType: "application/pdf",
+      folder: "quotes",
+      note: "Signed " + new Date(signed.sign.at).toLocaleDateString("en-GB"),
+      sharedAt: Date.now(),
+    });
+    await src.bump();
+    signed.portalAt = Date.now();
+  } catch (e) {}
+  await vrSave(signed);
+  toast(`${signed.sign.name} signed ${v.number} on their phone – ready for the next invoice`);
+  return true;
+}
+async function vrCheckAll() {
+  if (VR_CHECKING) return;
+  const L = vrAll().filter((v) => v.status === "open" && v.req);
+  if (!L.length) return;
+  setVrChecking(true);
+  let any = false;
+  try {
+    for (const v of L) if (await vrCheck(v)) any = true;
+  } finally {
+    setVrChecking(false);
+  }
+  if (any) render();
+}
 /* ---------- a copy for the client: email (ready-written) ---------- */
 function vrSend(v, blob) {
   const cl = (S.clients || []).find((c) => c.id === v.clientId);

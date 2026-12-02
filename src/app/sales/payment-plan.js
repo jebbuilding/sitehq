@@ -1,5 +1,5 @@
 /* ================= PAYMENT PLAN: an estimate paid in percentages – deposit, stages, final – each one a tap to invoice ================= */
-import { $, esc, gbp, iso, toast } from "../core/helpers.js";
+import { $, esc, gbp, iso, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { newId } from "../files/outbox.js";
@@ -17,6 +17,7 @@ import {
   sdVc,
 } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
+import { vrAll, vrCheckAll, vrNet, vrSave } from "./variations.js";
 export { pplHtml, pplTermsText, pplWire };
 /* James (Nov 2026): "Percentage based invoicing". On an estimate: 💷 Payment plan – the stages it's paid in, each a
    % of the estimate (a deposit, stage payments, the rest on completion), adding up to 100%. Each stage shows its £,
@@ -60,9 +61,12 @@ function pplHtml(e) {
   const R = pplRows(e);
   const next = R.find((r) => !r.inv);
   const sum = pplPctSum(p.stages);
+  vrCheckAll();
+  const vs = pplVars(e);
   return `<section class="card ppl-card"><div class="cardbody"><div class="checkhead"><b>💷 Payment plan</b><button type="button" class="pillbtn" id="ppl-set">✎ Change</button></div>
     ${sum !== 100 ? `<div class="notice warn">The stages add up to ${sum}%, not 100%.</div>` : ""}
     ${R.map((r) => `<div class="drow ppl-row${r === next ? " ppl-next" : ""}"><span><b>${esc(r.s.name)}</b> · ${esc(r.s.pct)}%${r.inv ? ` <button type="button" class="pillbtn ppl-inv" data-id="${esc(r.inv.id)}">${esc(sdNo(r.inv))}</button> ${r.paid ? '<span class="tag ok">Paid</span>' : sdTag(r.inv)}` : ""}</span><span>${r.last && r.inv ? gbp(sdCalc(r.inv).net) : gbp(r.amt)}</span></div>`).join("")}
+    ${vs.length ? `<div class="notice ppl-vars">📝 ${vs.length} signed variation${vs.length === 1 ? "" : "s"} (${esc(vs.map((v) => v.number).join(", "))}), ${gbp(vs.reduce((a, v) => a + vrNet(v), 0))} + VAT${next ? " – they go on the next invoice" : ""}.</div>` : ""}
     ${next ? `<div class="actions"><button type="button" class="btn primary" id="ppl-go" data-s="${esc(next.s.id)}">🧾 Invoice ${esc(next.s.name.toLowerCase())} (${esc(next.s.pct)}%${next.last ? ", the rest" : ""})</button></div>` : `<div class="who">✓ Every stage has been invoiced.</div>`}
   </div></section>`;
 }
@@ -173,6 +177,10 @@ function pplEdit(e, reopen) {
   sum();
 }
 /* the invoice for a stage */
+/* signed variations on the estimate's job not on an invoice yet (sales/variations.js) – they go on the next stage
+   invoice (James, Dec 2026: "the signed variation goes straight into your payment schedule") */
+const pplVars = (e) =>
+  e && e.site ? vrAll().filter((v) => v.site === e.site && v.status === "signed" && !v.invId) : [];
 async function pplInvoice(e, sid) {
   const R = pplRows(e);
   const r = R.find((x) => x.s.id === sid) || R.find((x) => !x.inv);
@@ -189,6 +197,15 @@ async function pplInvoice(e, sid) {
           k: "lab",
         },
       ];
+  const vs = pplVars(e);
+  vs.forEach((v) =>
+    lines.push({
+      d: `Variation ${v.number}: ${v.title}${v.sign ? ` (agreed ${shortDay(iso(new Date(v.sign.at)))})` : ""}`,
+      a: vrNet(v),
+      vc: v.vc || vc0,
+      k: "lab",
+    }),
+  );
   try {
     const inv = await sdSaveRec({
       type: "invoice",
@@ -208,6 +225,7 @@ async function pplInvoice(e, sid) {
       status: "draft",
       cis: "",
     });
+    for (const v of vs) await vrSave(Object.assign({}, v, { invId: inv.id }));
     if (r.last)
       for (const x of sdFinalLines(e, inv.id).held.filter((x) => !x.inFinal))
         await sdSaveRec(Object.assign({}, x, { inFinal: inv.id }));
