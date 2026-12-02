@@ -12,6 +12,7 @@ import { lhFinish, lhFrame } from "./letterhead-setup.js";
 import { qcsClient } from "./quick-costing.js";
 import { sdNo, sdR2, sdSales, sdSet } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
+import { sbsBtnHtml, sbsOpen } from "./side-by-side.js";
 import { siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
 import { loadXlsx } from "../timesheets/day-work-xlsx.js";
@@ -243,7 +244,7 @@ function cshOpen(D, saved) {
       <div class="csh-adds">${CSH_KINDS.map(([k, ic, n]) => `<button type="button" class="pillbtn csh-add" data-k="${k}">＋ ${ic} ${esc(n)}</button>`).join("")}</div></div></details>`;
   };
   openViewer(`<div class="csh-page" id="csh">
-    <div class="actions"><button type="button" class="btn" id="csh-back">‹ Estimating</button></div>
+    <div class="actions"><button type="button" class="btn" id="csh-back">‹ Estimating</button>${sbsBtnHtml("csh-sbs")}</div>
     <h2>📊 ${esc(D.name || "New costing sheet")}</h2>
     ${D.from ? `<div class="who">Brought in from ${esc(D.from)}.</div>` : ""}
     <div class="card"><div class="csh-g">
@@ -381,6 +382,7 @@ function cshWire() {
       if (el) el.focus();
     }
   };
+  $("csh-sbs").onclick = () => sbsOpen(D.clientId);
   $("csh-back").onclick = async () => {
     if (CSH_SAVE_T) await cshSaveNow();
     CSH_CUR = null;

@@ -6,6 +6,7 @@ import { closeViewer, openViewer } from "../core/viewer.js";
 import { newId } from "../files/outbox.js";
 import { sdNo, sdR2, sdSales, sdSet } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
+import { sbsBtnHtml, sbsOpen } from "./side-by-side.js";
 import { siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
 export { qcsClient, qcsForClient, qcsForSite, qcsListHtml, qcsListWire };
@@ -147,7 +148,7 @@ function qcsOpen(D, saved) {
   const row = (l) =>
     `<div class="qcs-row" data-id="${esc(l.id)}"><input class="qcs-d" value="${esc(l.d)}" maxlength="120" placeholder="${esc((QCS_SECTIONS.find((x) => x[0] === l.s) || [])[2] || "")}" aria-label="What"><input class="qcs-q" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.q))}" aria-label="How many"><select class="qcs-u" aria-label="Unit">${QCS_UNITS.map((u) => `<option${u === l.u ? " selected" : ""}>${esc(u)}</option>`).join("")}</select><input class="qcs-r" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.r))}" placeholder="£ each" aria-label="Cost of one £"><b class="qcs-lt">${qcsLine(l) ? gbp(qcsLine(l)) : ""}</b><button type="button" class="linkdanger qcs-x" aria-label="Take this line out">✕</button></div>`;
   openViewer(`<div class="qcs-page" id="qcs">
-    <div class="actions"><button type="button" class="btn" id="qcs-back">‹ All quick costings</button></div>
+    <div class="actions"><button type="button" class="btn" id="qcs-back">‹ All quick costings</button>${sbsBtnHtml("qcs-sbs")}</div>
     <h2>🧮 ${esc(D.name || "New quick costing")}</h2>
     <div class="card"><div class="qcs-g">
       ${f("name", "Name", D.name, 'maxlength="80" autocomplete="off" placeholder="e.g. 14 Mill Lane – new patio"')}
@@ -249,6 +250,7 @@ function qcsWire() {
     qcsOpen(D, QCS_CUR.saved);
     if (vb) vb.scrollTop = sy;
   };
+  $("qcs-sbs").onclick = () => sbsOpen(D.clientId);
   $("qcs-back").onclick = async () => {
     if (QCS_SAVE_T) await qcsSaveNow();
     QCS_CUR = null;

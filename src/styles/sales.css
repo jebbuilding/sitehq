@@ -511,3 +511,34 @@ button.sd-jobrow,button.jf-sale{cursor:pointer}
 .csh-page .csh-leg{list-style:none;margin:0;padding:0;flex:1;min-width:220px}
 .csh-page .csh-leg li{display:grid;grid-template-columns:14px 1fr auto auto;gap:8px;align-items:center;padding:3px 0;font-variant-numeric:tabular-nums}
 .csh-page .csh-leg i{width:12px;height:12px;border-radius:3px;display:block}
+/* ◧ side by side: the panel on the right (along the bottom on a phone); the rest of the app makes room for it */
+.sbs-pane{position:fixed;z-index:34;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;top:0;right:0;bottom:0;width:var(--sbs-w,44vw);border-left:1px solid var(--line);box-shadow:-6px 0 18px rgba(0,0,0,.12);padding-top:env(safe-area-inset-top,0px)}
+body.sbs-on{--sbs-w:min(44vw,680px);padding-right:var(--sbs-w)}
+body.sbs-on .viewer,body.sbs-on .sheet,body.sbs-on .fileview,body.sbs-on .scrim,body.sbs-on .chatwin{right:var(--sbs-w)}
+.sbs-top{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--soft)}
+.sbs-top .sbs-h{white-space:nowrap}
+.sbs-top select{flex:1;min-width:0;min-height:44px}
+.sbs-top .sbs-x{min-width:44px;min-height:44px}
+.sbs-body{overflow:auto;padding:12px 14px 24px;flex:1}
+.sbs-body .sbs-t{margin:0 0 2px;font-size:19px}
+.sbs-body .sbs-desc{white-space:pre-wrap;margin:10px 0}
+.sbs-body .sbs-kv{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sbs-body .sbs-kv .sbs-desc{margin:0}
+.sbs-body .sbs-st{margin:16px 0 8px}
+.sbs-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.sbs-files .sbs-f{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:6px;min-height:44px;cursor:pointer;font:inherit}
+.sbs-files .sbs-f img{width:100%;height:90px;object-fit:cover;border-radius:6px}
+.sbs-files .sbs-ic{font-size:40px;line-height:90px}
+.sbs-files .sbs-fl{font-size:12px;overflow-wrap:anywhere;text-align:center}
+.sbs-fbar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sbs-fbar .sbs-fn{flex:1;min-width:80px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbs-fbar .sbs-zm{display:flex;gap:4px}
+.sbs-fbar .iconbtn{min-width:44px;min-height:44px}
+.sbs-fbody{overflow:auto;flex:1;padding:8px;background:var(--soft)}
+.sbs-fbody .sbs-pg{display:block;max-width:none;margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+@media (max-width:699px){
+  .sbs-pane{top:auto;left:0;width:auto;height:var(--sbs-h,48vh);border-left:0;border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.12);padding-bottom:env(safe-area-inset-bottom,0px)}
+  body.sbs-on{--sbs-w:0px;--sbs-h:48vh;padding-right:0;padding-bottom:var(--sbs-h)}
+  body.sbs-on .viewer,body.sbs-on .sheet,body.sbs-on .fileview,body.sbs-on .scrim,body.sbs-on .chatwin{right:0;bottom:var(--sbs-h)}
+}
+.sbs-pane[hidden]{display:none}

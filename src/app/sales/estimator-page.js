@@ -7,8 +7,9 @@ import { blobUrl } from "../files/files.js";
 import { getFileBlob } from "../files/in-app-files.js";
 import { logoId } from "../photos/photos.js";
 import { EJP_SRC } from "./estimator-src.js";
+import { sbsBtnHtml, sbsOpen } from "./side-by-side.js";
 import { myName } from "../survey/door-window-survey.js";
-export { ejpOpen };
+export { ejpEnquiries, ejpOpen };
 /* James (Dec 2026): "bring the estimator into the app" – "move it in as it is". The Job Pack Estimator was its own
    claude.ai page with its own store. Here it runs unchanged (src/estimator/estimator.html, made into EJP_SRC by the
    build) in a frame that fills the screen, opened from 📐 Estimating. It asks for its platform the way it always did –
@@ -218,8 +219,9 @@ function ejpOpen() {
   if (!ownerMode()) return;
   setEjpPlatform(ejpPlatform());
   openViewer(
-    `<div class="ejp-page"><div class="ejp-top"><b>📐 Job Pack Estimator</b><span class="who">Its jobs are kept on this device; its price list and settings are kept in SiteHQ.</span><label class="btn fhpickbtn ejp-imp">📥 Bring in from the old estimator<input type="file" id="ejp-in" accept=".json,application/json"></label></div><iframe id="ejp-frame" class="ejp-frame" title="Job Pack Estimator"></iframe></div>`,
+    `<div class="ejp-page"><div class="ejp-top"><b>📐 Job Pack Estimator</b><span class="who">Its jobs are kept on this device; its price list and settings are kept in SiteHQ.</span>${sbsBtnHtml("ejp-sbs")}<label class="btn fhpickbtn ejp-imp">📥 Bring in from the old estimator<input type="file" id="ejp-in" accept=".json,application/json"></label></div><iframe id="ejp-frame" class="ejp-frame" title="Job Pack Estimator"></iframe></div>`,
   );
+  $("ejp-sbs").onclick = () => sbsOpen();
   const f = $("ejp-frame");
   /* the estimator finds its platform as soon as it starts, before its own code runs */
   const boot = "<script>try{window.claude=parent.__ejpClaude}catch(e){}<" + "/script>";
