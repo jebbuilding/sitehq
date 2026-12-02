@@ -246,6 +246,17 @@ const NL_SUBS = [
     "worktop worktops kitchen quartz granite laminate sink belfast window board drawing manufacturer",
     () => wtdHome(),
   ],
+  /* 🧮 the quick costing sheet for smaller work (sales/quick-costing.js) */
+  [
+    "qcs-est",
+    "🧮 Quick costing",
+    "estim",
+    "Estimating",
+    "costing cost price small job sheet spreadsheet labour materials mark-up total",
+    () => {
+      nlGo("estim");
+    },
+  ],
   [
     "wtd-est",
     "🪨 Worktop designer",

@@ -421,3 +421,28 @@ button.sd-jobrow,button.jf-sale{cursor:pointer}
 .ppl-erow{display:grid;grid-template-columns:minmax(0,1fr) 80px 18px 96px 44px;gap:6px;align-items:center;margin-bottom:6px}
 .ppl-erow .ppl-am{text-align:right;font-variant-numeric:tabular-nums}
 .ppl-erow .ppl-pc{color:var(--muted)}
+/* 🧮 quick costing: the list on Estimating, and the sheet */
+.qcs-list{margin-bottom:12px}
+.qcs-list .qcs-lh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.qcs-page .qcs-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px}
+.qcs-page .qcs-sec{margin:10px 0}
+.qcs-page .qcs-sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.qcs-page .qcs-st{font-size:16px}
+.qcs-page .qcs-hd,.qcs-page .qcs-row{display:grid;grid-template-columns:minmax(140px,3fr) minmax(64px,1fr) minmax(76px,1fr) minmax(80px,1fr) minmax(80px,1fr) 36px;gap:6px;align-items:center}
+.qcs-page .qcs-hd{font-size:12px;margin-bottom:2px}
+.qcs-page .qcs-row{margin-bottom:6px}
+.qcs-page .qcs-row input,.qcs-page .qcs-row select{min-height:44px;min-width:0;width:100%}
+.qcs-page .qcs-lt{text-align:right;font-variant-numeric:tabular-nums}
+.qcs-page .qcs-x{min-height:44px}
+.qcs-page .qcs-add{min-height:44px;margin-top:2px}
+.qcs-page .qcs-sums{margin:10px 0}
+.qcs-page .qcs-strong{font-weight:700;border-top:1px solid var(--line);padding-top:4px}
+.qcs-page .qcs-grand{font-size:20px;border-top:2px solid var(--accent);padding-top:6px;margin-top:4px}
+.qcs-page .qcs-bar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin:12px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+.qcs-page .qcs-bar b{display:block;font-size:22px}
+@media (max-width:640px){
+  .qcs-page .qcs-hd{display:none}
+  .qcs-page .qcs-row{grid-template-columns:1fr 1fr 1fr 36px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .qcs-page .qcs-row .qcs-d{grid-column:1/-1}
+  .qcs-page .qcs-row .qcs-lt{grid-column:1/-2;text-align:left}
+}
