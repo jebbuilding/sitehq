@@ -16,6 +16,8 @@ const OUT='';
  await ctx.route(/^https?:\/\//,r=>r.request().url().startsWith('https://sitehq.test/')?r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset=utf8><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+fake(true)+page_src+'</body></html>'}):r.abort());
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  try{await p.goto('https://sitehq.test/');await p.waitForTimeout(3000);await p.keyboard.press('Escape');
+ /* the start-up sync (merchants, address book, site jobs) runs about 4 s in and redraws – let it finish first */
+ await p.waitForTimeout(5000);
  const tab=async()=>{await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.projList=false;S.f.proj=s;window.render();S.f.pjtab='rams';window.render()},SITE);await p.waitForTimeout(500);};
  await tab();
  const row=n=>p.locator('.doc',{hasText:'Test '+n});

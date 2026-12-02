@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 352 files, 7221 KB, 163972 lines.
-- 3246 names declared at the top level (the shared scope); 1564 of them are used by a file other than the one that declares them.
+- 352 files, 7222 KB, 163993 lines.
+- 3248 names declared at the top level (the shared scope); 1564 of them are used by a file other than the one that declares them.
 - 3738 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 305 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -1951,7 +1951,7 @@ Setup › Brochures: save makers' brochures in one place (also used in the door 
 
 BUSINESS ADDRESS BOOK: the firms you deal with, for James and the trades
 
-- 344 lines, 15 KB. Declares 14 names, 3 used elsewhere.
+- 362 lines, 15 KB. Declares 16 names, 3 used elsewhere.
 - **Used elsewhere:** `bbSegAdd` (1), `bbSync` (1), `bbView` (1)
 - **Uses names from 11 files:** `core/sheet.js` (5), `core/helpers.js` (3), `core/state.js` (2), `owner/owner.js` (2), `purchasing/suppliers.js` (2), `core/company-names.js` (1), `core/live-feed.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `purchasing/merchants.js` (1)
 - **Used by 1 files**
@@ -2068,7 +2068,7 @@ SEND A MERCHANT OR SUPPLIER: their details (as a PDF) and brochures, to clients,
 
 SUPPLIERS (owner list, copies sent only to chosen trades)
 
-- 579 lines, 25 KB. Declares 18 names, 6 used elsewhere.
+- 582 lines, 26 KB. Declares 18 names, 6 used elsewhere.
 - **Used elsewhere:** `supMaster` (6), `scheduleSupSync` (4), `openSupplier` (1), `SUP_CATS` (1), `suppliersView` (1), `syncSuppliers` (1)
 - **Uses names from 19 files:** `core/sheet.js` (5), `core/helpers.js` (4), `purchasing/merchants.js` (4), `purchasing/business-book.js` (3), `core/company-names.js` (2), `core/state.js` (2), `owner/owner.js` (2), `purchasing/makers.js` (2), `sales/acct-suppliers.js` (2), `core/live-feed.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `purchasing/merchants-csv.js` (1), `purchasing/orders.js` (1), `purchasing/price-order.js` (1), `purchasing/sup-send.js` (1), `sites/job-details.js` (1)
 - **Used by 10 files**

@@ -25,7 +25,7 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  ok(await p.locator('#main .sd-filebtn',{hasText:'Word estimate'}).count()===1,'Bring in a Word estimate is with the estimates');
  ok(/Wording, numbers, VAT & bank/.test(await p.innerText('#sd-set')),'the settings button is ⚙️ Wording, numbers, VAT & bank');
  await p.click('#sd-set');await p.waitForTimeout(400);
- ok(/Your letterhead and 📜 terms are in/.test(await p.innerText('#sheet'))&&await p.locator('#sheet .ss-lhfile').count()===0,'it points to Setup for the letterhead and terms');
+ ok(/Your letterhead and 📜 terms( and conditions)? are in/.test(await p.innerText('#sheet'))&&await p.locator('#sheet .ss-lhfile').count()===0,'it points to Setup for the letterhead and terms');
  await p.click('#f-cancel');await p.waitForTimeout(200);
  await p.click('.nl-b[data-s="money"]');await p.waitForTimeout(400);await p.click('#main .nl-go[data-t="sales"]');await p.waitForTimeout(500);
  ok(await p.isHidden('#sd-tabs')&&await p.locator('#main .sd-filebtn',{hasText:'Word estimate'}).count()===0,'from Accounts: just the invoices, no Estimates tab');

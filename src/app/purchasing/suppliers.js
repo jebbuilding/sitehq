@@ -169,8 +169,11 @@ async function syncSuppliers(onlyId) {
 let supSyncT = null;
 function scheduleSupSync() {
   if (!S.owner || !S.suppliersLoaded) return;
-  clearTimeout(supSyncT);
+  /* one already waiting runs as planned: the live feed asks every few seconds, and putting it back each time could stop
+     it ever running (the trades' merchants and address book not updating) */
+  if (supSyncT) return;
   supSyncT = setTimeout(() => {
+    supSyncT = null;
     syncSuppliers();
     syncSiteJobs();
     try {

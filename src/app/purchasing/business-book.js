@@ -67,8 +67,16 @@ function bbPayload(r) {
 }
 /* the trades' copies: added, changed or taken away to match the book (runs with the merchants' sync) */
 let bbSyncing = false;
+/* a change made while a sync is running is picked up by running again straight after */
+let bbAgain = false;
+/* copies written by this device, so one can be taken back before the live feed has shown it */
+const bbSent = {};
 async function bbSync() {
-  if (!S.owner || bbSyncing || !S.suppliersLoaded) return;
+  if (!S.owner || !S.suppliersLoaded) return;
+  if (bbSyncing) {
+    bbAgain = true;
+    return;
+  }
   bbSyncing = true;
   try {
     const M = bbMaster();
@@ -77,19 +85,25 @@ async function bbSync() {
       const have = bbCopies(S.data.signoffs[id]);
       for (const r of M) {
         const c = have.find((x) => x.bbId === r.id);
+        const key = id + "/" + r.id;
         if (bbAllowed(r, id)) {
-          if (!c || (c.updated || 0) !== (r.updated || 1))
+          if (!c || (c.updated || 0) !== (r.updated || 1)) {
+            if (bbSent[key] === (r.updated || 1)) continue;
             await S.db
               .doc("sheets/" + id + "/signoffs/bb-" + r.id)
               .set(bbPayload(r))
+              .then(() => (bbSent[key] = r.updated || 1))
               .catch(() => {});
-        } else if (c)
+          }
+        } else if (c || bbSent[key]) {
+          delete bbSent[key];
           await noBin(() =>
             S.db
-              .doc("sheets/" + id + "/signoffs/" + c.id)
+              .doc("sheets/" + id + "/signoffs/" + (c ? c.id : "bb-" + r.id))
               .delete()
               .catch(() => {}),
           );
+        }
       }
       for (const c of have)
         if (!M.some((r) => r.id === c.bbId))
@@ -102,6 +116,10 @@ async function bbSync() {
     }
   } finally {
     bbSyncing = false;
+    if (bbAgain) {
+      bbAgain = false;
+      setTimeout(bbSync, 0);
+    }
   }
 }
 /* everything in the book for whoever's looking: [{src: "bb"|"mer"|"firm", rec, name, cat, …}] */
