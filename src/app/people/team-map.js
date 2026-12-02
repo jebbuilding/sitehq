@@ -81,18 +81,32 @@ async function tmpOpen() {
       lon,
     });
   }
+  /* every merchant and each of its branches (James, Dec 2026: "no merchants comes up you should be able to select
+     merchant and all there location in the app should come up") – a merchant's address is kept in branch, its other
+     branches in branches [{ name, address }] */
   const mers = [];
   for (const m of S.suppliers || []) {
-    const pc = pcOf(m.postcode || "") || pcOf(m.address || "");
-    const ll = m.lat != null ? { lat: +m.lat, lon: +m.lon } : await geo(pc);
-    mers.push({
-      k: "mer",
-      st: "mer",
-      name: m.name || "Merchant",
-      pc,
-      lat: ll ? ll.lat : null,
-      lon: ll ? ll.lon : null,
-    });
+    const spots = [
+      {
+        nm: m.loc || "",
+        addr: [m.branch, m.address, m.postcode].filter(Boolean).join(" "),
+        main: m,
+      },
+    ].concat((m.branches || []).map((b) => ({ nm: b.name || "", addr: b.address || "" })));
+    for (const sp of spots) {
+      const pc = pcOf(sp.addr);
+      const ll =
+        sp.main && sp.main.lat != null ? { lat: +sp.main.lat, lon: +sp.main.lon } : await geo(pc);
+      mers.push({
+        k: "mer",
+        st: "mer",
+        name: (m.name || "Merchant") + (sp.nm ? " – " + sp.nm : ""),
+        sub: [m.cat, sp.addr].filter(Boolean).join(" · "),
+        pc,
+        lat: ll ? ll.lat : null,
+        lon: ll ? ll.lon : null,
+      });
+    }
   }
   const home = coHome();
   const nearest = (p, list) =>
@@ -109,11 +123,12 @@ async function tmpOpen() {
       ["people", "Just the team"],
       ["jobs", "Team and jobs"],
       ["mers", "Team and merchants"],
+      ["meronly", "Just the merchants"],
       ["all", "Everything"],
     ],
     f: "jobs",
     show: (p, f) =>
-      p.k === "person" ||
+      (f === "meronly" ? p.k === "mer" : p.k === "person") ||
       f === "all" ||
       (f === "jobs" && p.k === "job") ||
       (f === "mers" && p.k === "mer"),
@@ -126,10 +141,19 @@ async function tmpOpen() {
               .join(", "),
           )}</span>`
         : ""
+    }${
+      mers.some((p) => p.lat == null)
+        ? `<span class="who">Merchants not on the map (no postcode in their address): ${esc(
+            mers
+              .filter((p) => p.lat == null)
+              .map((p) => p.name)
+              .join(", "),
+          )}</span>`
+        : ""
     }`,
     card: (p) => {
       if (p.k !== "person")
-        return `<b>${esc(p.name)}</b><div class="who">${p.k === "job" ? "Live job" : "Merchant"}${p.pc ? " · " + esc(p.pc) : ""}</div>`;
+        return `<b>${esc(p.name)}</b><div class="who">${p.k === "job" ? "Live job" : "Merchant"}${p.k === "mer" && p.sub ? " · " + esc(p.sub) : p.pc ? " · " + esc(p.pc) : ""}</div>${p.k === "mer" && home ? `<div class="drow"><span>🏠 Head office</span><b>${fmt(smpMiles([p.lat, p.lon], home))}</b></div>` : ""}`;
       const ho = home ? smpMiles([p.lat, p.lon], home) : null;
       const nj = nearest(p, jobs);
       const nm = nearest(p, mers);

@@ -6,6 +6,8 @@ let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
 const extra=`store["sites/sm1"]={name:"5 Map Lane, Exmouth",lat:50.62,lon:-3.41};
 store["todos/sup-t1"]={kind:"supplier",name:"Test Timber",address:"1 Yard Road, Exeter EX2 7AA"};
+store["todos/sup-t2"]={kind:"supplier",name:"Test Builders Merchant",cat:"Builders merchant",loc:"Exmouth",branch:"3 Trade Park, Exmouth EX8 4AA",branches:[{name:"Exeter",address:"4 Depot Way, Exeter EX2 8BB"}]};
+store["todos/sup-t3"]={kind:"supplier",name:"Test No Postcode",branch:"Somewhere in town"};
 store["offapp/t-sub1"]={role:"sub",details:{fullName:"Pat Testsub",trade:"Plasterer",postcode:"EX8 3CC"}};
 store["todos/firm-t1"]={kind:"firm",name:"Test Roofing Ltd",trades:"Roofing",address:"2 Test Park, Exmouth EX8 5BB"};`;
 src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+extra);
@@ -23,11 +25,17 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(await p.locator('.sm-pin.emp').count()>=1,'a pin where each person lives');
  ok(await p.locator('.sm-pin.live').count()>=1,'with the live jobs');
  await p.click('#sm-f button[data-v="mers"]');await p.waitForTimeout(300);
- ok(await p.locator('.sm-pin.mer').count()===1&&await p.locator('.sm-pin.live').count()===0,'or the merchants instead');
+ ok(await p.locator('.sm-pin.mer').count()===3&&await p.locator('.sm-pin.live').count()===0,'or the merchants instead – each merchant from its address, and each of its other branches (James: "no merchants comes up")');
+ const mn=await p.evaluate(()=>[...document.querySelectorAll('.sm-pin.mer')].map(b=>b.getAttribute('aria-label')).join(', '));
+ ok(/Test Builders Merchant – Exmouth/.test(mn)&&/Test Builders Merchant – Exeter/.test(mn),'…named by branch ('+mn+')');
+ ok(/Merchants not on the map[^]*Test No Postcode/.test(await p.innerText('body')),'…and it says which merchants have no postcode to put them on the map');
+ await p.click('#sm-f button[data-v="meronly"]');await p.waitForTimeout(300);
+ ok(await p.locator('.sm-pin.mer').count()===3&&await p.locator('.sm-pin.emp').count()===0,'Just the merchants: all of them, without the team');
+ await p.screenshot({path:'h643-merchants.png'});
  await p.click('#sm-f button[data-v="all"]');await p.waitForTimeout(300);
  await p.evaluate(()=>document.querySelector('.sm-pin.emp').click());await p.waitForTimeout(300);
  const card=await p.innerText('#sm-card');console.log(card.replace(/\n+/g,' | '));
- ok(/Head office/.test(card)&&/Nearest job/.test(card)&&/Nearest merchant: Test Timber/.test(card),'tapping a person: head office, nearest job and merchant');
+ ok(/Head office/.test(card)&&/Nearest job/.test(card)&&/Nearest merchant: Test /.test(card),'tapping a person: head office, nearest job and merchant');
  ok(await p.locator('#sm-card a',{hasText:'Route'}).count()===1,'with 🚗 Route');
  await p.screenshot({path:'h643-team.png'});
  /* James (Nov 2026): "I need it for subcontractors and companies as well" */

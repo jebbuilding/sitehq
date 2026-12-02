@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 351 files, 7212 KB, 163779 lines.
+- 351 files, 7213 KB, 163803 lines.
 - 3243 names declared at the top level (the shared scope); 1562 of them are used by a file other than the one that declares them.
 - 3731 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
@@ -1654,7 +1654,7 @@ SUBCONTRACTOR AGREEMENT: fill in, both sign on the device (or print to sign), sa
 
 TEAM MAP: where everyone lives, against head office, the jobs and the merchants
 
-- 143 lines, 5.8 KB. Declares 1 names, 1 used elsewhere.
+- 167 lines, 7.1 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `tmpOpen` (1)
 - **Uses names from 8 files:** `sites/maps-pins.js` (3), `core/helpers.js` (2), `core/state.js` (2), `owner/owner.js` (2), `sites/map-people.js` (2), `core/company-names.js` (1), `sites/job-details.js` (1), `sites/sites-map.js` (1)
 - **Used by 1 files**
