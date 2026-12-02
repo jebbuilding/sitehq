@@ -556,3 +556,8 @@ body.sbs-on .viewer,body.sbs-on .sheet,body.sbs-on .fileview,body.sbs-on .scrim,
 body.sbs-on.sbs-dual{--sbs-w:50vw}
 @media (max-width:699px){body.sbs-on.sbs-dual{--sbs-w:0px;--sbs-h:50vh}}
 html.dual-copy .sbs-open{display:none}
+.csh-list .csh-lrow,.qcs-list .qcs-lrow{display:flex;gap:6px;align-items:stretch}
+.csh-list .csh-lrow .incrow,.qcs-list .qcs-lrow .incrow{flex:1;min-width:0}
+.csh-list .csh-ldel,.qcs-list .qcs-ldel{min-width:48px;min-height:44px;padding:0 8px;white-space:nowrap}
+.csh-list .csh-more,.qcs-list .qcs-more{margin-top:8px}
+.csh-page .csh-tdel,.qcs-page .qcs-tdel{min-height:44px;margin-left:auto}

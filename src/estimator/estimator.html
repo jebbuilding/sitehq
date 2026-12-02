@@ -73,6 +73,7 @@ textarea{width:100%;resize:vertical;min-height:72px}
 /* tabs: SiteHQ pills */
 .navbar{flex-wrap:wrap}.navbar nav.tabs{flex-basis:100%}
 .crumb{min-width:0;flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jobdel{min-height:44px;white-space:nowrap;padding:8px 6px}
 .crumbk{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .hometitle{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;font-size:20px;margin:0}
 .jc-bg{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;margin-top:4px;color:var(--ink)}
@@ -298,7 +299,7 @@ table.t input{width:80px;text-align:right;padding:6px 8px;font-family:var(--mono
 
   <div class="navbar" id="navbar" hidden>
   <button type="button" class="backbtn" id="backBtn" hidden aria-label="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span id="backLbl">Back</span></button>
-  <div class="crumb" id="crumb"></div>
+  <div class="crumb" id="crumb"></div><button type="button" class="linkdanger jobdel" id="jobDel" hidden>🗑 Delete this job</button>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" data-tab="docs" aria-selected="true">Job &amp; documents</button>
     <button role="tab" data-tab="measure" aria-selected="false">Measurements &amp; spec</button>
@@ -622,6 +623,8 @@ function setTab(t,o){o=o||{};if(!ALL_TABS.includes(t))t="home";
 function updateBack(){const b=$("#backBtn");if(!b)return;const sheet=!$("#sheet").hidden,t=S.tab;b.hidden=t==="home"&&!sheet;
   $("#backLbl").textContent=sheet?"Back":JOB_TABS.includes(t)?"All jobs":"Home";
   b.title=sheet?"Close this form":JOB_TABS.includes(t)?"Back to all jobs":"Back to the home page";
+  const jd=$("#jobDel");if(jd){const j0=job();jd.hidden=!(JOB_TABS.includes(S.tab)&&j0);if(j0){jd.dataset.id=j0.id;jd.textContent=DELARM.id===j0.id&&Date.now()-DELARM.t<4000?"Tap again to delete":"🗑 Delete this job"}
+    jd.onclick=()=>{const id=jd.dataset.id;if(!(DELARM.id===id&&Date.now()-DELARM.t<4000)){DELARM={id,t:Date.now()};jd.textContent="Tap again to delete";setTimeout(()=>{if(DELARM.id===id&&Date.now()-DELARM.t>=4000)jd.textContent="🗑 Delete this job"},4100);return}DELARM={id:"",t:0};deleteJob(id);setTab("home")}}
   const c=$("#crumb");if(c){const j=job();c.innerHTML=JOB_TABS.includes(t)&&j?`<span class="crumbk">Job</span> <b>${esc(j.title||"Untitled job")}</b>${j.isExample?' <span class="chip ex">Example</span>':""}`:SET_TABS.includes(t)?`<span class="crumbk">Price list &amp; settings</span>`:""}}
 function goBack(){if(!$("#sheet").hidden){closeSheet();return}goHome()}
 function goHome(){if(!$("#sheet").hidden)closeSheet();const cur=job();
@@ -667,7 +670,7 @@ function render(){renderHeader();updateBack();({home:renderHome,docs:renderDocs,
 
 /* ---------------- home: all jobs, then the price list and settings ---------------- */
 setInterval(()=>{if(S.tab==="home"&&Object.values(BG).some(b=>b.status==="queued"||b.status==="working"))renderHome()},60000);
-let HOMEQ="",BINOPEN=false,DELARM={id:"",t:0};
+let HOMEQ="",HOMEALL=false,BINOPEN=false,DELARM={id:"",t:0};
 /* 🗑 deleted jobs are kept for 30 days on this device, then go for good */
 const BIN_DAYS=30;
 function binLoad(){return (load("jpe.bin")||[]).filter(b=>b&&b.job&&Date.now()-(b.at||0)<BIN_DAYS*864e5)}
@@ -680,7 +683,9 @@ function deleteJob(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;
   save();renderHome();toast("“"+(j.title||"Untitled job")+"” deleted – you can put it back from Deleted jobs for "+BIN_DAYS+" days")}
 function renderHome(){
   const el=$("#tab-home"),q=HOMEQ.toLowerCase().trim();
-  const js=S.jobs.filter(j=>!q||[j.title,j.client,j.address,j.ref].join(" ").toLowerCase().includes(q));
+  const jsAll=S.jobs.filter(j=>!q||[j.title,j.client,j.address,j.ref].join(" ").toLowerCase().includes(q));
+  /* the last 7 jobs, or all of them (and every match when searching) */
+  const js=q||HOMEALL?jsAll:jsAll.slice(0,7);
   const mats=LIVE.on?(LIVE.ready?`${LIVE.mats.length} items${LIVE.settings&&LIVE.settings.lastRun?` · prices checked ${esc(fmtDay(LIVE.settings.lastRun))}`:""}`:"Loading…"):"Built-in prices";
   const sups=PR.ready?`${PR.suppliers.length} supplier${PR.suppliers.length===1?"":"s"} · ${Object.keys(PR.lists).length} price request${Object.keys(PR.lists).length===1?"":"s"}`:"Price requests and supplier price files";
   el.innerHTML=`
@@ -694,7 +699,7 @@ function renderHome(){
           ${(()=>{const st=bgState(j);return st?`<span class="jc-bg ${st.k}">${st.busy?'<span class="spin"></span>':""}${esc(st.text)}</span>`:""})()}
           <span class="jc-chips">${RUN&&j.id===S.cur?`<span class="chip live">Reading drawings in the page…</span>`:""}${j.isExample?'<span class="chip ex">Example</span>':""}${j.bench?'<span class="chip">Benchmark</span>':""}${nr?`<span class="chip warn">${nr} to check</span>`:""}${!j.items.length?`<span class="chip">${j.docs.length?`${j.docs.length} document${j.docs.length>1?"s":""}, not priced yet`:"Not started"}</span>`:""}</span></span>
         <span class="jc-fig">${T?`<b class="num">${fmt.format(T.net)}</b><small>+ VAT${T.optionalN?` · ${T.optionalN} optional`:""}</small><small>${j.items.length} lines${j.ref?` · ${esc(j.ref)}`:""}</small>`:`<small>${esc(j.ref||"")}</small>`}</span>
-      </button><button type="button" class="linkdanger jc-del" data-del-job="${esc(j.id)}" aria-label="Delete ${esc(j.title||"Untitled job")}">${DELARM.id===j.id&&Date.now()-DELARM.t<4000?"Tap again to delete":"🗑 Delete"}</button></div>`}).join("")||`<div class="empty">No jobs match “${esc(HOMEQ)}”.</div>`}</div>
+      </button><button type="button" class="linkdanger jc-del" data-del-job="${esc(j.id)}" aria-label="Delete ${esc(j.title||"Untitled job")}">${DELARM.id===j.id&&Date.now()-DELARM.t<4000?"Tap again to delete":"🗑 Delete"}</button></div>`}).join("")+(!q&&jsAll.length>7?`<button type="button" class="btn ghost" id="homeAll">${HOMEALL?"Show the last 7":"Show all "+jsAll.length+" jobs"}</button>`:"")||`<div class="empty">No jobs match “${esc(HOMEQ)}”.</div>`}</div>
     ${(()=>{const B=binLoad();if(!B.length)return "";return `<div><button type="button" class="btn ghost" id="binOpen" aria-expanded="${BINOPEN}">🗑 Deleted jobs (${B.length}) ${BINOPEN?"▾":"▸"}</button>
       ${BINOPEN?`<div class="small muted" style="margin:6px 0">Kept for ${BIN_DAYS} days after they're deleted, then gone for good.</div><div class="binlist">${B.map((b,i)=>`<div class="binrow"><span class="bn"><b>${esc(b.job.title||"Untitled job")}</b><br><span class="small muted">${esc([b.job.client,"deleted "+new Date(b.at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · "))}</span></span><button type="button" class="btn" data-bin-back="${i}">↩ Put it back</button><button type="button" class="linkdanger" data-bin-gone="${i}">Delete for good</button></div>`).join("")}</div>`:""}</div>`})()}
     <h2 class="hometitle" style="margin-top:8px">Price list &amp; settings</h2>
@@ -709,6 +714,7 @@ function renderHome(){
   const hq=$("#homeQ");if(hq)hq.oninput=()=>{HOMEQ=hq.value;renderHome();const n=$("#homeQ");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
   el.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openJob(b.dataset.open));
   el.querySelectorAll("[data-del-job]").forEach(b=>b.onclick=()=>{const id=b.dataset.delJob;if(!(DELARM.id===id&&Date.now()-DELARM.t<4000)){DELARM={id,t:Date.now()};b.textContent="Tap again to delete";setTimeout(()=>{if(b.isConnected&&DELARM.id===id&&Date.now()-DELARM.t>=4000)b.textContent="🗑 Delete"},4100);return}DELARM={id:"",t:0};deleteJob(id)});
+  const ha=$("#homeAll");if(ha)ha.onclick=()=>{HOMEALL=!HOMEALL;renderHome()};
   const bo=$("#binOpen");if(bo)bo.onclick=()=>{BINOPEN=!BINOPEN;renderHome()};
   el.querySelectorAll("[data-bin-back]").forEach(b=>b.onclick=()=>{const L=binLoad(),x=L[+b.dataset.binBack];if(!x)return;L.splice(+b.dataset.binBack,1);binSave(L);if(!L.length)BINOPEN=false;
     if(!S.jobs.some(j=>j.id===x.job.id))S.jobs.unshift(x.job);save();renderHome();toast("“"+(x.job.title||"Untitled job")+"” is back")});

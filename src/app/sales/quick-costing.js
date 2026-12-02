@@ -106,19 +106,43 @@ function qcsClient(D, c) {
 }
 /* the list: on 📐 Estimating */
 function qcsListHtml() {
-  const L = qcsAll();
+  const all = qcsAll();
+  const L = S.f.qcsAll ? all : all.slice(0, 7);
   return `<div class="card qcs-list"><div class="cardbody"><div class="qcs-lh"><b>🧮 Quick costings</b><button type="button" class="btn primary" id="qcs-new">＋ New quick costing</button></div>
     <div class="who">A simple costing sheet for smaller work: put in the labour, materials, plant, subcontractors and skips, and it totals everything with your mark-up and VAT – then make it an estimate in one tap.</div>
     ${
       L.length
         ? L.map((D) => {
             const t = qcsTotals(D);
-            return `<button type="button" class="incrow qcs-open" data-id="${esc(D.id)}"><span><b>${esc(D.name || "Quick costing")}</b><br><span class="who">${esc([D.site ? siteLabel(D.site) : D.client, D.updated ? new Date(D.updated).toLocaleDateString("en-GB") : ""].filter(Boolean).join(" · "))}${qcsEst(D) ? " · 📄 estimate " + esc(sdNo(qcsEst(D))) : ""}</span></span><b>${gbp(t.total)}</b></button>`;
+            return `<div class="qcs-lrow"><button type="button" class="incrow qcs-open" data-id="${esc(D.id)}"><span><b>${esc(D.name || "Quick costing")}</b><br><span class="who">${esc([D.site ? siteLabel(D.site) : D.client, D.updated ? new Date(D.updated).toLocaleDateString("en-GB") : ""].filter(Boolean).join(" · "))}${qcsEst(D) ? " · 📄 estimate " + esc(sdNo(qcsEst(D))) : ""}</span></span><b>${gbp(t.total)}</b></button><button type="button" class="linkdanger qcs-ldel" data-id="${esc(D.id)}" aria-label="Delete ${esc(D.name || "this costing")}">🗑</button></div>`;
           }).join("")
         : ""
-    }</div></div>`;
+    }${all.length > 7 ? `<button type="button" class="pillbtn qcs-more" id="qcs-more">${S.f.qcsAll ? "Show the last 7" : "Show all " + all.length}</button>` : ""}</div></div>`;
 }
 function qcsListWire() {
+  document.querySelectorAll(".qcs-ldel").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        if (b.dataset.armed !== "1") {
+          b.dataset.armed = "1";
+          b.textContent = "Tap again to delete";
+          return;
+        }
+        try {
+          await S.db.doc("todos/" + b.dataset.id).delete();
+          S.quickCosts = (S.quickCosts || []).filter((x) => x.id !== b.dataset.id);
+          toast("Deleted – it's in Deleted items for 30 days");
+          render();
+        } catch (er) {
+          toast("Couldn't delete it");
+        }
+      }),
+  );
+  if ($("qcs-more"))
+    $("qcs-more").onclick = () => {
+      S.f.qcsAll = !S.f.qcsAll;
+      render();
+    };
   if ($("qcs-new")) $("qcs-new").onclick = () => qcsOpen(qcsBlank());
   document.querySelectorAll(".qcs-open").forEach(
     (b) =>
@@ -148,7 +172,7 @@ function qcsOpen(D, saved) {
   const row = (l) =>
     `<div class="qcs-row" data-id="${esc(l.id)}"><input class="qcs-d" value="${esc(l.d)}" maxlength="120" placeholder="${esc((QCS_SECTIONS.find((x) => x[0] === l.s) || [])[2] || "")}" aria-label="What"><input class="qcs-q" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.q))}" aria-label="How many"><select class="qcs-u" aria-label="Unit">${QCS_UNITS.map((u) => `<option${u === l.u ? " selected" : ""}>${esc(u)}</option>`).join("")}</select><input class="qcs-r" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(l.r))}" placeholder="£ each" aria-label="Cost of one £"><b class="qcs-lt">${qcsLine(l) ? gbp(qcsLine(l)) : ""}</b><button type="button" class="linkdanger qcs-x" aria-label="Take this line out">✕</button></div>`;
   openViewer(`<div class="qcs-page" id="qcs">
-    <div class="actions"><button type="button" class="btn" id="qcs-back">‹ All quick costings</button>${sbsBtnHtml("qcs-sbs")}</div>
+    <div class="actions"><button type="button" class="btn" id="qcs-back">‹ All quick costings</button>${QCS_CUR.saved ? `<button type="button" class="linkdanger qcs-tdel" id="qcs-tdel">🗑 Delete</button>` : ""}${sbsBtnHtml("qcs-sbs")}</div>
     <h2>🧮 ${esc(D.name || "New quick costing")}</h2>
     <div class="card"><div class="qcs-g">
       ${f("name", "Name", D.name, 'maxlength="80" autocomplete="off" placeholder="e.g. 14 Mill Lane – new patio"')}
@@ -344,6 +368,20 @@ function qcsWire() {
     qcsSaveSoon();
     toast("Copied – change what you need");
   };
+  if ($("qcs-tdel"))
+    $("qcs-tdel").onclick = (e) => {
+      const b = e.currentTarget;
+      if (b.dataset.armed !== "1") {
+        b.dataset.armed = "1";
+        b.textContent = "Tap again to delete it";
+        return;
+      }
+      const d = $("qcs-del");
+      if (d) {
+        d.dataset.armed = "1";
+        d.click();
+      }
+    };
   if ($("qcs-del"))
     $("qcs-del").onclick = async (e) => {
       const b = e.currentTarget;

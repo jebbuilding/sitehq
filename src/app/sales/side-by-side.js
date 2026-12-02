@@ -11,29 +11,32 @@ export { SBS, SBS_APP, sbsBtnHtml, sbsClose, sbsOpen };
    along the bottom) showing an enquiry or client: what they want, their budget, contact details and their plans,
    photos and documents – a plan opens inside the panel (zoom in and out), so the costing sheet, the estimate or the
    estimator stays open next to it. The panel stays put while he moves round the app, until he closes it. */
-const SBS = { on: false, sel: "", file: null, zoom: 1, gen: 0 };
+const SBS = { on: false, sel: "", file: null, zoom: 1, gen: 0, only: "" };
 /* the panel's choice that shows a whole second SiteHQ (core/dual-screen.js) */
 const SBS_APP = "__app";
 function sbsList() {
   try {
-    return ejpEnquiries();
+    const L = ejpEnquiries();
+    /* from the estimator: just the Jobs to cost (stage "visit") */
+    return SBS.only ? L.filter((x) => x.st === SBS.only) : L;
   } catch (e) {
     return [];
   }
 }
 /* open the panel, on an enquiry if given (a client id or an enquiry id), else the last one looked at */
-function sbsOpen(id) {
+function sbsOpen(id, only) {
+  SBS.only = id === SBS_APP ? "" : only || "";
   const L = sbsList();
   const want = id || SBS.sel || store.get("jeb.sbsSel", "");
   const hit = L.find((x) => x.id === want) || L.find((x) => x.clientId === want);
   SBS.sel =
-    want === SBS_APP && dualOk()
+    want === SBS_APP && dualOk() && !SBS.only
       ? SBS_APP
       : hit
         ? hit.id
         : L.length
           ? L[0].id
-          : dualOk()
+          : dualOk() && !SBS.only
             ? SBS_APP
             : "";
   store.set("jeb.sbsSel", SBS.sel);
@@ -72,8 +75,8 @@ function sbsDraw() {
   el.classList.toggle("sbs-in-app", app);
   document.body.classList.toggle("sbs-dual", app);
   if (app && !ab.firstChild) ab.appendChild(dualFrame());
-  const top = `<div class="sbs-top"><b class="sbs-h">◧ Beside</b><select id="sbs-pick" aria-label="What to show beside">${
-    dualOk()
+  const top = `<div class="sbs-top"><b class="sbs-h">${SBS.only === "visit" ? "📐 Jobs to cost" : "◧ Beside"}</b><select id="sbs-pick" aria-label="What to show beside">${
+    dualOk() && !SBS.only
       ? `<option value="${SBS_APP}"${app ? " selected" : ""}>🖥 Second screen – any part of SiteHQ</option>`
       : ""
   }${
@@ -82,7 +85,7 @@ function sbsDraw() {
           (x) =>
             `<option value="${esc(x.id)}"${x.id === SBS.sel ? " selected" : ""}>${esc([x.client, x.title].filter(Boolean).join(" – "))}</option>`,
         ).join("")
-      : `<option value="">No enquiries or clients yet</option>`
+      : `<option value="">${SBS.only ? "No jobs to cost right now" : "No enquiries or clients yet"}</option>`
   }</select><button type="button" class="iconbtn sbs-x" id="sbs-x" aria-label="Close the side panel">✕</button></div>`;
   if (app) {
     el.innerHTML = top;
@@ -107,7 +110,7 @@ function sbsDraw() {
     return;
   }
   if (!e) {
-    el.innerHTML = `${top}<div class="sbs-body"><div class="who">Add an enquiry and it can be kept open here while you cost or estimate it.</div></div>`;
+    el.innerHTML = `${top}<div class="sbs-body"><div class="who">${SBS.only ? "No jobs to cost right now – a job shows here once it's moved to Job to cost." : "Add an enquiry and it can be kept open here while you cost or estimate it."}</div></div>`;
     sbsWire();
     return;
   }
@@ -216,6 +219,6 @@ async function sbsShowFile(f) {
   }
 }
 /* the ◧ button the costing sheet, quick costing, estimating and a client's page show */
-function sbsBtnHtml(id) {
-  return `<button type="button" class="btn sbs-open" id="${id}">◧ Enquiry &amp; plans beside</button>`;
+function sbsBtnHtml(id, label) {
+  return `<button type="button" class="btn sbs-open" id="${id}">${label || "◧ Enquiry &amp; plans beside"}</button>`;
 }

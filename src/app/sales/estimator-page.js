@@ -177,6 +177,7 @@ function ejpEnquiries() {
         summary: j.desc || j.work || "",
         budget: j.budget || "",
         stage: clStage(j.stage || c.stage),
+        st: j.stage || c.stage || "",
         files: fl,
       });
       out.push(one(c.id, c));
@@ -219,9 +220,9 @@ function ejpOpen() {
   if (!ownerMode()) return;
   setEjpPlatform(ejpPlatform());
   openViewer(
-    `<div class="ejp-page"><div class="ejp-top"><b>📐 Job Pack Estimator</b><span class="who">Its jobs are kept on this device; its price list and settings are kept in SiteHQ.</span>${sbsBtnHtml("ejp-sbs")}<label class="btn fhpickbtn ejp-imp">📥 Bring in from the old estimator<input type="file" id="ejp-in" accept=".json,application/json"></label></div><iframe id="ejp-frame" class="ejp-frame" title="Job Pack Estimator"></iframe></div>`,
+    `<div class="ejp-page"><div class="ejp-top"><b>📐 Job Pack Estimator</b><span class="who">Its jobs are kept on this device; its price list and settings are kept in SiteHQ.</span>${sbsBtnHtml("ejp-sbs", "◧ Enquiry &amp; plans")}<label class="btn fhpickbtn ejp-imp">📥 Bring in from the old estimator<input type="file" id="ejp-in" accept=".json,application/json"></label></div><iframe id="ejp-frame" class="ejp-frame" title="Job Pack Estimator"></iframe></div>`,
   );
-  $("ejp-sbs").onclick = () => sbsOpen();
+  $("ejp-sbs").onclick = () => sbsOpen("", "visit");
   const f = $("ejp-frame");
   /* the estimator finds its platform as soon as it starts, before its own code runs */
   const boot = "<script>try{window.claude=parent.__ejpClaude}catch(e){}<" + "/script>";

@@ -187,15 +187,41 @@ function cshPrices(skipId) {
 }
 /* the list: on 📐 Estimating */
 function cshListHtml() {
-  const L = cshAll();
+  const all = cshAll();
+  const L = S.f.cshAll ? all : all.slice(0, 7);
   return `<div class="card csh-list"><div class="cardbody"><div class="csh-lh"><b>📊 Costing sheets</b><span class="csh-lb"><label class="btn fhpickbtn csh-imp">📥 Bring in a spreadsheet<input type="file" id="csh-in" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" multiple></label><button type="button" class="btn primary" id="csh-new">＋ New costing sheet</button></span></div>
     <div class="who">Price a whole job stage by stage, like your spreadsheets: the materials and labour for each stage, all totalled with your mark-ups and VAT – then make it an estimate. Bring in your old spreadsheets to copy from.</div>
     ${L.map((D) => {
       const t = cshTotals(D);
-      return `<button type="button" class="incrow csh-open" data-id="${esc(D.id)}"><span><b>${esc(D.name || "Costing sheet")}</b><br><span class="who">${esc([D.site ? siteLabel(D.site) : D.client, D.updated ? new Date(D.updated).toLocaleDateString("en-GB") : ""].filter(Boolean).join(" · "))}${cshEst(D) ? " · 📄 estimate " + esc(sdNo(cshEst(D))) : ""}</span></span><b>${gbp(t.total)}</b></button>`;
-    }).join("")}</div></div>`;
+      return `<div class="csh-lrow"><button type="button" class="incrow csh-open" data-id="${esc(D.id)}"><span><b>${esc(D.name || "Costing sheet")}</b><br><span class="who">${esc([D.site ? siteLabel(D.site) : D.client, D.updated ? new Date(D.updated).toLocaleDateString("en-GB") : ""].filter(Boolean).join(" · "))}${cshEst(D) ? " · 📄 estimate " + esc(sdNo(cshEst(D))) : ""}</span></span><b>${gbp(t.total)}</b></button><button type="button" class="linkdanger csh-ldel" data-id="${esc(D.id)}" aria-label="Delete ${esc(D.name || "this costing sheet")}">🗑</button></div>`;
+    }).join(
+      "",
+    )}${all.length > 7 ? `<button type="button" class="pillbtn csh-more" id="csh-more">${S.f.cshAll ? "Show the last 7" : "Show all " + all.length}</button>` : ""}</div></div>`;
 }
 function cshListWire() {
+  document.querySelectorAll(".csh-ldel").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        if (b.dataset.armed !== "1") {
+          b.dataset.armed = "1";
+          b.textContent = "Tap again to delete";
+          return;
+        }
+        try {
+          await S.db.doc("todos/" + b.dataset.id).delete();
+          S.costSheets = (S.costSheets || []).filter((x) => x.id !== b.dataset.id);
+          toast("Deleted – it's in Deleted items for 30 days");
+          render();
+        } catch (er) {
+          toast("Couldn't delete it");
+        }
+      }),
+  );
+  if ($("csh-more"))
+    $("csh-more").onclick = () => {
+      S.f.cshAll = !S.f.cshAll;
+      render();
+    };
   if ($("csh-new")) $("csh-new").onclick = () => cshOpen(cshBlank());
   if ($("csh-in"))
     $("csh-in").onchange = async (e) => {
@@ -249,7 +275,7 @@ function cshOpen(D, saved) {
       <div class="csh-adds">${CSH_KINDS.map(([k, ic, n]) => `<button type="button" class="pillbtn csh-add" data-k="${k}">＋ ${ic} ${esc(n)}</button>`).join("")}</div></div></details>`;
   };
   openViewer(`<div class="csh-page" id="csh">
-    <div class="actions"><button type="button" class="btn" id="csh-back">‹ Estimating</button>${sbsBtnHtml("csh-sbs")}</div>
+    <div class="actions"><button type="button" class="btn" id="csh-back">‹ Estimating</button>${CSH_CUR.saved ? `<button type="button" class="linkdanger csh-tdel" id="csh-tdel">🗑 Delete</button>` : ""}${sbsBtnHtml("csh-sbs")}</div>
     <h2>📊 ${esc(D.name || "New costing sheet")}</h2>
     ${D.from ? `<div class="who">Brought in from ${esc(D.from)}.</div>` : ""}
     <div class="card"><div class="csh-g">
@@ -591,6 +617,20 @@ function cshWire() {
     cshSaveSoon();
     toast("Copied – change what you need for the new job");
   };
+  if ($("csh-tdel"))
+    $("csh-tdel").onclick = (e) => {
+      const b = e.currentTarget;
+      if (b.dataset.armed !== "1") {
+        b.dataset.armed = "1";
+        b.textContent = "Tap again to delete it";
+        return;
+      }
+      const d = $("csh-del");
+      if (d) {
+        d.dataset.armed = "1";
+        d.click();
+      }
+    };
   if ($("csh-del"))
     $("csh-del").onclick = async (e) => {
       const b = e.currentTarget;

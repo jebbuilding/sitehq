@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 348 files, 7153 KB, 162493 lines.
+- 348 files, 7158 KB, 162575 lines.
 - 3198 names declared at the top level (the shared scope); 1549 of them are used by a file other than the one that declares them.
 - 3690 file-to-file dependencies (file A uses at least one name from file B).
 - 32 statements run while the page loads, all in `core/boot.js`.
@@ -2373,7 +2373,7 @@ COST PLUS STATEMENTS: a signed statement of a cost-plus job's costs for a period
 
 COSTING SHEET: a whole job priced stage by stage – materials and labour for each stage, totalled like James's spreadsheets
 
-- 1308 lines, 51 KB. Declares 49 names, 4 used elsewhere.
+- 1348 lines, 53 KB. Declares 49 names, 4 used elsewhere.
 - **Used elsewhere:** `cshForClient` (1), `cshForSite` (1), `cshListHtml` (1), `cshListWire` (1)
 - **Uses names from 21 files:** `core/helpers.js` (5), `sales/sales-calc.js` (4), `core/state.js` (2), `core/viewer.js` (2), `owner/owner.js` (2), `people/companies.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `sales/side-by-side.js` (2), `sites/job-details.js` (2), `core/tabs-week.js` (1), `files/outbox.js` (1), `files/print.js` (1), `owner/company-details.js` (1), `people/employment-types.js` (1), `safety/site-inductions.js` (1), `sales/estimator-page.js` (1), `sales/quick-costing.js` (1), `sales/sales-edit.js` (1), `sites/summary.js` (1), `timesheets/day-work-xlsx.js` (1)
 - **Used by 3 files**
@@ -2427,7 +2427,7 @@ EST PREVIEW: see an estimate or invoice as it will print, before printing or sav
 
 ESTIMATING: the place kept for James's Job Pack Estimator
 
-- 24 lines, 1.9 KB. Declares 2 names, 2 used elsewhere.
+- 24 lines, 2.0 KB. Declares 2 names, 2 used elsewhere.
 - **Used elsewhere:** `EST_LINK` (1), `estView` (1)
 - **Uses names from 5 files:** `sales/costing-sheet.js` (2), `sales/quick-costing.js` (2), `sales/side-by-side.js` (2), `core/helpers.js` (1), `sales/estimator-page.js` (1)
 - **Used by 2 files**
@@ -2436,7 +2436,7 @@ ESTIMATING: the place kept for James's Job Pack Estimator
 
 ESTIMATOR PAGE: the Job Pack Estimator inside SiteHQ, as it is, keeping its data in SiteHQ's database
 
-- 289 lines, 12 KB. Declares 12 names, 3 used elsewhere.
+- 290 lines, 12 KB. Declares 12 names, 3 used elsewhere.
 - **Used elsewhere:** `ejpDb` (1), `ejpEnquiries` (1), `ejpOpen` (1)
 - **Uses names from 10 files:** `core/helpers.js` (2), `core/state.js` (2), `sales/side-by-side.js` (2), `clients/clients.js` (1), `core/viewer.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `photos/photos.js` (1), `sales/estimator-src.js` (1), `survey/door-window-survey.js` (1)
 - **Used by 3 files**
@@ -2445,7 +2445,7 @@ ESTIMATOR PAGE: the Job Pack Estimator inside SiteHQ, as it is, keeping its data
 
 ESTIMATOR SOURCE: the Job Pack Estimator's page as it is, made by the build from src/estimator/estimator.html
 
-- 4 lines, 305 KB. Declares 1 names, 1 used elsewhere.
+- 4 lines, 306 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `EJP_SRC` (1)
 - **Uses names from 0 files:** none
 - **Used by 1 files**
@@ -2544,7 +2544,7 @@ PAYMENT PLAN: an estimate paid in percentages – deposit, stages, final – eac
 
 QUICK COSTING: a simple costing sheet for smaller jobs – lines in, everything totalled, then the estimate
 
-- 412 lines, 18 KB. Declares 21 names, 5 used elsewhere.
+- 450 lines, 20 KB. Declares 21 names, 5 used elsewhere.
 - **Used elsewhere:** `qcsClient` (1), `qcsForClient` (1), `qcsForSite` (1), `qcsListHtml` (1), `qcsListWire` (1)
 - **Uses names from 10 files:** `core/helpers.js` (5), `sales/sales-calc.js` (4), `core/state.js` (2), `core/viewer.js` (2), `sales/side-by-side.js` (2), `core/tabs-week.js` (1), `files/outbox.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 4 files**
@@ -2643,7 +2643,7 @@ ESTIMATES & INVOICES (owner): money in – an overview like an accounts package,
 
 SIDE BY SIDE: an enquiry's details and plans in a panel beside whatever is open (costing, estimating)
 
-- 221 lines, 9.0 KB. Declares 10 names, 5 used elsewhere.
+- 224 lines, 9.4 KB. Declares 10 names, 5 used elsewhere.
 - **Used elsewhere:** `sbsOpen` (6), `sbsBtnHtml` (4), `SBS` (1), `SBS_APP` (1), `sbsClose` (1)
 - **Uses names from 6 files:** `core/helpers.js` (3), `files/in-app-files.js` (3), `core/dual-screen.js` (2), `core/state.js` (1), `files/files.js` (1), `sales/estimator-page.js` (1)
 - **Used by 6 files**

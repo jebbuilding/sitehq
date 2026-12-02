@@ -13,12 +13,12 @@ function estView() {
   $("main").innerHTML = `${cshListHtml()}${qcsListHtml()}<div class="empty" style="text-align:left">
     <strong>📐 Job Pack Estimator</strong>
     Your estimator, here in SiteHQ: jobs, take-offs, rates, the price list, suppliers and the quotation, as it was. Its jobs are kept on this device; its price list and settings in SiteHQ.
-    <div class="actions" style="margin-top:12px"><button type="button" class="btn primary" id="ejp-go">📐 Open the Job Pack Estimator</button>${sbsBtnHtml("est-sbs")}<a class="btn" href="${EST_LINK}" target="_blank" rel="noopener">The old one (for reading drawings in the background)</a></div>
+    <div class="actions" style="margin-top:12px"><button type="button" class="btn primary" id="ejp-go">📐 Open the Job Pack Estimator</button>${sbsBtnHtml("est-sbs", "◧ Enquiry &amp; plans")}<a class="btn" href="${EST_LINK}" target="_blank" rel="noopener">The old one (for reading drawings in the background)</a></div>
     <div class="who" style="margin-top:8px">First time: in the old one tap <b>📤 Move to SiteHQ</b> (on its home page, under Price list &amp; settings) on the iPad that has your jobs, then open it here and tap <b>📥 Bring in from the old estimator</b>.</div>
     <div class="who" style="margin-top:12px">Estimates you send to clients are still made in 💰 Estimates &amp; invoices.</div>
   </div>`;
   cshListWire();
   qcsListWire();
   $("ejp-go").onclick = () => ejpOpen();
-  $("est-sbs").onclick = () => sbsOpen();
+  $("est-sbs").onclick = () => sbsOpen("", "visit");
 }
