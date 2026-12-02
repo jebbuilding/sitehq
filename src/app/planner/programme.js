@@ -1,14 +1,16 @@
 /* ================= PROGRAMME: a job's stages in order, linked ("can't start until…"), with delay days; dates move when one slips ================= */
-import { $, addDays, esc, iso, parse, shortDay, toast } from "../core/helpers.js";
+import { $, addDays, esc, iso, parse, shortDay, store, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId } from "../files/outbox.js";
 import { LLD } from "./long-lead.js";
+import { pgcHtml, pgcPdf, pgcWire } from "./programme-chart.js";
 import { STH } from "./stage-history.js";
+import { siteLabel } from "../sites/job-details.js";
 import { sdiSlug } from "../sites/site-diary.js";
 import { siteClient } from "../sites/summary.js";
-export { pgCalc, pgClientHtml, pgHtml, pgRec, pgWire, pgWorkBetween };
+export { pgCalc, pgClientHtml, pgHtml, pgOnWork, pgRec, pgWire, pgWorkBetween };
 /* On a site's 📊 Programme tab James lists the stages (or starts from a typical extension, loft or kitchen), each with
    how many working days it takes, what it can't start until (an earlier stage finishing, or the same day as one), and
    any delay days. The dates work themselves out from the start date, Monday to Friday. When a stage runs over (its
@@ -69,6 +71,8 @@ const pgRec = (site) => (S.programmes || []).find((p) => p.id === pgId(site)) ||
 /* what the table shows: the unsaved changes if there are any, else the saved programme */
 const pgCur = (site) => (pgRec(site) && pgDrafts[pgId(site)]) || pgRec(site);
 const pgIsWork = (d) => d.getDay() !== 0 && d.getDay() !== 6;
+/* the programme shown as the 📊 Chart or the 📋 Table (James, Dec 2026) – remembered on this device */
+const pgChart = () => store.get("jeb.pgview", "tbl") === "chart";
 /* the first working day on or after a date */
 function pgOnWork(ds) {
   const d = parse(ds);
@@ -139,6 +143,9 @@ function pgHtml(site) {
   const c = siteClient(site);
   const unsaved = !!pgDrafts[pgId(site)];
   return `<div class="pg">${unsaved ? `<div class="pg-unsaved" role="status"><b>Changes not saved yet</b><span class="who">Tap Save to keep them and move the planner.</span><span class="actions"><button type="button" class="btn primary" id="pg-save2">💾 Save</button><button type="button" class="btn" id="pg-undo">Undo changes</button></span></div>` : ""}<div class="pg-top"><label for="pg-start">Job starts<input id="pg-start" type="date" value="${esc(pr.start || "")}"></label><span class="who">Finishes <b>${esc(shortDay(hi))}</b> · ${pgWorkBetween(lo, hi) + 1} working days${st.some(late) ? ` · <span class="pg-late">${Math.max(...st.map(late))} days later than first planned</span>` : ""}</span></div>
+    <div class="seg pg-view" style="margin:8px 0"><button type="button" data-v="tbl" aria-pressed="${!pgChart()}">📋 Table</button><button type="button" data-v="chart" aria-pressed="${pgChart()}">📊 Chart</button></div>
+    ${pgChart() ? pgcHtml(site, pr, dt) : ""}
+    <div class="pg-tblw"${pgChart() ? " hidden" : ""}>
     <div class="tablewrap"><table class="pg-tbl"><thead><tr><th>#</th><th>Stage</th><th>Days</th><th>Can't start until</th><th>Delay</th><th>Dates</th><th>Done</th><th>Client sees</th><th></th></tr></thead><tbody>${st
       .map((s, i) => {
         const d = dt[s.id];
@@ -162,8 +169,9 @@ function pgHtml(site) {
         <td><button type="button" class="linkdanger pg-x" aria-label="Remove stage ${i + 1}">✕</button></td></tr>`;
       })
       .join("")}</tbody></table></div>
+    </div>
     <div class="actions"><button type="button" class="btn" id="pg-add">+ Add a stage</button></div>
-    <div class="pg-gantt" aria-label="Programme chart">${st
+    <div class="pg-gantt" aria-label="Programme chart"${pgChart() ? " hidden" : ""}>${st
       .map((s, i) => {
         const d = dt[s.id];
         const l = pos(d.from),
@@ -172,7 +180,7 @@ function pgHtml(site) {
       })
       .join("")}</div>
     <label class="inl"><input type="checkbox" id="pg-client"${pr.toClient ? " checked" : ""}${c && c.portalUid ? "" : " disabled"}> ${c ? `${esc(c.name)} can see the programme in their portal` : "No client linked to this site"}${c && !c.portalUid ? " (once they join the portal)" : ""} – only the stages ticked "Client sees"; untick one to keep it to you and the trades</label>
-    <div class="actions"><button type="button" class="btn primary" id="pg-save">Save and put on the planner</button><button type="button" class="btn" id="pg-hist">📈 How long stages really take</button><button type="button" class="linkdanger" id="pg-del">Delete the programme</button></div>
+    <div class="actions"><button type="button" class="btn primary" id="pg-save">Save and put on the planner</button><button type="button" class="btn" id="pg-pdf">📄 Programme PDF (A3)</button><button type="button" class="btn" id="pg-hist">📈 How long stages really take</button><button type="button" class="linkdanger" id="pg-del">Delete the programme</button></div>
     <div class="who">Change a stage's days, what it waits for, or add delay days – the dates after it move. Tap Done when a stage finishes; if it finished late, put the real date and everything after it moves.</div></div>
     ${LLD.html(site)}`;
 }
@@ -211,6 +219,7 @@ async function pgSave(site, pr, quiet) {
   const keep = new Set();
   for (const s of pr.stages) {
     const pid = "prg-" + sdiSlug(site) + "-" + s.id;
+    if (s.kind === "wait") continue;
     keep.add(pid);
     const d = dt[s.id];
     const ex = (S.plan || []).find((p) => p.id === pid);
@@ -452,6 +461,24 @@ function pgWire(site) {
       delete pgDrafts[pgId(site)];
       toast("Changes undone");
       render();
+    };
+  /* 📋 Table / 📊 Chart (remembered on this device), the chart's dragging, and the A3 PDF (planner/programme-chart.js) */
+  document.querySelectorAll(".pg-view button").forEach(
+    (b) =>
+      (b.onclick = () => {
+        store.set("jeb.pgview", b.dataset.v);
+        render();
+      }),
+  );
+  if (pgChart()) pgcWire(site, () => pgRead(pgCur(site)), redo);
+  if ($("pg-pdf"))
+    $("pg-pdf").onclick = async () => {
+      try {
+        const blob = await pgcPdf(site, pgRead(pgCur(site)));
+        await S.dl.save({ filename: "Programme – " + siteLabel(site) + ".pdf", data: blob });
+      } catch (e) {
+        toast("Couldn't make the PDF");
+      }
     };
   /* how long each kind of stage really took on past jobs (planner/stage-history.js) */
   if ($("pg-hist")) $("pg-hist").onclick = () => STH.report();
