@@ -53,6 +53,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(/Sam Test/.test(give)&&/TE57 VAN/.test(give)&&/Test Insure Ltd/.test(give)&&/TP-123/.test(give),'📋 Give them these: his name, the van reg, insurer and policy, from his van');
  ok(/Don't say whose fault/.test(await t.innerText('.vac-first')),'…reminds him what to do first');
  ok(await t.locator('.vac-shot').count()===7,'📷 7 photo prompts (the scene, our damage, theirs, their plate…)');
+ ok(await t.isVisible('.vac-shot-h b:has-text("Our van – the damage")')&&await t.isVisible('.vac-shot-h b:has-text("Where it happened")')&&await t.isVisible('.vac-shot-h b:has-text("The other vehicle – the damage")'),'each photo box has its prompt in bold above the buttons (James: "have prompts in bold like van damage, area accident happened, other vehicle damage")');
  await t.waitForTimeout(800);
  const pr=id=>t.$eval(id+' [aria-pressed=true]',b=>b.dataset.v).catch(()=>'');
  ok((await pr('#vac-wx'))==='wet'&&(await pr('#vac-light'))==='day'&&await t.isVisible('#vac-wxnote'),'the weather and light are filled in from where he is (wet, daylight)');

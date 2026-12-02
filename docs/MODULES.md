@@ -2257,7 +2257,7 @@ TRAINING & TOOLBOX TALKS
 
 VAN ACCIDENT: a road accident report from SOS – what to give, what to take, the photos to get
 
-- 415 lines, 18 KB. Declares 10 names, 2 used elsewhere.
+- 415 lines, 19 KB. Declares 10 names, 2 used elsewhere.
 - **Used elsewhere:** `vacOpen` (2), `vacRows` (1)
 - **Uses names from 11 files:** `core/helpers.js` (7), `core/sheet.js` (6), `photos/photos.js` (3), `core/state.js` (2), `files/outbox.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `people/personal-details.js` (1), `safety/sos.js` (1)
 - **Used by 2 files**

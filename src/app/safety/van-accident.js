@@ -35,20 +35,20 @@ const VAC_HOW = [
 const VAC_SHOTS = [
   [
     "scene",
-    "The whole scene",
+    "Where it happened – the whole scene",
     "From a distance: both vehicles where they stopped, before they're moved if it's safe",
   ],
-  ["ours", "Damage to our van", "Close up, then from further back so it shows where on the van"],
+  ["ours", "Our van – the damage", "Close up, then from further back so it shows where on the van"],
   [
     "theirs",
-    "Damage to their vehicle or the property",
+    "The other vehicle – the damage (or the property hit)",
     "Every dent and scrape, close up and further back",
   ],
   ["plate", "Their number plate", "Front or back, so the reg is clear"],
   ["docs", "Their insurance or driving licence", "Only if they show you – or write it down below"],
   [
     "road",
-    "The road",
+    "The road – signs, lines and marks",
     "Signs, lines, the junction, skid marks, debris, anything blocking the view",
   ],
   [
@@ -121,7 +121,7 @@ function vacOpen() {
       <div class="grid2" id="vac-polbox" hidden>${inp("vac-officer", "Officer's name and number")}${inp("vac-ref", "Police reference")}</div>
     </section>
     <section class="vac-sec"><h4>📷 Photos to take</h4><div class="who">Tap each one and take the photos. Get as many as you can before anything is moved – if it's safe.</div>
-      ${VAC_SHOTS.map(([k, l, h]) => `<label class="vac-shot" for="vac-p-${k}"><span><b>${esc(l)}</b><small class="who">${esc(h)}</small><small class="vac-n" id="vac-n-${k}"></small></span><span class="pillbtn">📷 Add</span><input id="vac-p-${k}" class="vac-file" type="file" accept="image/*" multiple></label>`).join("")}
+      ${VAC_SHOTS.map(([k, l, h]) => `<div class="vac-shot"><div class="vac-shot-h"><b>📷 ${esc(l)}</b><small class="who">${esc(h)}</small></div><label for="vac-p-${k}" class="vac-shot-l"><span class="pillbtn">📷 Add photos</span><input id="vac-p-${k}" class="vac-file" type="file" accept="image/*" multiple aria-label="Photos: ${esc(l)}"></label><small class="vac-n" id="vac-n-${k}"></small></div>`).join("")}
     </section>
     <section class="vac-sec"><h4>📍 Where and when</h4>
       <div class="grid2"><label for="vac-date">Date<input id="vac-date" type="date" value="${iso(new Date())}"></label><label for="vac-time">Time<input id="vac-time" type="time" value="${nowHM()}"></label></div>
