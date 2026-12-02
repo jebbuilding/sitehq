@@ -88,6 +88,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(await o.isVisible('#sosbtn'),'James has 🆘 SOS too');
  await o.click('#sosbtn');await o.waitForTimeout(800);
  ok(await o.isVisible('.sos-box')&&!(await o.evaluate(()=>!!(window.__st['sheets/owner']||{}).sos)),'…and opening it himself records nothing');
+ ok(await o.isVisible('.sos-box .sos-biz')&&!/Your details/.test(await o.innerText('.sos-box')),'His SOS shows the business details, not his own (James: "in sos it should have the business details not my details")');
  await o.click('.sos-uedit');await o.waitForTimeout(300);await o.fill('#sos-u-water','01234 000999');await o.fill('#sos-u-wn','Test Water');await o.click('.sos-u-ok');await o.waitForTimeout(600);
  ok(await o.isVisible('.sos-box a[href="tel:01234000999"]')&&/Test Water/.test(await o.innerText('.sos-box'))&&(await o.evaluate(()=>(window.__st['settings/app'].emgNums||{}).water))==='01234 000999','James can change the leak numbers (✏️), for everyone');
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}

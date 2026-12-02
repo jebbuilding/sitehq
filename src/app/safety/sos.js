@@ -242,11 +242,22 @@ function sosDraw(d) {
           : `<div class="who">Waiting for your location to find the nearest A&amp;E…</div>`
       }
     </section>
+${
+  ownerMode()
+    ? ""
+    : `
     <section class="sos-sec"><h4>👤 Your details</h4>
       ${row("Name", esc(me.name || ""))}${row("Date of birth", esc(det.dob ? new Date(det.dob + "T12:00:00").toLocaleDateString("en-GB") : ""))}
       ${row("Medical", esc(me.medical || "None given"))}
       ${me.nokName || me.nokPhone ? row("Next of kin", esc([me.nokName, det.nokRel ? "(" + det.nokRel + ")" : ""].filter(Boolean).join(" "))) : `<div class="who">No next of kin saved – add them in My details.</div>`}
       ${me.nokPhone ? `<a data-sos="nok" class="btn" href="tel:${esc(sosTel(me.nokPhone))}">📞 Ring ${esc(me.nokName || "next of kin")} · ${esc(me.nokPhone)}</a>` : ""}
+    </section>
+`
+}
+    <section class="sos-sec sos-biz"><h4>🏢 Business details</h4>
+      ${row("Business", esc(co.name || ""))}${row("Address", esc([co.address, co.postcode].filter(Boolean).join(", ")))}
+      ${row("Office phone", co.phone ? `<a data-sos="boss" href="tel:${esc(sosTel(co.phone))}">${esc(co.phone)}</a>` : "")}${row("Mobile", co.mobile ? `<a data-sos="boss" href="tel:${esc(sosTel(co.mobile))}">${esc(co.mobile)}</a>` : "")}
+      ${row("Email", esc(co.email || ""))}${row("First aider(s)", esc(co.firstAid || ""))}
     </section>
     ${
       boss || ooh.length

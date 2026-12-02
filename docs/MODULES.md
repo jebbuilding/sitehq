@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 352 files, 7217 KB, 163877 lines.
+- 352 files, 7218 KB, 163888 lines.
 - 3245 names declared at the top level (the shared scope); 1563 of them are used by a file other than the one that declares them.
 - 3738 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
@@ -2230,7 +2230,7 @@ SITE INDUCTIONS
 
 SOS: an emergency button at the top of every screen – 999, where you are, your details, directions to A&E
 
-- 327 lines, 16 KB. Declares 19 names, 4 used elsewhere.
+- 338 lines, 16 KB. Declares 19 names, 4 used elsewhere.
 - **Used elsewhere:** `initSos` (1), `SOS_GEO` (1), `sosAlertSync` (1), `sosShow` (1)
 - **Uses names from 12 files:** `core/helpers.js` (3), `sites/site-emergency.js` (3), `core/state.js` (2), `files/outbox.js` (2), `people/personal-details.js` (2), `core/company-names.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `photos/photos.js` (1), `safety/van-accident.js` (1), `sites/job-details.js` (1), `sites/roll-call.js` (1)
 - **Used by 4 files**
