@@ -6,6 +6,7 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { scfBlank, scfDesign } from "../drawing/scaffold-jobs.js";
 import { coData } from "../owner/company-details.js";
+import { pordNew } from "../purchasing/orders.js";
 import { edcHtml, edcWire } from "./est-docs.js";
 import { efMount } from "./est-files.js";
 import { epvOpen } from "./est-preview.js";
@@ -270,7 +271,7 @@ function sdEdit(d0) {
       })()}</button>
       ${
         est
-          ? `<button type="button" class="btn" id="sd-sign">✍️ Ask the client to sign</button><button type="button" class="btn" id="sd-signhere">✍️ Client signs now on this device</button><button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-acc">✅ Accepted</button><button type="button" class="btn" id="sd-dec">✖ Declined</button><button type="button" class="btn" id="sd-scf">🏗️ Scaffold design</button><button type="button" class="btn" id="sd-toinv">🧾 Make an invoice</button>`
+          ? `<button type="button" class="btn" id="sd-sign">✍️ Ask the client to sign</button><button type="button" class="btn" id="sd-signhere">✍️ Client signs now on this device</button><button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-acc">✅ Accepted</button><button type="button" class="btn" id="sd-dec">✖ Declined</button><button type="button" class="btn" id="sd-scf">🏗️ Scaffold design</button><button type="button" class="btn" id="sd-ord">📦 Order the materials</button><button type="button" class="btn" id="sd-toinv">🧾 Make an invoice</button>`
           : `<button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-pay">💷 Record a payment</button>${sdIsPf(d) && d0.id && d.status !== "converted" ? `<button type="button" class="btn primary" id="sd-pfconv">✅ Client's happy – make the proper invoice</button>` : ""}`
       }
       ${d0.id ? `<button type="button" class="linkdanger" id="sd-del">Delete</button>` : ""}
@@ -808,6 +809,20 @@ function sdEdit(d0) {
       const r = await save(null, true);
       if (r) sdAskSign(r, true);
     };
+    /* 📦 the estimate's materials lines as an order to a merchant (purchasing/orders.js) */
+    if ($("sd-ord"))
+      $("sd-ord").onclick = async () => {
+        const r = await save(null, true);
+        if (!r) return;
+        const mats = (r.lines || []).filter((l) => sdKind(l) === "mat" && String(l.d || "").trim());
+        if (!mats.length) return toast("No materials lines on this estimate to order");
+        closeForm();
+        pordNew({
+          site: r.site || "",
+          lines: mats.map((l) => ({ d: String(l.d).trim(), q: +l.q || 1, u: l.u || "" })),
+          from: "estimate " + (r.number || ""),
+        });
+      };
     /* the scaffold designer for this estimate's job (drawing/scaffold-jobs.js) */
     if ($("sd-scf"))
       $("sd-scf").onclick = async () => {

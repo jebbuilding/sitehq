@@ -6,6 +6,7 @@ import { render } from "../core/tabs-week.js";
 import { openViewer } from "../core/viewer.js";
 import { openFile } from "../files/in-app-files.js";
 import { sentToast } from "../files/outbox.js";
+import { coData } from "../owner/company-details.js";
 import { rfqListHtml, rfqWireList } from "./price-ask.js";
 import { plSupName, poAll, poOrdersSheet, poPdf, poSave, poSaveOrKeep } from "./price-order.js";
 import { supMaster } from "./suppliers.js";
@@ -14,8 +15,9 @@ import { shrinkImage } from "../safety/training.js";
 import { acReceipts, acSaveRcpt } from "../sales/acct-receipts.js";
 import { rcsNorm } from "../sales/receipt-smarts.js";
 import { sdR2 } from "../sales/sales-calc.js";
+import { sdShareMail } from "../sales/sales-email.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
-export { pordView };
+export { pordNew, pordView };
 /* Merchants › 📦 Orders: every purchase order (the ones made from a drawing's quantities, and new ones made here for a
    job – lines picked from the merchant's price list or typed), newest first, with where it's got to: draft, sent,
    part delivered, delivered, invoiced. 📥 Delivery: tick off what came (all of it, or how many of each line), with a
@@ -91,13 +93,20 @@ function pordOpen(o) {
     }
   };
 }
-function pordNew() {
+/* a new order – blank, or from a list (James, Dec 2026: "the estimator or scaffold designer list goes out as a proper
+   order to your local merchant"): pre { site, lines [{ d, q, u }], from } – the scaffold designer's picking list, or an
+   estimate's materials lines. Prices come from the merchant's price list when an item matches it by name. */
+function pordNew(pre) {
   const sups = supMaster().filter((x) => x.name);
   const sites = siteNames();
-  let lines = [{ d: "", q: 1, u: "", p: 0 }];
+  let lines =
+    pre && pre.lines && pre.lines.length
+      ? pre.lines.map((l) => ({ d: l.d || "", q: +l.q || 1, u: l.u || "", p: +l.p || 0 }))
+      : [{ d: "", q: 1, u: "", p: 0 }];
   openSheet(
     `<h3 id="sheettitle">📦 New order</h3>
     <div class="grid2"><label for="pord-site">For the job<select id="pord-site"><option value="">Pick the job…</option>${sites.map((s) => `<option value="${esc(s)}">${esc(siteFull(s))}</option>`).join("")}</select></label><label for="pord-sup">Merchant<select id="pord-sup"><option value="">Pick the merchant…</option>${sups.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select></label></div>
+    ${pre && pre.from ? `<div class="who">From ${esc(pre.from)} – ${lines.length} item${lines.length === 1 ? "" : "s"}. Change the amounts, take out what you don't need, then pick the merchant.</div>` : ""}
     <div class="flabel">What to order</div><div id="pord-lines"></div><datalist id="pord-pl"></datalist>
     <div class="actions"><button type="button" class="btn" id="pord-add">+ Another line</button></div>
     ${formFoot(false, "Make the order")}`,
@@ -170,7 +179,24 @@ function pordNew() {
     $("pord-pl").innerHTML = items()
       .map((x) => `<option value="${esc(x.n || "")}">`)
       .join("");
+    /* lines that match the merchant's price list get its price and unit */
+    let n = 0;
+    lines.forEach((l) => {
+      const it = items().find(
+        (x) => (x.n || "").trim().toLowerCase() === String(l.d).trim().toLowerCase(),
+      );
+      if (it && !+l.p) {
+        l.p = +it.p || 0;
+        l.u = l.u || it.u || "";
+        n++;
+      }
+    });
+    if (n) draw();
   };
+  if (pre && pre.site && $("pord-site")) {
+    const o = [...$("pord-site").options].find((x) => x.value === pre.site);
+    if (o) $("pord-site").value = pre.site;
+  }
 }
 function pordDelivery(o) {
   if (!o) return;
@@ -223,6 +249,7 @@ function pordDelivery(o) {
         else
           toast(pordStatus(o2) === "got" ? "Everything's arrived" : "Saved – some still to come");
         render();
+        if (pordStatus(o2) === "part") pordShort(o2);
       } catch (e) {
         $("f-save").disabled = false;
         showErr("Couldn't save – check your connection");
@@ -234,6 +261,46 @@ function pordDelivery(o) {
     photo = (e.target.files || [])[0] || null;
     $("pord-phn").textContent = photo ? "✓ Photo added" : "";
   };
+}
+/* 📦 a short delivery (James, Dec 2026: "when the delivery photo is taken, it's checked against what was ordered,
+   which catches short deliveries"): the delivery ticked off against the order shows what's still to come, and offers
+   an email to the merchant listing it (with the order number and the delivery note photo's date) */
+function pordShortLines(o) {
+  const got = pordGot(o);
+  return (o.lines || [])
+    .map((l, i) => ({ l, left: Math.max(0, (+l.q || 0) - (got[i] || 0)) }))
+    .filter((x) => x.left > 0);
+}
+function pordShort(o) {
+  const L = pordShortLines(o);
+  if (!L.length) return;
+  const sup = supMaster().find((x) => x.id === o.sup) || {};
+  const last = (o.deliveries || []).slice(-1)[0] || {};
+  const co = coData();
+  const body = `Hello,\n\nOur order ${o.number} for ${o.site} came short${last.date ? " (delivered " + shortDay(last.date) + ")" : ""}. Still to come:\n${L.map((x) => `- ${x.left} ${x.l.u || ""} ${x.l.d}`.replace(/\s+/g, " ")).join("\n")}${last.note ? "\n\nNote from site: " + last.note : ""}\n\nPlease let us know when they'll be delivered.\n\nKind regards\n${co.name || ""}${co.phone ? "\n" + co.phone : ""}`;
+  openSheet(
+    `<h3 id="sheettitle">⚠️ Short delivery: ${esc(o.number)} · ${esc(o.supName)}</h3>
+    <div class="who">Checked against the order – still to come:</div>
+    <div class="pord-short">${L.map((x) => `<div class="drow"><span>${esc(x.l.d)}</span><b>${esc(String(x.left))} ${esc(x.l.u || "")}</b></div>`).join("")}</div>
+    <label for="pord-sm">Email to ${esc(o.supName)}<textarea id="pord-sm" rows="8" maxlength="3000">${esc(body)}</textarea></label>
+    ${formFoot(false, "📧 Tell the merchant")}`,
+    async () => {
+      try {
+        const how = await sdShareMail({
+          to: sup.email || "",
+          subject: `Short delivery – order ${o.number} – ${co.name || ""}`,
+          body: $("pord-sm").value,
+        });
+        if (!how) return;
+        await poSave(Object.assign({}, o, { shortTold: Date.now() }));
+        closeForm();
+        toast("Sent to " + o.supName);
+      } catch (e) {
+        showErr("Couldn't send it");
+      }
+    },
+    null,
+  );
 }
 function pordInvoice(o) {
   if (!o) return;

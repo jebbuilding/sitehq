@@ -31,6 +31,8 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('.pord-del');await p.waitForTimeout(300);
  await p.fill('.pord-g','80');await p.fill('#pord-note','20 short');
  await p.setInputFiles('#pord-photo','fixtures/ld1.png');await p.click('#f-save');await p.waitForTimeout(1200);
+ /* the short delivery box (h739) comes up: not now */
+ ok(/Short delivery/.test(await p.innerText('#sheettitle').catch(()=>'')),'a short delivery shows what is still to come');await p.click('#f-cancel');await p.waitForTimeout(300);
  o=await po();
  ok(o.deliveries.length===1&&o.deliveries[0].got['0']===80&&o.deliveries[0].photo&&/20 short/.test(o.deliveries[0].note),'the delivery is ticked off with the note and the photo');
  ok(/Part delivered/.test(await p.innerText('#main')),'the order shows part delivered');

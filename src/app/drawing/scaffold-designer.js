@@ -201,7 +201,7 @@ const SCF_HTML = `<div class="scaf"><div class="scf-tabs" role="group" aria-labe
 </section>
 
 <section class="card">
-  <div class="lhead"><h2>Parts list — everything</h2><button id="pdfPick" class="pri">Picking list PDF</button><button id="pdfClient" class="pri">Client PDF</button><button id="copy">Copy list</button></div>
+  <div class="lhead"><h2>Parts list — everything</h2><button id="pdfPick" class="pri">Picking list PDF</button><button id="scOrder" class="pri" title="The picking list as an order to a merchant">📦 Order from a merchant</button><button id="pdfClient" class="pri">Client PDF</button><button id="copy">Copy list</button></div>
   <div class="sub" style="margin-bottom:6px">Counted straight off the model, so every part here is in the drawing. Tap a part on the drawing to remove it.</div>
   <div class="addp"><select id="xname" aria-label="Part to add"></select><input id="xother" placeholder="Part name" hidden><input id="xq" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantity"><button id="xadd">Add part</button></div>
   <div id="xlist"></div>
@@ -8320,7 +8320,17 @@ function scfEngine(R, host) {
     else if (t.id === "v2") setView("2d");
     else if (t.id === "vP") setView("plan");
     else if (t.id === "pdfPick") runPdf(t, pickingPDF);
-    else if (t.id === "pdfClient") runPdf(t, clientPDF);
+    else if (t.id === "scOrder" && host.order) {
+      const T = totalsMap();
+      host.order(
+        GROUPS.flatMap((g) =>
+          Object.keys(T)
+            .filter((k) => grp(k) === g)
+            .sort((a, b) => ftOf(a) - ftOf(b) || a.localeCompare(b))
+            .map((k) => ({ d: k, q: T[k].q, u: "" })),
+        ),
+      );
+    } else if (t.id === "pdfClient") runPdf(t, clientPDF);
     else if (t.dataset.rmsign !== undefined) {
       S.co.signImg = "";
       signCache.key = "";

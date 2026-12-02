@@ -11,6 +11,7 @@ import { getFileBlob, loadPdfJs, loadScript, openFile } from "../files/in-app-fi
 import { coData } from "../owner/company-details.js";
 import { allTeam } from "../owner/owner.js";
 import { BRGB, siteRec } from "../photos/photos.js";
+import { pordNew } from "../purchasing/orders.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { shrinkImage } from "../safety/training.js";
 import { lhFinish, lhFrame, lhLogoId } from "../sales/letterhead-setup.js";
@@ -269,6 +270,8 @@ async function scfOpen(o) {
     pickCopy: (cb) => scfCopyPick(key, cb),
     pickOpen: () => scfPick(),
     toEstimate: (k, name) => scfToEst(k, name || o.job, meta),
+    /* 📦 the picking list as an order to a merchant (purchasing/orders.js) */
+    order: (lines) => pordNew({ site: meta.site || "", lines, from: "the scaffold picking list" }),
   };
   hostEl.innerHTML = "";
   const R = hostEl.attachShadow({ mode: "open" });
