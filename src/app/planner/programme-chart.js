@@ -8,6 +8,7 @@ import { allIds, nameOf } from "../owner/owner.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { LLD } from "./long-lead.js";
 import { PG_BH, pgCalc, pgIsWork, pgOnWork, pgWorkBetween } from "./programme.js";
+import { wpDays, wpKind } from "./weather-plan.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhFrame } from "../sales/letterhead-setup.js";
 import { siteLabel } from "../sites/job-details.js";
@@ -140,6 +141,33 @@ function pgcRows(pr, byTrade) {
       .map((r) => Object.assign({ type: "stage" }, r)),
   ]);
 }
+/* the days in the forecast the weather is wrong for each stage's work (James, Dec 2026: "flag days when rain or frost
+   would stop roofing, rendering, concrete or brickwork, so you can shuffle the week before the lads turn up") – the
+   same rules as the planner's weather warnings, read from the stage's name and trade */
+function pgcWeather(site, pr, dt) {
+  const fc = wpDays(site);
+  if (!fc) return { place: "", bad: {}, list: [] };
+  const today = iso(new Date());
+  const bad = {},
+    list = [];
+  (pr.stages || []).forEach((s, i) => {
+    const d = dt[s.id];
+    if (!d || s.done || pgcKind(s) !== "work") return;
+    const kind = wpKind({ title: [s.name, s.trade, pgcTrade(s)].filter(Boolean).join(" ") });
+    if (!kind) return;
+    for (let x = parse(d.from); iso(x) <= d.to; x.setDate(x.getDate() + 1)) {
+      const di = iso(x);
+      const w = fc.by[di];
+      if (di < today || !w || !pgIsWork(x)) continue;
+      const why = kind.bad(w);
+      if (!why) continue;
+      (bad[i] = bad[i] || []).push({ di, why });
+      list.push({ i, s, di, why, kind: kind.name });
+    }
+  });
+  return { place: fc.place, bad, list };
+}
+const pgcWxIcon = (why) => (/frost|cold/.test(why) ? "❄️" : /gust/.test(why) ? "💨" : "🌧️");
 function pgcHtml(site, pr, dt) {
   const byTrade = !!store.get("jeb.pgcTrade", false);
   const orders = pgcOrders(site, pr);
@@ -167,6 +195,7 @@ function pgcHtml(site, pr, dt) {
     ti >= 0 && ti < n ? `<i class="pgc-now" style="left:${ti * DW + DW / 2}px"></i>` : "";
   const W = n * DW;
   const late = (s) => (s.base ? pgWorkBetween(s.base.to, dt[s.id].to) : 0);
+  const wx = pgcWeather(site, pr, dt);
   const rowsHtml = pgcRows(pr, byTrade)
     .map((r) => {
       if (r.type === "group")
@@ -185,7 +214,7 @@ function pgcHtml(site, pr, dt) {
       const bar =
         k === "mile"
           ? `<button type="button" class="pgc-ms" data-i="${r.i}" style="left:${x + DW / 2 - 11}px;--c:${col}" aria-label="${esc(nm)}, ${esc(shortDay(d.from))}">◆</button><span class="pgc-out" style="left:${x + DW + 6}px">${esc(nm)} · ${esc(shortDay(d.from))}</span>`
-          : `<button type="button" class="pgc-bar pgc-${k}${s.done ? " pgc-done" : ""}${lt ? " pgc-late" : ""}" data-i="${r.i}" style="left:${x + 1}px;width:${w - 2}px;--c:${col}" aria-label="${esc(nm)}, ${esc(shortDay(d.from))} to ${esc(shortDay(d.to))}">${s.done ? "" : `<i class="pgc-hs" data-i="${r.i}" aria-hidden="true"></i>`}<span class="pgc-bl">${s.done ? "✓ " : ""}${esc(nm)}</span>${s.done ? "" : `<i class="pgc-hd" data-i="${r.i}" aria-hidden="true"></i>`}</button>${w < 150 ? `<span class="pgc-out" style="left:${x + w + 6}px">${esc(nm)}</span>` : ""}`;
+          : `${(wx.bad[r.i] || []).map((b) => `<span class="pgc-wx" style="left:${pgcIdx(lo, b.di) * DW + DW / 2 - 9}px" title="${esc(shortDay(b.di) + ": " + b.why)}">${pgcWxIcon(b.why)}</span>`).join("")}<button type="button" class="pgc-bar pgc-${k}${s.done ? " pgc-done" : ""}${lt ? " pgc-late" : ""}${wx.bad[r.i] ? " pgc-wxbad" : ""}" data-i="${r.i}" style="left:${x + 1}px;width:${w - 2}px;--c:${col}" aria-label="${esc(nm)}, ${esc(shortDay(d.from))} to ${esc(shortDay(d.to))}">${s.done ? "" : `<i class="pgc-hs" data-i="${r.i}" aria-hidden="true"></i>`}<span class="pgc-bl">${s.done ? "✓ " : ""}${esc(nm)}</span>${s.done ? "" : `<i class="pgc-hd" data-i="${r.i}" aria-hidden="true"></i>`}</button>${w < 150 ? `<span class="pgc-out" style="left:${x + w + 6}px">${esc(nm)}</span>` : ""}`;
       return `<div class="pgc-row${s.done ? " pgc-rdone" : ""}" data-i="${r.i}"><div class="pgc-lab">${byTrade ? "" : `<button type="button" class="pgc-mv" data-i="${r.i}" aria-label="Drag to move stage ${r.i + 1} up or down" title="Drag up or down to reorder">≡</button>`}<b>${r.i + 1}. ${esc(nm)}</b><small>${esc([tr, s.who].filter(Boolean).join(" · ") || "Tap the bar to say who")}${k === "wait" ? " · drying / waiting" : ""} · ${k === "mile" ? "key date" : days + " day" + (days === 1 ? "" : "s")}${lt ? ` · <span class="pgc-lt">${lt} late</span>` : ""}</small></div><div class="pgc-trk" style="width:${W}px">${bh}${tline}${bar}</div></div>`;
     })
     .join("");
@@ -204,7 +233,27 @@ function pgcHtml(site, pr, dt) {
     const t = pgcTrade(s);
     if (t && !used.includes(t)) used.push(t);
   });
-  return `<div class="pgc" data-dw="${DW}" data-lo="${esc(lo)}">
+  /* one line a stage: its bad days, and why on the first */
+  const wxBy = [];
+  wx.list.forEach((x) => {
+    const g = wxBy.find((y) => y.i === x.i);
+    if (g) g.days.push(x.di);
+    else wxBy.push({ i: x.i, s: x.s, days: [x.di], why: x.why, kind: x.kind });
+  });
+  const dayShort = (di) =>
+    parse(di).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+  const wxHtml = wxBy.length
+    ? `<div class="notice warn pgc-wxl"><b>🌦️ Weather to watch</b> <span class="who">(forecast for ${esc(wx.place || "the site")})</span>${wxBy
+        .slice(0, 8)
+        .map(
+          (x) =>
+            `<div>${pgcWxIcon(x.why)} <b>${esc(x.s.name || "Stage " + (x.i + 1))}</b> (${esc(x.kind.toLowerCase())}) – ${esc(x.days.map(dayShort).join(", "))} ${esc(parse(x.days[x.days.length - 1]).toLocaleDateString("en-GB", { month: "short" }))}: ${esc(x.why)}</div>`,
+        )
+        .join(
+          "",
+        )}<div class="who">Drag the bar on a day or two, or swap it with indoor work, before the lads turn up.</div></div>`
+    : "";
+  return `<div class="pgc" data-dw="${DW}" data-lo="${esc(lo)}">${wxHtml}
     <div class="pgc-tools"><div class="seg pgc-grpseg"><button type="button" data-v="0" aria-pressed="${!byTrade}">In order</button><button type="button" data-v="1" aria-pressed="${byTrade}">By trade</button></div>
       <div class="pgc-key">${used.map((t) => `<span><i style="background:${pgcColour(t)}"></i>${esc(t)}</span>`).join("")}<span><i class="pgc-kw"></i>Drying / waiting</span><span>◆ Key date</span><span>🛒 Order by</span><span><i class="pgc-kb"></i>Bank holiday</span></div></div>
     <div class="pgc-scroll"><div class="pgc-grid" style="width:${W + 210}px">

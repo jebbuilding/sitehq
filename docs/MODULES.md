@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 342 files, 6721 KB, 159448 lines.
-- 3080 names declared at the top level (the shared scope); 1516 of them are used by a file other than the one that declares them.
-- 3612 file-to-file dependencies (file A uses at least one name from file B).
+- 342 files, 6723 KB, 159497 lines.
+- 3082 names declared at the top level (the shared scope); 1517 of them are used by a file other than the one that declares them.
+- 3613 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 295 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
 
@@ -1850,9 +1850,9 @@ VEHICLES & PLANT: one register for vans, trailers, diggers and small plant – w
 
 PROGRAMME CHART: a job's programme as a bar chart by trade – drag to move, stretch to lengthen, print A3
 
-- 728 lines, 30 KB. Declares 17 names, 3 used elsewhere.
+- 777 lines, 32 KB. Declares 19 names, 3 used elsewhere.
 - **Used elsewhere:** `pgcHtml` (1), `pgcPdf` (1), `pgcWire` (1)
-- **Uses names from 13 files:** `core/helpers.js` (8), `planner/programme.js` (5), `core/sheet.js` (3), `owner/owner.js` (2), `photos/photos.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `planner/long-lead.js` (1), `safety/site-inductions.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
+- **Uses names from 14 files:** `core/helpers.js` (8), `planner/programme.js` (5), `core/sheet.js` (3), `owner/owner.js` (2), `photos/photos.js` (2), `planner/weather-plan.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `planner/long-lead.js` (1), `safety/site-inductions.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 1 files**
 
 ### `planner/programme.js`
@@ -1922,10 +1922,10 @@ PLANNER: more detail, list view, day view, import
 
 WEATHER-WISE PLANNER: warns before a pour, roof strip or render on a wet or frosty day, and offers to move or swap
 
-- 203 lines, 7.8 KB. Declares 11 names, 5 used elsewhere.
-- **Used elsewhere:** `wpCard` (1), `wpDays` (1), `wpPlannerTop` (1), `wpProblems` (1), `wpWire` (1)
+- 203 lines, 7.8 KB. Declares 11 names, 6 used elsewhere.
+- **Used elsewhere:** `wpDays` (2), `wpCard` (1), `wpKind` (1), `wpPlannerTop` (1), `wpProblems` (1), `wpWire` (1)
 - **Uses names from 6 files:** `core/helpers.js` (6), `core/state.js` (2), `core/tabs-week.js` (1), `planner/board.js` (1), `sites/job-details.js` (1), `sites/project-pages.js` (1)
-- **Used by 4 files**
+- **Used by 5 files**
 
 ### `purchasing/brochures.js`
 
