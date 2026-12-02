@@ -108,7 +108,8 @@ async function sdPdf(d) {
   /* no signature when the firm says so (Setup › 📄 Document style) */
   const sig = set.noSig
     ? null
-    : await sdImgData(set.sigId || (S.myProfile && S.myProfile.sigId) || "");
+    : (await sdImgData(set.sigId || "")) ||
+      (await sdImgData((S.myProfile && S.myProfile.sigId) || ""));
   /* who wrote it: the name on this estimate or invoice, else the owner's */
   const byName = d.byName || co.owner;
   const terms = d.terms != null ? d.terms : est ? set.terms : set.invTerms;

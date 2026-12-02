@@ -561,3 +561,6 @@ html.dual-copy .sbs-open{display:none}
 .csh-list .csh-ldel,.qcs-list .qcs-ldel{min-width:48px;min-height:44px;padding:0 8px;white-space:nowrap}
 .csh-list .csh-more,.qcs-list .qcs-more{margin-top:8px}
 .csh-page .csh-tdel,.qcs-page .qcs-tdel{min-height:44px;margin-left:auto}
+.ss-form{display:flex;flex-direction:column;gap:12px}
+.ss-form>label,.ss-form>.sd-imgrow,.ss-form>.ss-mt,.ss-form>.ss-tnote{border-bottom:1px solid var(--line);padding-bottom:12px}
+.ss-form>.ss-h{margin-top:14px;padding-top:12px;border-top:2px solid var(--ink);font-size:15px;color:var(--ink)}

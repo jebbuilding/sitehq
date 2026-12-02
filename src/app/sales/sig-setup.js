@@ -12,7 +12,8 @@ export { sdSigCard, sdWireSig };
 /* One signature, kept with the estimate and invoice settings (todos/salesset sigId), used on estimates, invoices,
    payment receipts and CIS statements. Draw it with a finger or pen, or upload a photo of it signed on white paper. */
 /* whose signature: the account holder's (kept with the estimate settings) or the person's own (their record) */
-const sgId = () => (ownerMode() ? sdSet().sigId : (S.myProfile || {}).sigId) || "";
+const sgId = () =>
+  (ownerMode() ? sdSet().sigId || (S.myProfile || {}).sigId : (S.myProfile || {}).sigId) || "";
 function sdSigCard() {
   const id = sgId();
   return `<div class="card sg-card"><div class="cardbody" style="border:0"><b>✍️ My signature</b>

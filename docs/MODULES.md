@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 351 files, 7213 KB, 163803 lines.
+- 351 files, 7213 KB, 163808 lines.
 - 3243 names declared at the top level (the shared scope); 1562 of them are used by a file other than the one that declares them.
 - 3731 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
@@ -2635,7 +2635,7 @@ SALES EMAIL: send an estimate, invoice or statement as an email with its PDF att
 
 SALES PDF: estimates as a letter on the letterhead, invoices with totals, VAT and CIS
 
-- 732 lines, 26 KB. Declares 9 names, 5 used elsewhere.
+- 733 lines, 26 KB. Declares 9 names, 5 used elsewhere.
 - **Used elsewhere:** `sdImgData` (12), `sdHeadLines` (5), `sdLongDate` (5), `sdPdf` (4), `sdSavePdf` (1)
 - **Uses names from 11 files:** `sales/sales-calc.js` (16), `core/helpers.js` (4), `sales/letterhead-setup.js` (4), `files/in-app-files.js` (2), `core/state.js` (1), `owner/company-details.js` (1), `photos/photos.js` (1), `safety/site-inductions.js` (1), `sales/payment-plan.js` (1), `sales/sales-settings.js` (1), `sales/terms-setup.js` (1)
 - **Used by 15 files**
@@ -2644,7 +2644,7 @@ SALES PDF: estimates as a letter on the letterhead, invoices with totals, VAT an
 
 SALES SETTINGS: letterhead, logo, signature, VAT, wording, terms and bank – and bringing them in from Word
 
-- 359 lines, 18 KB. Declares 8 names, 7 used elsewhere.
+- 362 lines, 18 KB. Declares 8 names, 7 used elsewhere.
 - **Used elsewhere:** `sdSaveSet` (5), `sdLetterheadAsk` (3), `sdSettings` (2), `sdImportWord` (1), `sdQuickLetterhead` (1), `sdSetupCard` (1), `sdWireSetup` (1)
 - **Uses names from 9 files:** `sales/sales-calc.js` (6), `core/helpers.js` (5), `core/sheet.js` (4), `files/files.js` (2), `sales/sales-docx.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `sales/sales-email.js` (1)
 - **Used by 9 files**
@@ -2680,7 +2680,7 @@ SIDE BY SIDE: an enquiry's details and plans in a panel beside whatever is open 
 
 MY SIGNATURE (owner, in Setup): draw or upload James's signature for his documents
 
-- 82 lines, 4.0 KB. Declares 5 names, 2 used elsewhere.
+- 83 lines, 4.0 KB. Declares 5 names, 2 used elsewhere.
 - **Used elsewhere:** `sdSigCard` (1), `sdWireSig` (1)
 - **Uses names from 9 files:** `core/sheet.js` (4), `core/helpers.js` (3), `core/state.js` (2), `files/files.js` (2), `core/tabs-week.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sales/sales-calc.js` (1), `sales/sales-settings.js` (1)
 - **Used by 1 files**

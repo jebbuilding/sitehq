@@ -42,35 +42,38 @@ function sdSettings() {
     `<span class="btn sd-filebtn">${label}<input type="file" class="${cls}" accept="image/png,image/jpeg" aria-label="${label}"></span>`;
   openSheet(
     `<h3 id="sheettitle">⚙️ Wording, numbers, VAT & bank</h3>
-    <div class="notice">📄 Your letterhead and 📜 terms are in <b>⚙️ Setup</b> (My letterhead, My terms and conditions).</div>
-    <div class="flabel">Logo, signature and the words at the top</div>
+    <div class="notice">📄 Your letterhead and 📜 terms and conditions are in <b>⚙️ Setup</b> (My letterhead, My terms and conditions).</div>
+    <div class="ss-form">
+    <div class="flabel ss-h">Logo and signature</div>
     <div class="sd-imgrow"><div><b>Logo</b><div id="ss-logo">${img(s.logoId || ((S.settings || {}).company || {}).logoId, "logo")}</div>${pick("ss-logofile", "Change logo")}</div>
-    <div><b>Your signature</b><div id="ss-sig">${img(s.sigId, "signature")}</div>${pick("ss-sigfile", "Add signature")}</div></div>
+    <div><b>Your signature</b><div id="ss-sig">${img(s.sigId || (S.myProfile || {}).sigId, "signature")}</div>${!s.sigId && (S.myProfile || {}).sigId ? '<div class="who">From My details – used on your estimates and invoices</div>' : ""}${pick("ss-sigfile", s.sigId || (S.myProfile || {}).sigId ? "Change signature" : "Add signature")}</div></div>
     <label for="ss-head">Top right of each page (one line each; a blank line leaves a gap)<textarea id="ss-head" rows="8" maxlength="600" placeholder="Leave empty to use Setup › My company details">${esc(s.head)}</textarea></label>
     <label for="ss-tag">Line at the foot of each page<input id="ss-tag" maxlength="160" value="${esc(s.tagline)}"></label>
-    <div class="flabel">VAT</div>
-    <div class="grid2"><label for="ss-vreg">VAT registered?<select id="ss-vreg"><option value="1">Yes</option><option value="0"${s.vatReg === false ? " selected" : ""}>No – don't add VAT</option></select></label>
-    <label for="ss-vno">VAT number<input id="ss-vno" maxlength="20" value="${esc(s.vatNo || coData().vatNo || "")}" placeholder="e.g. 123456789"></label></div>
-    <div class="grid2"><label for="ss-vc">Usual VAT on a new line<select id="ss-vc">${Object.entries(
-      SD_VATC,
-    )
+    <div class="flabel ss-h">VAT</div>
+    <label for="ss-vreg">VAT registered?<select id="ss-vreg"><option value="1">Yes</option><option value="0"${s.vatReg === false ? " selected" : ""}>No – don't add VAT</option></select></label>
+    <label for="ss-vno">VAT number<input id="ss-vno" maxlength="20" value="${esc(s.vatNo || coData().vatNo || "")}" placeholder="e.g. 123456789"></label>
+    <label for="ss-vc">Usual VAT on a new line<select id="ss-vc">${Object.entries(SD_VATC)
       .map(([k, v]) => `<option value="${k}"${k === s.vc ? " selected" : ""}>${esc(v.l)}</option>`)
       .join("")}</select></label>
-    <label for="ss-inc">Amounts I type are usually<select id="ss-inc"><option value="">Before VAT</option><option value="1"${s.inc ? " selected" : ""}>Including VAT</option></select></label></div>
-    <div class="flabel">Numbers and dates</div>
-    <div class="grid2"><label for="ss-ne">Next estimate number<input id="ss-ne" type="number" inputmode="numeric" value="${esc(sdNextNumber("estimate"))}"></label><label for="ss-ni">Next invoice number<input id="ss-ni" type="number" inputmode="numeric" value="${esc(sdNextNumber("invoice"))}"></label></div>
-    <div class="grid2"><label for="ss-pd">Invoices due after (days)<input id="ss-pd" type="number" inputmode="numeric" value="${esc(s.payDays)}"></label><label for="ss-vd">Estimates valid for (days)<input id="ss-vd" type="number" inputmode="numeric" value="${esc(s.validDays)}"></label></div>
-    <div class="flabel">Estimate wording</div>
+    <label for="ss-inc">Amounts I type are usually<select id="ss-inc"><option value="">Before VAT</option><option value="1"${s.inc ? " selected" : ""}>Including VAT</option></select></label>
+    <div class="flabel ss-h">📐 Estimates</div>
+    <label for="ss-ne">Next estimate number<input id="ss-ne" type="number" inputmode="numeric" value="${esc(sdNextNumber("estimate"))}"></label>
+    <label for="ss-vd">Estimates valid for (days)<input id="ss-vd" type="number" inputmode="numeric" value="${esc(s.validDays)}"></label>
     <label for="ss-intro">Opening words<textarea id="ss-intro" rows="5" maxlength="6000">${esc(s.intro)}</textarea></label>
     <label for="ss-cnote">Note under the total (in italics)<textarea id="ss-cnote" rows="2" maxlength="1000">${esc(s.costNote)}</textarea></label>
-    <div class="grid2"><label for="ss-ih">Heading for works included<input id="ss-ih" maxlength="120" value="${esc(s.inclHead)}"></label><label for="ss-eh">Heading for works excluded<input id="ss-eh" maxlength="120" value="${esc(s.exclHead)}"></label></div>
+    <label for="ss-ih">Heading for works included<input id="ss-ih" maxlength="120" value="${esc(s.inclHead)}"></label>
+    <label for="ss-eh">Heading for works excluded<input id="ss-eh" maxlength="120" value="${esc(s.exclHead)}"></label>
     <label for="ss-close">Closing words<textarea id="ss-close" rows="5" maxlength="6000">${esc(s.closing)}</textarea></label>
     <label for="ss-so">Sign-off (one line each, then your signature and name)<textarea id="ss-so" rows="2" maxlength="200">${esc(s.signoff)}</textarea></label>
-    <div class="flabel">Terms and conditions</div>
-    <div class="notice">📜 Your terms and conditions (one or more sets) and the payment terms on invoices are in <b>⚙️ Setup › 📜 My terms and conditions</b>, under your letterhead. <button type="button" class="linkbtn" id="ss-tgo">Open it</button></div>
-    <div class="flabel">Invoices</div>
+    <div class="who ss-tnote">📜 Your terms and conditions for estimates are in <b>⚙️ Setup › 📜 My terms and conditions</b>. <button type="button" class="linkbtn" id="ss-tgo">Open it</button></div>
+    <div class="flabel ss-h">🧾 Invoices</div>
+    <label for="ss-ni">Next invoice number<input id="ss-ni" type="number" inputmode="numeric" value="${esc(sdNextNumber("invoice"))}"></label>
+    <label for="ss-pd">Invoices due after (days)<input id="ss-pd" type="number" inputmode="numeric" value="${esc(s.payDays)}"></label>
+    <label for="ss-iterms">Payment terms (printed at the end of every invoice)<textarea id="ss-iterms" rows="4" maxlength="20000" placeholder="e.g. Payment within 14 days of the invoice date. Late payments may be charged interest under the Late Payment of Commercial Debts Act.">${esc(s.invTerms || "")}</textarea></label>
+    <label for="ss-ii">Opening line on invoices<input id="ss-ii" maxlength="300" value="${esc(s.invIntro)}"></label>
+    <label for="ss-in">Thank-you line<input id="ss-in" maxlength="200" value="${esc(s.invNote)}"></label>
     <label for="ss-bank">Bank details<textarea id="ss-bank" rows="3" maxlength="400" placeholder="Account name, sort code, account number">${esc(s.bank)}</textarea></label>
-    <div class="flabel">Email wording</div>
+    <div class="flabel ss-h">✉️ Email wording</div>
     <div class="who">Leave a box empty to use the app's wording (shown faintly). Words in {brackets} are filled in for you: {name} {dear} {number} {job} {total} {due} {date} {valid} {ver} {part} {bank}. Your name and phone go at the end.</div>
     ${Object.entries(SD_MAILT)
       .map(
@@ -78,8 +81,7 @@ function sdSettings() {
           `<details class="ss-mt"><summary>${l}</summary><textarea id="ss-mt-${k}" rows="6" maxlength="3000" placeholder="${esc(def)}" aria-label="Email wording: ${l}">${esc((s.mailT || {})[k] || "")}</textarea></details>`,
       )
       .join("")}
-    <label for="ss-ii">Opening line on invoices<input id="ss-ii" maxlength="300" value="${esc(s.invIntro)}"></label>
-    <label for="ss-in">Thank-you line<input id="ss-in" maxlength="200" value="${esc(s.invNote)}"></label>
+    </div>
     ${formFoot(false, "Save")}`,
     async () => {
       $("f-save").disabled = true;
@@ -104,6 +106,7 @@ function sdSettings() {
           bank: $("ss-bank").value.trim(),
           invNote: $("ss-in").value.trim(),
           invIntro: $("ss-ii").value.trim(),
+          invTerms: $("ss-iterms").value,
           mailT: Object.fromEntries(
             Object.keys(SD_MAILT).map((k) => [k, $("ss-mt-" + k).value.trim()]),
           ),
