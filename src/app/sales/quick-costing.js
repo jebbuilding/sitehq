@@ -8,7 +8,7 @@ import { sdNo, sdR2, sdSales, sdSet } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
 import { siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
-export { qcsForClient, qcsForSite, qcsListHtml, qcsListWire };
+export { qcsClient, qcsForClient, qcsForSite, qcsListHtml, qcsListWire };
 /* James (Dec 2026): "you made me a costing spreadsheet. Could we do a simple one that's in the app when it's for smaller
    work that's easy to use and totals everything … that ties to a job/site/new client with a tab to open estimate".
    📐 Estimating, a job's page and a client's page have 🧮 Quick costing: what it's for (a job on the books, a client or
