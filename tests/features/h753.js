@@ -47,12 +47,12 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await o.fill('#bb-q','');await o.waitForTimeout(300);
  await o.screenshot({path:'h753-owner.png'});
  /* the trades get a copy */
- await o.waitForTimeout(10000);
+ for(let i=0;i<30&&!(await o.evaluate(()=>Object.keys(window.__st).some(k=>k.startsWith("sheets/emp1/signoffs/bb-"))));i++)await o.waitForTimeout(1000);
  const cp=await o.evaluate(()=>Object.entries(window.__st).filter(([k,v])=>/^sheets\/emp1\/signoffs\/bb-/.test(k)).map(([k,v])=>v)[0]);
  ok(cp&&cp.type==='bizcard'&&cp.name==='Test Building Control','Sam gets a copy of it');
  /* only me: taken away again */
  await o.click('.bb-card[data-src="bb"] .bb-edit');await o.waitForTimeout(400);
- await o.selectOption('#bb-vis','me');await o.click("#f-save");for(let i=0;i<25&&await o.evaluate(()=>Object.keys(window.__st).some(k=>k.startsWith("sheets/emp1/signoffs/bb-")));i++)await o.waitForTimeout(1000);
+ await o.selectOption('#bb-vis','me');await o.click("#f-save");for(let i=0;i<40&&await o.evaluate(()=>Object.keys(window.__st).some(k=>k.startsWith("sheets/emp1/signoffs/bb-")));i++)await o.waitForTimeout(1000);
  ok(!(await o.evaluate(()=>Object.keys(window.__st).some(k=>/^sheets\/emp1\/signoffs\/bb-/.test(k)))),'set to Only me, Sam\'s copy goes');
  /* ◧ Two screens: only James and managers (James: "2 screens is only for me and managers") */
  ok(await o.isVisible('#dual-btn'),'◧ Two screens for James');

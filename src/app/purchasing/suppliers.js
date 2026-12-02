@@ -167,22 +167,29 @@ async function syncSuppliers(onlyId) {
   }
 }
 let supSyncT = null;
+let supSyncFirst = 0;
 function scheduleSupSync() {
   if (!S.owner || !S.suppliersLoaded) return;
-  /* one already waiting runs as planned: the live feed asks every few seconds, and putting it back each time could stop
-     it ever running (the trades' merchants and address book not updating) */
-  if (supSyncT) return;
-  supSyncT = setTimeout(() => {
-    supSyncT = null;
-    syncSuppliers();
-    syncSiteJobs();
-    try {
-      bbSync();
-    } catch (e) {}
-    try {
-      syncMakers();
-    } catch (e) {}
-  }, 4000);
+  /* waits for things to go quiet for 4 seconds, as before – but never more than 15 seconds from the first ask: the live
+     feed asks every few seconds, and putting it back each time could stop it ever running (the trades' merchants and
+     address book not updating) */
+  const now = Date.now();
+  if (!supSyncT) supSyncFirst = now;
+  clearTimeout(supSyncT);
+  supSyncT = setTimeout(
+    () => {
+      supSyncT = null;
+      syncSuppliers();
+      syncSiteJobs();
+      try {
+        bbSync();
+      } catch (e) {}
+      try {
+        syncMakers();
+      } catch (e) {}
+    },
+    Math.max(0, Math.min(4000, supSyncFirst + 15000 - now)),
+  );
 }
 function supCard(sp, owner) {
   const tel = sp.phone ? sp.phone.replace(/\s+/g, "") : "";
