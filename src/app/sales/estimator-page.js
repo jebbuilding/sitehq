@@ -172,9 +172,9 @@ function ejpEnquiries() {
         client: c.name,
         title: j.work || "",
         address: addr(c, j.site),
-        summary: [j.work, j.desc, j.budget ? "Budget: " + j.budget : ""]
-          .filter(Boolean)
-          .join(" – "),
+        /* the scope of works goes on the client's quote, so their budget stays out of it */
+        summary: j.desc || j.work || "",
+        budget: j.budget || "",
         stage: clStage(j.stage || c.stage),
         files: fl,
       });

@@ -627,7 +627,7 @@ $("#newJob").onclick=()=>{const P=window.claude;if(P&&typeof P.enquiries==="func
    want are filled in, and the drawings, photos and documents sent with the enquiry are added to the job, ready to read. */
 function startJob(e){
   const j=blankJob();
-  if(e){j.title=e.title||j.title;j.client=e.client||"";j.address=e.address||"";j.summary=e.summary||"";j.fromEnq={id:e.id,clientId:e.clientId||"",client:e.client||""}}
+  if(e){j.title=e.title||j.title;j.client=e.client||"";j.address=e.address||"";j.summary=e.summary||"";j.fromEnq={id:e.id,clientId:e.clientId||"",client:e.client||"",budget:e.budget||""}}
   S.jobs.unshift(j);S.cur=j.id;save();setTab("docs");
   const fl=e&&e.files||[];
   if(fl.length&&window.claude&&typeof window.claude.fileBlob==="function"){toast(`New job for ${e.client||"the enquiry"}. Bringing in ${fl.length} file${fl.length===1?"":"s"} from the enquiry…`);enquiryFiles(j,fl)}
@@ -649,7 +649,7 @@ function enquiryPick(L){
   const upd=()=>{const e=L.find(x=>x.id===$("#nj-enq").value),w=$("#nj-what");
     if(!e){w.textContent="An empty job: type in the client and address yourself.";return}
     const n=(e.files||[]).length;
-    w.innerHTML=[e.client?`<b>${esc(e.client)}</b>`:"",e.address?esc(e.address):"",e.summary?esc(e.summary):"",n?`📎 ${n} drawing${n===1?"":"s"}, photo${n===1?"":"s"} and document${n===1?"":"s"} from the enquiry will be added`:"No drawings or photos with this enquiry yet"].filter(Boolean).join("<br>")};
+    w.innerHTML=[e.client?`<b>${esc(e.client)}</b>`:"",e.address?esc(e.address):"",e.summary?esc(e.summary):"",e.budget?`Their budget: ${esc(e.budget)} <span class="muted">(not put on the quote)</span>`:"",n?`📎 ${n} drawing${n===1?"":"s"}, photo${n===1?"":"s"} and document${n===1?"":"s"} from the enquiry will be added`:"No drawings or photos with this enquiry yet"].filter(Boolean).join("<br>")};
   $("#nj-enq").onchange=upd;upd();
 }
 

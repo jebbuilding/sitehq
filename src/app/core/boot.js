@@ -263,6 +263,7 @@ initOpening();
         S.bcReports = all.filter((t) => t.kind === "bcreport");
         S.bcChecks = all.filter((t) => t.kind === "bccheck");
         S.quickCosts = all.filter((t) => t.kind === "qcost");
+        S.costSheets = all.filter((t) => t.kind === "costsheet");
         S.rfis = all.filter((t) => t.kind === "rfi");
         S.cpStates = all.filter((t) => t.kind === "cpstate");
         S.payPlans = all.filter((t) => t.kind === "payplan");

@@ -36,12 +36,12 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(/^Test Enquiry Person – Loft conversion – /.test(opts[0]||''),'＋ New job asks which enquiry: the newest enquiry first ('+opts[0]+')');
  ok(opts.some(t=>t==='A blank job')&&!opts.some(t=>/Test Lost Person/.test(t)),'…or a blank job; lost enquiries aren\'t offered');
  const what=await frame.innerText('#nj-what');
- ok(/Test Enquiry Person/.test(what)&&/5 Test Lane, Exmouth, EX8 1AA/.test(what)&&/Rear dormer/.test(what)&&/2 drawings, photos and documents/.test(what),'it shows who, where, what they want and that 2 files come with it');
+ ok(/Test Enquiry Person/.test(what)&&/5 Test Lane, Exmouth, EX8 1AA/.test(what)&&/Rear dormer/.test(what)&&/Their budget: £40,000/.test(what)&&/2 drawings, photos and documents/.test(what),'it shows who, where, what they want and that 2 files come with it');
  await frame.click('#sheetForm button[type=submit]');await p.waitForTimeout(3000);
  const j=await frame.evaluate(()=>{const j=S.jobs[0];return {title:j.title,client:j.client,address:j.address,summary:j.summary,from:j.fromEnq,docs:j.docs.map(d=>d.name+':'+d.status),tab:S.tab}});
  console.log(JSON.stringify(j));
  ok(j.title==='Loft conversion'&&j.client==='Test Enquiry Person'&&j.address==='5 Test Lane, Exmouth, EX8 1AA','the new job has the client, the job and the site address');
- ok(/Rear dormer with an en-suite/.test(j.summary)&&/Budget: £40,000/.test(j.summary),'…and what they want, with the budget');
+ ok(j.summary==='Rear dormer with an en-suite'&&j.from.budget==='£40,000','…and what they want as its scope of works; their budget kept with it but off the quote');
  ok(j.from&&j.from.clientId==='cl-test745','…and remembers which enquiry it came from');
  ok(j.docs.some(d=>/^Loft plans\.txt:ready$/.test(d))&&j.docs.some(d=>/^Photo 1\.jpg:/.test(d)),'the enquiry\'s plans and photo are on its Job & documents, read');
  ok(j.tab==='docs'&&/Loft plans\.txt/.test(await frame.innerText('#tab-docs')),'it opens on Job & documents, showing them');
