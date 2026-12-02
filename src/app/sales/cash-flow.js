@@ -4,9 +4,14 @@ import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId } from "../files/outbox.js";
+import { pgCalc, pgRec } from "../planner/programme.js";
 import { acBalance, acCatKind, acCfg, acSaveCfg, acSums } from "./acct-data.js";
 import { adOwedIn, adOwedOut } from "./acct-due.js";
-import { sdR2, sdSigned } from "./sales-calc.js";
+import { cisBillCalc } from "./cis-bill.js";
+import { cisDown, cisMonthOf, cisPayments, cisRateOf, cisTotals } from "./cis-returns.js";
+import { pplRows } from "./payment-plan.js";
+import { sdCalc, sdR2, sdSales, sdSet, sdSigned } from "./sales-calc.js";
+import { vrAll, vrTot } from "./variations.js";
 import { vtBoxes, vtFiled, vtName, vtQuarters } from "./vat-return.js";
 export { csfPlan, csfView };
 /* Accounts › 📈 Cash flow. Starts from today's bank balances. Money in: invoices not yet paid, in the week they're due
@@ -45,9 +50,109 @@ function csfPlan() {
     if (w) w[list].push(Object.assign({ late: date && date < today }, row));
   };
   adOwedIn().forEach((x) => put(x.due, "ins", { what: `${x.who} · ${x.ref}`, amt: x.amt }));
-  adOwedOut().forEach((x) =>
-    put(x.due, "outs", { what: `${x.who}${x.ref ? " · " + x.ref : ""}`, amt: x.amt }),
+  /* money out: bills and trades' invoices; a CIS subbie's bill is paid less the CIS tax on its labour, which goes to
+     HMRC by the 22nd after the tax month ends (James, Dec 2026: "with VAT and CIS included") */
+  const cisHmrc = {};
+  adOwedOut().forEach((x) => {
+    let amt = x.amt;
+    if (x.k === "cis" && x.b && x.b.who) {
+      const c = cisBillCalc(x.b);
+      const ded = cisDown((c.lab * +cisRateOf(x.b.who)) / 100);
+      if (ded > 0) {
+        amt = sdR2(amt - ded);
+        const key = cisMonthOf(x.due || x.date || today);
+        cisHmrc[key] = sdR2((cisHmrc[key] || 0) + ded);
+      }
+    }
+    put(x.due, "outs", { what: `${x.who}${x.ref ? " · " + x.ref : ""}`, amt });
+  });
+  /* CIS already taken off subbies this tax month (and last, until its 22nd): paid to HMRC on the 22nd */
+  try {
+    [cisMonthOf(iso(addDays(new Date(), -31))), cisMonthOf(today)].forEach((key) => {
+      if (key + "-22" < today) return;
+      const ded = sdR2(cisTotals(cisPayments(key)).reduce((a, t) => a + (+t.ded || 0), 0));
+      if (ded > 0) cisHmrc[key] = sdR2((cisHmrc[key] || 0) + ded);
+    });
+  } catch (e) {}
+  Object.entries(cisHmrc).forEach(([key, amt]) =>
+    put(key + "-22", "outs", {
+      what: `CIS to HMRC (tax month to 5 ${parse(key + "-05").toLocaleDateString("en-GB", { month: "short" })})`,
+      amt,
+      cis: true,
+    }),
   );
+  /* money in still to invoice: each accepted estimate's payment plan stages not invoiced yet, with VAT, spread over the
+     job's programme (the first at its start, the last at its end) or a stage every 4 weeks from now, plus the days
+     to pay; signed variations not invoiced go with the next stage (or in two weeks) */
+  const payDays = +sdSet().payDays || 14;
+  const planned = new Set();
+  sdSales()
+    .filter((e) => e.type === "estimate" && e.status === "accepted")
+    .forEach((e) => {
+      let R = [];
+      try {
+        R = pplRows(e);
+      } catch (er) {}
+      const todo = R.filter((r) => !r.inv);
+      if (!todo.length) return;
+      const c = sdCalc(e);
+      const k = c.net ? (c.net + c.vat) / c.net : 1;
+      let a = "",
+        b = "";
+      const pr = e.site ? pgRec(e.site) : null;
+      if (pr && !pr.simple) {
+        const dt = pgCalc(pr);
+        const ds = (pr.stages || []).map((s) => dt[s.id]).filter(Boolean);
+        a = ds.map((d) => d.from).sort()[0] || "";
+        b =
+          ds
+            .map((d) => d.to)
+            .sort()
+            .slice(-1)[0] || "";
+      }
+      const first = todo[0].i;
+      let nextDate = "";
+      todo.forEach((r) => {
+        let when;
+        if (a && b) {
+          const frac = R.length > 1 ? r.i / (R.length - 1) : 1;
+          when = iso(addDays(parse(a), Math.round(((parse(b) - parse(a)) / 864e5) * frac)));
+          if (when < today) when = today;
+        } else when = iso(addDays(new Date(), 28 * (r.i - first)));
+        when = iso(addDays(parse(when), payDays));
+        if (!nextDate) nextDate = when;
+        put(when, "ins", {
+          what: `${e.client || "Client"} · ${r.s.name} (${r.s.pct}%) on ${e.number || "the estimate"}`,
+          amt: sdR2(r.amt * k),
+          plan: true,
+        });
+      });
+      if (e.site) planned.add(e.site + "|" + nextDate);
+    });
+  vrAll()
+    .filter((v) => v.status === "signed" && !v.invId)
+    .forEach((v) => {
+      const p = [...planned].find((x) => x.split("|")[0] === v.site);
+      const when = p ? p.split("|")[1] : iso(addDays(new Date(), 14 + payDays));
+      put(when, "ins", {
+        what: `${v.client || "Client"} · variation ${v.number} (signed)`,
+        amt: vrTot(v),
+        plan: true,
+      });
+    });
+  /* quotes waiting for an answer, at the chance James sets (off unless he turns it on) */
+  const qPct = +acCfg().cfQuotePct || 0;
+  if (qPct > 0)
+    sdSales()
+      .filter((e) => e.type === "estimate" && e.status === "sent")
+      .forEach((e) => {
+        const c = sdCalc(e);
+        put(iso(addDays(new Date(), 42)), "ins", {
+          what: `${e.client || "Client"} · quote ${e.number || ""} (${qPct}% chance)`,
+          amt: sdR2(((c.net + c.vat) * qPct) / 100),
+          quote: true,
+        });
+      });
   /* VAT: each quarter whose due date falls in the 13 weeks, not filed */
   try {
     vtQuarters(3).forEach((q) => {
@@ -89,13 +194,19 @@ function csfView(tabs) {
       (w, i) =>
         `<button type="button" class="csf-w${w.bal < 0 ? " neg" : ""}" data-i="${i}" aria-expanded="${open === String(i)}"><span>Week of ${esc(shortDay(w.from))}</span><span class="csf-in-t">+${gbp(w.in)}</span><span class="csf-out-t">−${gbp(w.out)}</span><b>${sdSigned(w.bal)}</b></button>${
           open === String(i)
-            ? `<div class="csf-det">${w.ins.map((x) => `<div class="drow"><span>💷 ${esc(x.what)}${x.late ? ' <span class="tag bad">overdue</span>' : ""}</span><span>+${gbp(x.amt)}${x.own ? ` <button type="button" class="linkdanger csf-del" data-id="${esc(x.own)}">✕</button>` : ""}</span></div>`).join("")}${w.outs.map((x) => `<div class="drow"><span>${x.usual ? "🔁" : "📤"} ${esc(x.what)}${x.late ? ' <span class="tag bad">overdue</span>' : ""}</span><span>−${gbp(x.amt)}${x.own ? ` <button type="button" class="linkdanger csf-del" data-id="${esc(x.own)}">✕</button>` : ""}</span></div>`).join("") || '<div class="who">Nothing this week.</div>'}</div>`
+            ? `<div class="csf-det">${w.ins.map((x) => `<div class="drow"><span>${x.quote ? "❔" : x.plan ? "📅" : "💷"} ${esc(x.what)}${x.late ? ' <span class="tag bad">overdue</span>' : ""}${x.plan ? ' <span class="tag day">to invoice</span>' : ""}</span><span>+${gbp(x.amt)}${x.own ? ` <button type="button" class="linkdanger csf-del" data-id="${esc(x.own)}">✕</button>` : ""}</span></div>`).join("")}${w.outs.map((x) => `<div class="drow"><span>${x.usual ? "🔁" : x.cis ? "🏛️" : "📤"} ${esc(x.what)}${x.late ? ' <span class="tag bad">overdue</span>' : ""}</span><span>−${gbp(x.amt)}${x.own ? ` <button type="button" class="linkdanger csf-del" data-id="${esc(x.own)}">✕</button>` : ""}</span></div>`).join("") || '<div class="who">Nothing this week.</div>'}</div>`
             : ""
         }`,
     ).join("")}
     </div></section>
     <div class="sd-acts"><button type="button" class="btn" id="csf-add">+ Add money in or out</button></div>
-    <div class="who">A forecast from what's in SiteHQ: invoices and bills by their due dates, VAT when it's due, and usual running costs of ${gbp(usual)} a week (the last 12 weeks' bank payments, leaving out materials and subcontractors, which come in as bills). Add anything else you know is coming.</div></div>`;
+    <label class="inl csf-q">Count quotes I'm waiting on, at <select id="csf-qp">${[0, 25, 50, 75]
+      .map(
+        (n) =>
+          `<option value="${n}"${(+acCfg().cfQuotePct || 0) === n ? " selected" : ""}>${n ? n + "% likely" : "nothing (off)"}</option>`,
+      )
+      .join("")}</select></label>
+    <div class="who">A forecast from what's in SiteHQ: invoices and bills by their due dates; 📅 payment plan stages still to invoice (spread over each job's programme) and signed variations; CIS subbies paid less their CIS, which goes 🏛️ to HMRC by the 22nd; VAT when it's due; and usual running costs of ${gbp(usual)} a week (the last 12 weeks' bank payments, leaving out materials and subcontractors, which come in as bills). Add anything else you know is coming.</div></div>`;
   document.querySelectorAll(".csf-w").forEach(
     (b) =>
       (b.onclick = () => {
@@ -113,6 +224,10 @@ function csfView(tabs) {
         render();
       }),
   );
+  $("csf-qp").onchange = async (e) => {
+    await acSaveCfg({ cfQuotePct: +e.target.value || 0 });
+    render();
+  };
   $("csf-add").onclick = () => {
     openSheet(
       `<h3 id="sheettitle">+ Money in or out</h3>

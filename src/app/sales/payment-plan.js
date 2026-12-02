@@ -18,7 +18,7 @@ import {
 } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
 import { vrAll, vrCheckAll, vrNet, vrSave } from "./variations.js";
-export { pplHtml, pplTermsText, pplWire };
+export { pplHtml, pplRows, pplTermsText, pplWire };
 /* James (Nov 2026): "Percentage based invoicing". On an estimate: 💷 Payment plan – the stages it's paid in, each a
    % of the estimate (a deposit, stage payments, the rest on completion), adding up to 100%. Each stage shows its £,
    then the invoice made for it and whether it's paid. 🧾 Invoice this stage makes the invoice: a deposit or stage

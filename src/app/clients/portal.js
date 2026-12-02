@@ -403,6 +403,7 @@ function renderClient() {
           : ""
       }
       ${clientJobCard(C.siteJob)}
+      ${ptProgressHtml(C)}
       <div class="ptquick"><label class="btn primary fhpickbtn">📷 Take a photo<input type="file" class="pt-qcam" accept="image/*" capture="environment"></label><label class="btn fhpickbtn">🖼 Choose photos<input type="file" class="pt-qpick" accept="image/*" multiple></label><label class="btn fhpickbtn">🎥 Video<input type="file" class="pt-qvid" accept="video/*" capture="environment"></label><button type="button" class="btn pt-qvoice">🎤 Voice note</button><button type="button" class="btn" id="pt-qfiles">📤 Send files</button><button type="button" class="btn pt-go" data-v="draw">✏️ Draw something</button></div>
       ${(() => {
         const t = iso(new Date());
@@ -749,6 +750,36 @@ function ptSignView(x) {
   $("ps-chg").onclick = () => save(false);
 }
 
+/* 🏗️ How the job's going, on the client's home page (James, Dec 2026: "customers follow their project in the app and
+   get updates without calling for them … photos and stage updates, with no prices"): from the programme James shares
+   (portal/{uid}.programme – only the stages he lets them see): how far through it is, the stage on now, what's next,
+   the last stage finished, and the newest photos shared with them. No money anywhere on it. */
+function ptProgressHtml(C) {
+  const pg = C && C.programme;
+  const st = (pg && pg.stages) || [];
+  if (!st.length) return "";
+  const today = iso(new Date());
+  const done = st.filter((s) => s.done).length;
+  const pct = Math.round((done / st.length) * 100);
+  const now = st.find((s) => !s.done && s.from <= today && s.to >= today);
+  const next = st.find((s) => !s.done && s.from > today);
+  const last = st.filter((s) => s.done).slice(-1)[0];
+  const fin = st
+    .map((s) => s.to)
+    .sort()
+    .slice(-1)[0];
+  const pics = PT.docs
+    .filter((d) => isImg(d.contentType) && d.assetId)
+    .sort((a, b) => (b.sharedAt || 0) - (a.sharedAt || 0))
+    .slice(0, 4);
+  return `<div class="card pt-prog"><b>🏗️ How your job's going</b>
+    <div class="pt-progbar" role="img" aria-label="${pct}% of the stages done"><i style="width:${pct}%"></i></div>
+    <div class="who">${done} of ${st.length} stages done${fin ? ` · planned to finish ${esc(shortDay(fin))}` : ""}</div>
+    ${now ? `<div class="pt-progrow">▶ <b>Now:</b> ${esc(now.name)} <span class="who">(${esc(shortDay(now.from))} – ${esc(shortDay(now.to))})</span></div>` : ""}
+    ${next ? `<div class="pt-progrow">⏭ <b>Next:</b> ${esc(next.name)} <span class="who">from ${esc(shortDay(next.from))}</span></div>` : ""}
+    ${last ? `<div class="pt-progrow">✓ <b>Finished:</b> ${esc(last.name)}</div>` : ""}
+    ${pics.length ? `<div class="pt-progpics">${pics.map((d) => `<img src="${esc(blobUrl(d.assetId))}" alt="${esc(d.title || "Photo")}" loading="lazy">`).join("")}</div><div class="actions"><button type="button" class="btn pt-go" data-v="photos">📷 All the photos</button><button type="button" class="btn pt-go" data-v="cal">📅 The full programme</button></div>` : `<div class="actions"><button type="button" class="btn pt-go" data-v="cal">📅 The full programme</button></div>`}</div>`;
+}
 /* ---------- owner side ---------- */
 function startPortalOwner() {
   S.db.collection("portal").onSnapshot(

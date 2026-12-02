@@ -4,7 +4,10 @@ import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { coData } from "../owner/company-details.js";
+import { allTeam, nameOf } from "../owner/owner.js";
 import { BRGB } from "../photos/photos.js";
+import { invRcVat } from "../purchasing/invoices.js";
+import { isInv } from "../purchasing/materials-receipts.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { AC_CATS, acCatKind, acCatName, acCfg, acSaveCfg, acSums } from "./acct-data.js";
@@ -143,6 +146,28 @@ function vtBoxes(from, to) {
       }
     }),
   );
+  /* and the same for invoices VAT-registered CIS subbies sent through the app (purchasing/invoices.js): no VAT on
+     them, 20% reverse charge, when paid (cash accounting) or dated */
+  allTeam("invoices")
+    .filter((v) => v && v.cis && isInv(v) && +v.amount > 0 && !(+v.vat > 0))
+    .forEach((v) => {
+      const det = (S.team && S.team[v.who] && S.team[v.who].details) || {};
+      if (!det.vatNo) return;
+      const d = cash
+        ? v.status === "paid" && v.paidAt
+          ? iso(new Date(v.paidAt))
+          : ""
+        : v.invDate || (v.sentAt ? iso(new Date(v.sentAt)) : "");
+      if (!inR(d)) return;
+      const vv = invRcVat(v);
+      rcV += vv;
+      rcList.push({
+        d,
+        what: `Reverse charge VAT: ${nameOf(v.who)}${v.number ? " invoice " + v.number : ""}`,
+        net: sdR2(+v.amount || 0),
+        vat: vv,
+      });
+    });
   /* and the same for subbies' bills in Accounts booked at a reverse charge rate */
   (S.acRcpts || []).forEach((r) => {
     const m = /^rc(20|5)$/.exec(r.rate || "");

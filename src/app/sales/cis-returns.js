@@ -29,6 +29,7 @@ export {
   cisSaveMonth,
   cisSub,
   cisSubList,
+  cisTotals,
   cisView,
 };
 /* Three tabs. This month: the tax month (6th–5th), what's due when (return by the 19th, tax paid by the 22nd), the

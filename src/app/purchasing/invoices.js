@@ -13,8 +13,10 @@ import { nameOf } from "../owner/owner.js";
 import { myDetails } from "../people/personal-details.js";
 import { isInv } from "./materials-receipts.js";
 import { shrinkImage } from "../safety/training.js";
+import { cisPayAfter, cisRateOf } from "../sales/cis-returns.js";
+import { sdR2 } from "../sales/sales-calc.js";
 import { siteLabel } from "../sites/job-details.js";
-export { empInvoices, invCard, invDetail, openInvoice, wireInvoices };
+export { empInvoices, invCard, invDetail, invRcVat, openInvoice, wireInvoices };
 const INV_ST = {
   sent: ["Sent", "day"],
   received: ["Received", ""],
@@ -28,6 +30,20 @@ const INV_FLOW = [
   ["approved", "Approved", "Checked and OK to pay"],
   ["paid", "Paid", "Money sent"],
 ];
+/* on James's side, a CIS subbie's invoice says what to pay and what to keep for HMRC, worked out from their CIS rate
+   (the labour – the invoice less its materials and VAT), and the reverse charge VAT when they're VAT registered – it
+   goes on the VAT return by itself (sales/vat-return.js) (James, Dec 2026: "CIS deductions are applied to
+   subcontractor invoices automatically, and the domestic VAT reverse charge too") */
+function invCisLine(v, who) {
+  if (!v || !v.cis || !(+v.amount > 0)) return "";
+  const pay = cisPayAfter(who, v.amount, v.vat, v.mat);
+  const ded = sdR2((+v.amount || 0) - pay);
+  const d = (S.team && S.team[who] && S.team[who].details) || {};
+  const rc = d.vatNo && !(+v.vat > 0) ? invRcVat(v) : 0;
+  return `<div class="sub inv-cis">🏛️ CIS: pay <b>${gbp(pay)}</b>${ded > 0 ? `, keep ${gbp(ded)} for HMRC (${esc(cisRateOf(who))}% of ${gbp(sdR2((+v.amount || 0) - (+v.vat || 0) - (+v.mat || 0)))} labour)` : " – no CIS to take off"}${rc ? ` · reverse charge VAT ${gbp(rc)} goes on your VAT return (in and back out)` : ""}</div>`;
+}
+/* the reverse charge VAT on a VAT-registered CIS subbie's invoice: 20% of what they charged (they don't add VAT) */
+const invRcVat = (v) => sdR2(((+v.amount || 0) - (+v.vat || 0)) * 0.2);
 function invCard(v, owner, who) {
   const st = INV_ST[v.status || "sent"] || INV_ST.sent;
   return `<div class="entry inv" data-i="${esc(v.id)}" data-w="${esc(who || "")}"><div class="main">
@@ -35,6 +51,7 @@ function invCard(v, owner, who) {
     <div class="sub">Sent ${stamp(v.sentAt)}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? ` (arrived ${stamp(v.deliveredAt)}, no signal when sent)` : ""}${v.invDate ? ` · dated ${shortDay(v.invDate)}` : ""}${v.from && v.to ? ` · work ${shortDay(v.from)} – ${shortDay(v.to)}` : ""}${v.site ? ` · ${esc(siteLabel(v.site))}` : ""}</div>
     ${v.status === "paid" && v.paidAt ? `<div class="sub">Paid ${stamp(v.paidAt)}</div>` : ""}
     ${v.notes ? `<div class="sub">${esc(v.notes)}</div>` : ""}
+    ${owner ? invCisLine(v, who) : ""}
     ${v.status === "query" && v.query ? `<div class="sub" style="color:var(--danger)">Query: ${esc(v.query)}</div>` : ""}
     <div class="filerow"><button type="button" class="pillbtn v-view">View details${owner ? " & stage" : ""} ›</button><button type="button" class="pillbtn v-open">Open ${esc(v.fileName || "file")}</button></div></div>
     ${v.amount ? `<div class="amt">${gbp(v.amount)}</div>` : ""}</div>`;

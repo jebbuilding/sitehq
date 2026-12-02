@@ -242,3 +242,10 @@
 .cf-cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}
 .cs-look{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .cs-nophoto.cs-sw{border:1px solid var(--line)}
+/* 🏗️ How your job's going – the client's portal home */
+.pt-prog{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.pt-prog .pt-progbar{height:12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.pt-prog .pt-progbar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.pt-prog .pt-progrow{font-size:15px}
+.pt-prog .pt-progpics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.pt-prog .pt-progpics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
