@@ -10,6 +10,7 @@ export {
   armDelete,
   closeForm,
   editing,
+  enhanceCamera,
   formFoot,
   formType,
   initSheet,

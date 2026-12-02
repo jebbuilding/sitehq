@@ -1,7 +1,15 @@
 /* ================= VAN ACCIDENT: a road accident report from SOS – what to give, what to take, the photos to get ================= */
 import { bossFirst } from "../core/company-names.js";
 import { $, esc, iso, nowHM, shortDay, stamp, toast } from "../core/helpers.js";
-import { closeForm, formFoot, openSheet, setEditing, setFormType, showErr } from "../core/sheet.js";
+import {
+  closeForm,
+  enhanceCamera,
+  formFoot,
+  openSheet,
+  setEditing,
+  setFormType,
+  showErr,
+} from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId, submitJob } from "../files/outbox.js";
@@ -122,6 +130,8 @@ function vacOpen() {
     </section>
     <section class="vac-sec"><h4>📷 Photos to take</h4><div class="who">Tap each one and take the photos. Get as many as you can before anything is moved – if it's safe.</div>
       ${VAC_SHOTS.map(([k, l, h]) => `<div class="vac-shot"><div class="vac-shot-h"><b>📷 ${esc(l)}</b><small class="who">${esc(h)}</small></div><label for="vac-p-${k}" class="vac-shot-l"><span class="pillbtn">📷 Add photos</span><input id="vac-p-${k}" class="vac-file" type="file" accept="image/*" multiple aria-label="Photos: ${esc(l)}"></label><small class="vac-n" id="vac-n-${k}"></small></div>`).join("")}
+      <div id="vac-extra"></div>
+      <button type="button" class="btn vac-addx" id="vac-addx">➕ Another photo</button>
     </section>
     <section class="vac-sec"><h4>📍 Where and when</h4>
       <div class="grid2"><label for="vac-date">Date<input id="vac-date" type="date" value="${iso(new Date())}"></label><label for="vac-time">Time<input id="vac-time" type="time" value="${nowHM()}"></label></div>
@@ -206,6 +216,22 @@ function vacOpen() {
           : "";
       }),
   );
+  /* more photos than the prompts ask for (James, Dec 2026: "in accident allow them to do extra photos if needed") */
+  let vacX = 0;
+  $("vac-addx").onclick = () => {
+    const n = ++vacX;
+    const box = document.createElement("div");
+    box.className = "vac-shot vac-x";
+    box.innerHTML = `<label for="vac-xl-${n}">📷 What's this photo of?<input id="vac-xl-${n}" class="vac-xl" maxlength="80" placeholder="e.g. the other driver's dashcam, a witness's car"></label><label for="vac-xp-${n}" class="vac-shot-l"><span class="pillbtn">📷 Add photos</span><input id="vac-xp-${n}" class="vac-file vac-xp" type="file" accept="image/*" multiple aria-label="Extra photos"></label><small class="vac-n" id="vac-xn-${n}"></small>`;
+    $("vac-extra").appendChild(box);
+    const inp = $("vac-xp-" + n);
+    inp.onchange = () => {
+      const c = (inp.files || []).length;
+      $("vac-xn-" + n).textContent = c ? "✓ " + c + " photo" + (c === 1 ? "" : "s") : "";
+    };
+    enhanceCamera(box);
+    $("vac-xl-" + n).focus();
+  };
   $("vac-gps").onclick = () => {
     if (!navigator.geolocation) return toast("This phone can't give its location");
     $("vac-ll").textContent = "Finding where you are…";
@@ -316,6 +342,12 @@ async function vacSave() {
   VAC_SHOTS.forEach(([k, l]) =>
     [...(($("vac-p-" + k) || {}).files || [])].forEach((f) => shots.push([f, l])),
   );
+  document.querySelectorAll("#vac-extra .vac-x").forEach((b) => {
+    const l = (b.querySelector(".vac-xl") || {}).value || "";
+    [...((b.querySelector(".vac-xp") || {}).files || [])].forEach((f) =>
+      shots.push([f, l.trim() || "Extra photo"]),
+    );
+  });
   if (shots.length && !S.assets)
     return showErr(
       `You don't have permission to upload photos. Remove them, or ask ${bossFirst()} to make you an Editor.`,

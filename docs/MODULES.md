@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 352 files, 7218 KB, 163888 lines.
-- 3245 names declared at the top level (the shared scope); 1563 of them are used by a file other than the one that declares them.
+- 352 files, 7221 KB, 163972 lines.
+- 3246 names declared at the top level (the shared scope); 1564 of them are used by a file other than the one that declares them.
 - 3738 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 305 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -36,7 +36,7 @@ The de facto shared API: names used by the most files.
 | `coData` | `owner/company-details.js` | 86 files |
 | `openViewer` | `core/viewer.js` | 74 files |
 | `gbp` | `core/helpers.js` | 69 files |
-| `uploadFile` | `files/files.js` | 67 files |
+| `uploadFile` | `files/files.js` | 68 files |
 | `blobUrl` | `files/files.js` | 66 files |
 | `bossFirst` | `core/company-names.js` | 66 files |
 | `parse` | `core/helpers.js` | 66 files |
@@ -664,8 +664,8 @@ REPORT AN ISSUE with the app
 
 SHEET (forms)
 
-- 404 lines, 14 KB. Declares 18 names, 15 used elsewhere.
-- **Used elsewhere:** `closeForm` (162), `openSheet` (162), `formFoot` (158), `showErr` (150), `armDelete` (28), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
+- 405 lines, 14 KB. Declares 18 names, 16 used elsewhere.
+- **Used elsewhere:** `closeForm` (162), `openSheet` (162), `formFoot` (158), `showErr` (150), `armDelete` (28), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `enhanceCamera` (1), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
 - **Uses names from 7 files:** `core/helpers.js` (3), `core/state.js` (2), `core/fields.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/files.js` (1), `photos/photos.js` (1)
 - **Used by 169 files**
 
@@ -1187,7 +1187,7 @@ FILE IT: save any PDF the app makes into a client's job file and/or a site's doc
 FILES
 
 - 225 lines, 7.7 KB. Declares 21 names, 13 used elsewhere.
-- **Used elsewhere:** `uploadFile` (67), `blobUrl` (66), `uploadErr` (57), `saveAsset` (16), `csvSave` (13), `isImg` (10), `uploadAnyFile` (8), `isWord` (4), `assetBlob` (3), `isWordId` (1), `loadMammoth` (1), `wordType` (1), `wrapAssets` (1)
+- **Used elsewhere:** `uploadFile` (68), `blobUrl` (66), `uploadErr` (57), `saveAsset` (16), `csvSave` (13), `isImg` (10), `uploadAnyFile` (8), `isWord` (4), `assetBlob` (3), `isWordId` (1), `loadMammoth` (1), `wordType` (1), `wrapAssets` (1)
 - **Uses names from 5 files:** `core/state.js` (2), `core/company-names.js` (1), `core/helpers.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1)
 - **Used by 116 files**
 
@@ -2086,9 +2086,9 @@ ACCIDENT BOOK: every accident, near miss and van accident report, for James and 
 
 ACCIDENT & NEAR-MISS REPORTS
 
-- 496 lines, 20 KB. Declares 10 names, 5 used elsewhere.
+- 547 lines, 22 KB. Declares 11 names, 5 used elsewhere.
 - **Used elsewhere:** `incidentsBlock` (2), `openIncident` (2), `wireIncidents` (2), `INC_KINDS` (1), `viewIncident` (1)
-- **Uses names from 18 files:** `core/helpers.js` (7), `photos/photos.js` (7), `core/sheet.js` (6), `core/company-names.js` (4), `core/fields.js` (3), `core/state.js` (3), `core/viewer.js` (2), `files/files.js` (2), `files/outbox.js` (2), `owner/owner.js` (2), `people/personal-details.js` (2), `safety/site-inductions.js` (2), `safety/van-accident.js` (2), `sales/letterhead-setup.js` (2), `core/data.js` (1), `core/tabs-week.js` (1), `files/print.js` (1), `sites/job-details.js` (1)
+- **Uses names from 18 files:** `core/helpers.js` (7), `photos/photos.js` (7), `core/sheet.js` (6), `core/company-names.js` (4), `core/fields.js` (3), `core/state.js` (3), `files/files.js` (3), `core/viewer.js` (2), `files/outbox.js` (2), `owner/owner.js` (2), `people/personal-details.js` (2), `safety/site-inductions.js` (2), `safety/van-accident.js` (2), `sales/letterhead-setup.js` (2), `core/data.js` (1), `core/tabs-week.js` (1), `files/print.js` (1), `sites/job-details.js` (1)
 - **Used by 6 files**
 
 ### `safety/cdm-rams.js`
@@ -2257,9 +2257,9 @@ TRAINING & TOOLBOX TALKS
 
 VAN ACCIDENT: a road accident report from SOS – what to give, what to take, the photos to get
 
-- 415 lines, 19 KB. Declares 10 names, 2 used elsewhere.
+- 447 lines, 20 KB. Declares 10 names, 2 used elsewhere.
 - **Used elsewhere:** `vacOpen` (2), `vacRows` (1)
-- **Uses names from 11 files:** `core/helpers.js` (7), `core/sheet.js` (6), `photos/photos.js` (3), `core/state.js` (2), `files/outbox.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `people/personal-details.js` (1), `safety/sos.js` (1)
+- **Uses names from 11 files:** `core/helpers.js` (7), `core/sheet.js` (7), `photos/photos.js` (3), `core/state.js` (2), `files/outbox.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `people/personal-details.js` (1), `safety/sos.js` (1)
 - **Used by 2 files**
 
 ### `safety/waste-transfer-note.js`

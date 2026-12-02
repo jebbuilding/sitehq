@@ -7,7 +7,7 @@ import { closeForm, formFoot, openSheet, setEditing, setFormType, showErr } from
 import { S, ownerMode, siteNames } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
-import { blobUrl, csvSave } from "../files/files.js";
+import { blobUrl, csvSave, uploadFile } from "../files/files.js";
 import { newId, submitJob } from "../files/outbox.js";
 import { printBlob } from "../files/print.js";
 import { allTeam, nameOf } from "../owner/owner.js";
@@ -349,6 +349,7 @@ function viewIncident(x, owner) {
     ${x.riddor ? `<div class="notice warn"><b>This may need reporting to the HSE under RIDDOR.</b> Over-7-day injuries must be reported within 15 days; deaths, serious injuries and dangerous occurrences straight away. Check at <a href="https://www.hse.gov.uk/riddor/" target="_blank" rel="noopener">hse.gov.uk/riddor ↗</a></div>` : ""}
     <div class="details">${rows.map(([l, v]) => `<div class="drow"><span>${esc(l)}</span><span>${esc(v)}</span></div>`).join("")}</div>
     ${(x.photos || []).map((id, k) => `${x.photoLabels && x.photoLabels[k] ? `<div class="flabel" style="margin-top:10px">📷 ${esc(x.photoLabels[k])}</div>` : ""}<img src="${blobUrl(id)}" alt="${esc((x.photoLabels && x.photoLabels[k]) || "Incident photo")}" style="width:100%;border-radius:8px;margin-top:8px">`).join("")}
+    <div class="inc-more"><label for="iv-mlab">Add more photos – what are they of? (optional)<input id="iv-mlab" maxlength="80" placeholder="e.g. the damage the next day"></label><label for="iv-more" class="btn inc-more-btn">📷 Add more photos<input id="iv-more" type="file" accept="image/*" multiple aria-label="Add more photos"></label><span class="who" id="iv-mst"></span></div>
     ${x.signature ? `<div class="flabel" style="margin-top:10px">Signed</div><img src="${esc(x.signature)}" alt="Signature" style="background:#fff;border:1px solid var(--line);border-radius:8px;max-width:300px;width:100%">` : ""}
     ${
       owner
@@ -374,6 +375,56 @@ function viewIncident(x, owner) {
     };
   if ($("iv-pdf")) $("iv-pdf").onclick = () => incidentPdf(x, rows);
   if ($("iv-print")) $("iv-print").onclick = () => incidentPdf(x, rows, "print");
+  if ($("iv-more")) $("iv-more").onchange = () => incAddPhotos(x, owner);
+}
+/* more photos on a report already sent, by the person who sent it or James (James, Dec 2026: "in accident allow them
+   to do extra photos if needed"); a trade adding some puts it back as new for James to look at */
+async function incAddPhotos(x, owner) {
+  const inp = $("iv-more");
+  const pics = [...(inp.files || [])];
+  if (!pics.length) return;
+  if (!S.assets) {
+    toast(`You don't have permission to upload photos. Ask ${bossFirst()} to make you an Editor.`);
+    return;
+  }
+  const lab = ($("iv-mlab").value || "").trim() || "Added later";
+  $("iv-mst").textContent =
+    "Adding " + pics.length + " photo" + (pics.length === 1 ? "" : "s") + "…";
+  inp.disabled = true;
+  try {
+    const ids = [];
+    for (const f of pics) {
+      const ex = readExif(await f.slice(0, 262144).arrayBuffer());
+      const blob = await stampPhoto(f, {
+        site: (x.site || "") + " – " + (INC_KINDS[x.kind] || "incident").toLowerCase(),
+        takenAt: exifDate(ex.date) || f.lastModified || Date.now(),
+        lat: ex.lat ?? x.lat ?? null,
+        lon: ex.lon ?? x.lon ?? null,
+        name: S.myProfile.name || "",
+      });
+      ids.push((await uploadFile(blob, "incident.jpg")).id);
+    }
+    const old = x.photos || [];
+    const labels = old.map((_, k) => (x.photoLabels && x.photoLabels[k]) || "");
+    const upd = {
+      photos: old.concat(ids),
+      photoLabels: labels.concat(ids.map(() => lab)),
+      morePhotosAt: Date.now(),
+    };
+    if (!owner) upd.status = "open";
+    await S.db.doc("sheets/" + x.who + "/signoffs/" + x.id).update(upd);
+    Object.assign(x, upd);
+    toast(ids.length + " photo" + (ids.length === 1 ? "" : "s") + " added");
+    viewIncident(x, owner);
+  } catch (e) {
+    inp.disabled = false;
+    $("iv-mst").textContent = "";
+    toast(
+      e && e.message === "decode"
+        ? 'A photo couldn\'t be opened. Set the camera to JPG ("Most Compatible" on iPhone).'
+        : "Couldn't add the photos. Check your connection.",
+    );
+  }
 }
 /* the report as a PDF: saved (with the Print bar) or straight to the printer (James, Dec 2026: "does the accident report
    be able to download or save and print") */

@@ -9,7 +9,7 @@ let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
 src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed);
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
-const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {');
+const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {').replace('function viewIncident(x, owner) {','window.__vi=viewIncident;function viewIncident(x, owner) {');
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 (async()=>{const b=await chromium.launch();
  try{
@@ -66,9 +66,20 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const jpg=await t.evaluate(async()=>{const c=document.createElement('canvas');c.width=200;c.height=150;c.getContext('2d').fillRect(10,10,50,50);return Array.from(new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',0.8))).arrayBuffer()))});
  await t.setInputFiles('#vac-p-plate',{name:'IMG_1.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpg)});await t.waitForTimeout(300);
  ok(/1 photo/.test(await t.innerText('#vac-n-plate')),'a photo added under "Their number plate"');
+ await t.click('#vac-addx');await t.waitForTimeout(200);
+ ok(await t.isVisible('#vac-xl-1'),'➕ Another photo adds a box asking what it is of (James: "allow them to do extra photos if needed")');
+ await t.fill('#vac-xl-1','Test dashcam');
+ await t.setInputFiles('#vac-xp-1',{name:'IMG_2.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpg)});await t.waitForTimeout(300);
  await t.click('#f-save');await t.waitForTimeout(2500);
  const vr=await t.evaluate(()=>Object.entries(window.__st).filter(([k])=>/^sheets\/emp1\/signoffs\/inc-/.test(k)).map(([,v])=>v)[0]);
- ok(vr&&vr.vac.weather==='dry'&&vr.type==='incident'&&vr.kind==='vehicle'&&vr.vac.them.reg==='XY99 ZZZ'&&vr.vac.van.reg==='TE57 VAN'&&(vr.photos||[]).length===1&&vr.photoLabels[0]==='Their number plate','sent to James as an accident report, with their details, our van and the labelled photo');
+ ok(vr&&vr.vac.weather==='dry'&&vr.type==='incident'&&vr.kind==='vehicle'&&vr.vac.them.reg==='XY99 ZZZ'&&vr.vac.van.reg==='TE57 VAN'&&(vr.photos||[]).length===2&&vr.photoLabels[0]==='Their number plate'&&vr.photoLabels[1]==='Test dashcam','sent to James as an accident report, with their details, our van and the labelled photo');
+ /* more photos after it's sent */
+ await t.evaluate(()=>{const [k,v]=Object.entries(window.__st).find(([k])=>k.startsWith('sheets/emp1/signoffs/inc-'));window.__vi(Object.assign({who:'emp1',id:k.split('/').pop()},v),false)});await t.waitForTimeout(500);
+ await t.fill('#iv-mlab','Test next day');
+ await t.setInputFiles('#iv-more',{name:'IMG_3.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpg)});await t.waitForTimeout(2000);
+ const vr2=await t.evaluate(()=>Object.entries(window.__st).filter(([k])=>/^sheets\/emp1\/signoffs\/inc-/.test(k)).map(([,v])=>v)[0]);
+ ok(vr2.photos.length===3&&vr2.photoLabels[2]==='Test next day','📷 Add more photos on a report already sent');
+ await t.evaluate(()=>{const c=document.querySelector('#viewer .viewer-close,#viewer [aria-label=Close]');if(c)c.click()});await t.waitForTimeout(300);
  rec=await t.evaluate(()=>(window.__st['sheets/emp1']||{}).sos);
  ok(rec.acts.some(x=>x.k==='vac'),'…and his SOS alert says he started a van accident report');
  /* ---- James, on the iPad, somewhere else in the app ---- */
