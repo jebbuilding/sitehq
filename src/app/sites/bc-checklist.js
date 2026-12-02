@@ -5,6 +5,7 @@ import { closeForm, formFoot, openSheet } from "../core/sheet.js";
 import { S, isArchivedSite } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { uploadErr, uploadFile } from "../files/files.js";
+import { allTeam } from "../owner/owner.js";
 import { pgCalc, pgOnWork, pgRec } from "../planner/programme.js";
 import { shrinkImage } from "../safety/training.js";
 import { bcSave } from "./building-control.js";
@@ -275,6 +276,29 @@ const BCL = (() => {
           if (st || !due.d || due.d > soon) return;
           out.push({ site, it, d: due.d, late: due.d < today });
         });
+        /* 🧱 plastering or boarding coming up and no behind-the-walls photos yet (photos/photos.js, a photo's btw) */
+        const pr = pgRec(site);
+        if (pr && !pr.simple) {
+          const dt = pgCalc(pr);
+          const st = (pr.stages || []).find(
+            (x) =>
+              !x.done &&
+              /plaster|board/i.test(x.name || "") &&
+              dt[x.id] &&
+              dt[x.id].from >= today &&
+              dt[x.id].from <= soon,
+          );
+          if (st && !allTeam("photos").some((p) => p.btw && same(p.site, site)))
+            out.push({
+              site,
+              it: {
+                name: "🧱 Behind-the-walls photos before " + (st.name || "plastering"),
+                btw: true,
+              },
+              d: dt[st.id].from,
+              late: false,
+            });
+        }
       });
     return out.sort((a, b) => a.d.localeCompare(b.d));
   }
@@ -282,13 +306,13 @@ const BCL = (() => {
     if (!S.owner) return "";
     const L = dueList();
     if (!L.length) return "";
-    return `<div class="card bcq-today"><div class="cardbody"><b>🏛️ Building control and paperwork</b><div class="who">Inspections to book and paperwork to do in the next few days.</div>${L.slice(
+    return `<div class="card bcq-today"><div class="cardbody"><b>🏛️ Building control and paperwork</b><div class="who">Inspections to book, paperwork to do and photos to take in the next few days.</div>${L.slice(
       0,
       8,
     )
       .map(
         (x) =>
-          `<button type="button" class="incrow bcq-go" data-s="${esc(x.site)}"><span><b>${esc(x.it.name)}</b><br><span class="who">${esc(siteLabel(x.site))} · ${x.late ? "was due" : "due"} ${esc(shortDay(x.d))}</span></span>${x.late ? '<span class="tag bad">Overdue</span>' : `<span class="tag day">${x.it.insp ? "Book it" : "Do it"}</span>`}</button>`,
+          `<button type="button" class="incrow bcq-go" data-s="${esc(x.site)}" data-t="${x.it.btw ? "photos" : "bc"}"><span><b>${esc(x.it.name)}</b><br><span class="who">${esc(siteLabel(x.site))} · ${x.late ? "was due" : "due"} ${esc(shortDay(x.d))}</span></span>${x.late ? '<span class="tag bad">Overdue</span>' : `<span class="tag day">${x.it.btw ? "Take them" : x.it.insp ? "Book it" : "Do it"}</span>`}</button>`,
       )
       .join("")}</div></div>`;
   }
@@ -299,7 +323,7 @@ const BCL = (() => {
           S.otab = "projects";
           S.f.projList = false;
           S.f.proj = b.dataset.s;
-          S.f.pjtab = "bc";
+          S.f.pjtab = b.dataset.t || "bc";
           render();
           window.scrollTo(0, 0);
         }),

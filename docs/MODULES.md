@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 342 files, 6723 KB, 159497 lines.
-- 3082 names declared at the top level (the shared scope); 1517 of them are used by a file other than the one that declares them.
-- 3613 file-to-file dependencies (file A uses at least one name from file B).
+- 342 files, 6730 KB, 159650 lines.
+- 3083 names declared at the top level (the shared scope); 1517 of them are used by a file other than the one that declares them.
+- 3615 file-to-file dependencies (file A uses at least one name from file B).
 - 31 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 295 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
 
@@ -47,16 +47,16 @@ The de facto shared API: names used by the most files.
 | `loadJsPdf` | `safety/site-inductions.js` | 56 files |
 | `teamIds` | `owner/owner.js` | 54 files |
 | `BRGB` | `photos/photos.js` | 53 files |
+| `allTeam` | `owner/owner.js` | 52 files |
 | `closeViewer` | `core/viewer.js` | 51 files |
-| `allTeam` | `owner/owner.js` | 50 files |
 | `openFile` | `files/in-app-files.js` | 50 files |
 | `shrinkImage` | `safety/training.js` | 45 files |
 | `siteFull` | `sites/job-details.js` | 45 files |
 | `siteNames` | `core/state.js` | 44 files |
 | `pdfLogo` | `photos/photos.js` | 33 files |
 | `store` | `core/helpers.js` | 33 files |
+| `getFileBlob` | `files/in-app-files.js` | 31 files |
 | `sdR2` | `sales/sales-calc.js` | 31 files |
-| `getFileBlob` | `files/in-app-files.js` | 30 files |
 | `submitJob` | `files/outbox.js` | 30 files |
 
 ## Variables changed from another file
@@ -329,9 +329,9 @@ Client GDPR / privacy consent: link to the policy + e-signature (in person or in
 
 HANDOVER PACK: everything the client should have at the end of the job, in one PDF and their portal
 
-- 422 lines, 17 KB. Declares 1 names, 1 used elsewhere.
+- 526 lines, 21 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `HOV` (1)
-- **Uses names from 14 files:** `core/helpers.js` (6), `core/sheet.js` (4), `clients/portal.js` (3), `clients/stages-planner.js` (2), `files/files.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `core/state.js` (1), `files/in-app-files.js` (1), `owner/company-details.js` (1), `safety/rams-maker.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/project-pages.js` (1)
+- **Uses names from 15 files:** `core/helpers.js` (6), `core/sheet.js` (4), `clients/portal.js` (3), `clients/stages-planner.js` (2), `files/files.js` (2), `files/in-app-files.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `core/state.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `safety/rams-maker.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/project-pages.js` (1)
 - **Used by 1 files**
 
 ### `clients/job-story.js`
@@ -1185,7 +1185,7 @@ FILES
 IN-APP FILES (kept inside the app, not in the phone's downloads)
 
 - 700 lines, 21 KB. Declares 29 names, 12 used elsewhere.
-- **Used elsewhere:** `openFile` (50), `getFileBlob` (30), `loadPdfJs` (13), `closeFile` (4), `FV` (3), `loadScript` (3), `FC` (2), `fcOpen` (2), `fvHostAt` (2), `keepFolder` (2), `fcPut` (1), `initInAppFiles` (1)
+- **Used elsewhere:** `openFile` (50), `getFileBlob` (31), `loadPdfJs` (13), `closeFile` (4), `FV` (3), `loadScript` (3), `FC` (2), `fcOpen` (2), `fvHostAt` (2), `keepFolder` (2), `fcPut` (1), `initInAppFiles` (1)
 - **Uses names from 12 files:** `files/scale-ruler.js` (8), `files/files.js` (4), `core/helpers.js` (3), `files/draw-on-file.js` (3), `core/state.js` (2), `owner/deleted-items.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `files/cut-outs.js` (1), `files/print.js` (1), `files/send-to.js` (1), `photos/photos.js` (1)
 - **Used by 79 files**
 
@@ -1365,9 +1365,9 @@ MY NUMBERS: the numbers James always gets asked for – company, VAT, UTR, insur
 OWNER
 
 - 1280 lines, 59 KB. Declares 27 names, 19 used elsewhere.
-- **Used elsewhere:** `nameOf` (111), `teamIds` (54), `allTeam` (50), `crewIds` (14), `allIds` (5), `roleOf` (4), `sheetOf` (4), `startPreview` (4), `roleShort` (3), `teamPlusMe` (3), `weekEntries` (3), `checkDetail` (2), `roleTag` (2), `companyOf` (1), `openStopFor` (1), `ownerInvoices` (1), `ownerPhotos` (1), `ownerSetup` (1), `ownerTime` (1)
+- **Used elsewhere:** `nameOf` (111), `teamIds` (54), `allTeam` (52), `crewIds` (14), `allIds` (5), `roleOf` (4), `sheetOf` (4), `startPreview` (4), `roleShort` (3), `teamPlusMe` (3), `weekEntries` (3), `checkDetail` (2), `roleTag` (2), `companyOf` (1), `openStopFor` (1), `ownerInvoices` (1), `ownerPhotos` (1), `ownerSetup` (1), `ownerTime` (1)
 - **Uses names from 59 files:** `core/helpers.js` (15), `core/state.js` (5), `timesheets/filters.js` (5), `timesheets/overtime.js` (5), `core/sheet.js` (4), `photos/photos.js` (4), `safety/expiry-dates.js` (4), `sites/job-details.js` (4), `core/fields.js` (3), `owner/company-details.js` (3), `timesheets/not-checked-out.js` (3), `timesheets/time.js` (3), `timesheets/working-day.js` (3), `core/company-names.js` (2), `core/tabs-week.js` (2), `drawing/trade-drawings.js` (2), `files/files.js` (2), `owner/backup.js` (2), `owner/today-desk.js` (2), `people/reminders.js` (2), `purchasing/invoices.js` (2), `safety/check-items.js` (2), `safety/checklists.js` (2), `sales/doc-style.js` (2), `sales/letterhead-setup.js` (2), `sales/terms-setup.js` (2), `timesheets/all-weeks.js` (2), `timesheets/chase-hours.js` (2), `timesheets/my-time.js` (2), `timesheets/plan-check.js` (2), `timesheets/stray-hours.js` (2), `timesheets/week-close.js` (2), `core/data.js` (1), `core/dictation.js` (1), `core/viewer.js` (1), `files/outbox.js` (1), `owner/deletion-record.js` (1), `owner/if-im-off.js` (1), `owner/menus.js` (1), `owner/my-numbers.js` (1), `owner/reports.js` (1), `owner/trade-look.js` (1), `owner/week-wrap.js` (1), `people/access.js` (1), `people/portal-access.js` (1), `people/skills.js` (1), `photos/doc-scan.js` (1), `planner/kit-out.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `purchasing/materials-receipts.js` (1), `safety/form-builder.js` (1), `sites/roll-call.js` (1), `timesheets/check-reasons.js` (1), `timesheets/day-work.js` (1), `timesheets/monthly-sheet.js` (1), `timesheets/pay-summary.js` (1), `timesheets/phone-sync.js` (1), `timesheets/quick-week.js` (1)
-- **Used by 125 files**
+- **Used by 127 files**
 
 ### `owner/pin.js`
 
@@ -1697,7 +1697,7 @@ Photo test: plain phone file boxes, to tell an app/phone problem from a SiteHQ o
 
 PHOTOS
 
-- 1183 lines, 41 KB. Declares 52 names, 31 used elsewhere.
+- 1208 lines, 43 KB. Declares 53 names, 31 used elsewhere.
 - **Used elsewhere:** `BRGB` (53), `pdfLogo` (33), `siteRec` (26), `loadImage` (13), `photoViewer` (7), `vidExt` (6), `audTag` (5), `photoTile` (5), `readExif` (5), `VID_MAX` (5), `audExt` (4), `exifDate` (4), `myTrade` (4), `stampPhoto` (4), `wireVoice` (4), `openPhoto` (3), `brandHex` (2), `isAud` (2), `isVid` (2), `logoId` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
 - **Uses names from 24 files:** `core/helpers.js` (8), `core/sheet.js` (6), `drawing/trade-drawings.js` (5), `core/company-names.js` (4), `core/state.js` (4), `files/outbox.js` (4), `core/fields.js` (3), `files/files.js` (3), `core/tabs-week.js` (2), `core/viewer.js` (2), `files/in-app-files.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `clients/portal-calendar.js` (1), `clients/portal.js` (1), `owner/deleted-items.js` (1), `owner/owner.js` (1), `photos/doc-scan.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/tiles.js` (1), `sites/trade-sites.js` (1)
 - **Used by 99 files**
@@ -2651,9 +2651,9 @@ VAT RETURN, P&L PDF AND ACCOUNTANT PACK: the 9 boxes for each VAT quarter, profi
 
 BC CHECKLIST: a job's building control inspections and party wall steps – due dates, reminders, ticked off by a report or photo
 
-- 309 lines, 14 KB. Declares 1 names, 1 used elsewhere.
+- 333 lines, 15 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `BCL` (2)
-- **Uses names from 13 files:** `core/helpers.js` (6), `core/sheet.js` (3), `planner/programme.js` (3), `core/state.js` (2), `files/files.js` (2), `sites/project-pages.js` (2), `clients/portal.js` (1), `core/tabs-week.js` (1), `safety/training.js` (1), `sites/building-control.js` (1), `sites/job-details.js` (1), `sites/site-diary.js` (1), `sites/summary.js` (1)
+- **Uses names from 14 files:** `core/helpers.js` (6), `core/sheet.js` (3), `planner/programme.js` (3), `core/state.js` (2), `files/files.js` (2), `sites/project-pages.js` (2), `clients/portal.js` (1), `core/tabs-week.js` (1), `owner/owner.js` (1), `safety/training.js` (1), `sites/building-control.js` (1), `sites/job-details.js` (1), `sites/site-diary.js` (1), `sites/summary.js` (1)
 - **Used by 2 files**
 
 ### `sites/building-control.js`

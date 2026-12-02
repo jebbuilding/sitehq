@@ -5,8 +5,9 @@ import { $, esc, iso, parse, stamp, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { uploadAnyFile, uploadErr } from "../files/files.js";
-import { openFile } from "../files/in-app-files.js";
+import { getFileBlob, openFile } from "../files/in-app-files.js";
 import { coData } from "../owner/company-details.js";
+import { allTeam } from "../owner/owner.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
@@ -37,6 +38,13 @@ const HOV = (() => {
     ["other", "📄 Other documents"],
   ];
   const recOf = (c) => (S.handovers || []).find((x) => x.clientId === c.id) || null;
+  /* 🧱 the photos the trades took behind the walls on the client's job (photos/photos.js, a photo's btw), oldest
+     first (James, Dec 2026: "a 'behind the walls' handover pack … the trades snap the pipes, cables, steels and
+     insulation … with the certificates, warranties and building control sign-off") */
+  const btwPhotos = (c) =>
+    allTeam("photos")
+      .filter((p) => p.btw && p.assetId && c.site && same(p.site, c.site))
+      .sort((a, b) => (a.takenAt || a.created || 0) - (b.takenAt || b.created || 0));
   const blank = (c) => ({
     clientId: c.id,
     site: c.site || "",
@@ -158,6 +166,13 @@ const HOV = (() => {
             ${k === "colours" ? `<textarea class="hov-note" maxlength="1500" placeholder="e.g. Walls: Dulux Timeless matt. Woodwork: Dulux white satinwood. Front door: RAL 7016 anthracite.">${esc(it.note || "")}</textarea>` : ""}
             <div class="hov-add"><label class="btn hov-up">📎 Add the file<input type="file" class="hov-in" accept="image/*,application/pdf"></label>${have.length ? `<select class="hov-pick" aria-label="Or one they already have"><option value="">…or one already in their documents</option>${have.map((h, i) => `<option value="${i}">${esc(h.name)}</option>`).join("")}</select>` : ""}</div></div>`;
         }).join("")}</div>
+        <div class="flabel">🧱 Behind the walls</div>
+        ${(() => {
+          const bp = btwPhotos(c);
+          return bp.length
+            ? `<div class="who">${bp.length} photo${bp.length === 1 ? "" : "s"} of the pipes, cables, steels and insulation, taken before they were covered up (${esc([...new Set(bp.map((p) => (p.btw.room || "").trim()).filter(Boolean))].slice(0, 6).join(", ") || "rooms not given")}).</div><label class="inl"><input type="checkbox" id="hov-btw"${r.btwOff ? "" : " checked"}> Put them in the pack, room by room</label>`
+            : `<div class="who">None yet. When the trades add photos before boarding or plastering, they tick 🧱 <b>Behind the walls</b> – the photos go in here, room by room.</div>`;
+        })()}
         <div class="flabel">🛡 Our guarantee</div>
         <label for="hov-y">Workmanship guaranteed for<select id="hov-y">${[1, 2, 5, 10].map((y) => `<option value="${y}"${+r.years === y ? " selected" : ""}>${y} year${y === 1 ? "" : "s"}</option>`).join("")}</select></label>
         <label for="hov-g">The wording<textarea id="hov-g" maxlength="2000" style="min-height:90px">${esc(r.gtext || GTXT(+r.years || 10))}</textarea></label>
@@ -186,6 +201,7 @@ const HOV = (() => {
       r.years = +$("hov-y").value || 10;
       r.gtext = $("hov-g").value.trim();
       r.done = $("hov-done").value;
+      if ($("hov-btw")) r.btwOff = !$("hov-btw").checked;
     };
     const wire = () => {
       document.querySelectorAll(".hov-st button").forEach(
@@ -360,6 +376,94 @@ const HOV = (() => {
       false,
       [90, 90, 90],
     );
+    /* 🧱 behind the walls: the photos, room by room, two to a row, each with what it shows, the day and who took it */
+    const bp = r.btwOff ? [] : btwPhotos(c);
+    if (bp.length) {
+      doc.addPage();
+      y = LH.top || 22;
+      para("Behind the walls", 18, true, RED);
+      y += 1;
+      para(
+        "Photos taken before the walls, floors and ceilings were covered up – so you know where the pipes, cables, steels and insulation are before you drill, fix or alter anything.",
+        10,
+        false,
+        [70, 70, 70],
+      );
+      y += 3;
+      const rooms = [];
+      bp.forEach((p) => {
+        const k = (p.btw.room || "").trim() || "Other";
+        if (!rooms.includes(k)) rooms.push(k);
+      });
+      const pw = (CW - 6) / 2;
+      for (const room of rooms) {
+        need(16);
+        para(room, 12.5, true);
+        y += 1;
+        const L = bp.filter((p) => ((p.btw.room || "").trim() || "Other") === room);
+        for (let i = 0; i < L.length; i += 2) {
+          const row = [];
+          for (const p of L.slice(i, i + 2)) {
+            try {
+              const b = await getFileBlob(p.assetId);
+              const url = await new Promise((res, rej) => {
+                const fr = new FileReader();
+                fr.onload = () => res(fr.result);
+                fr.onerror = rej;
+                fr.readAsDataURL(b);
+              });
+              const im = await new Promise((res, rej) => {
+                const x = new Image();
+                x.onload = () => res(x);
+                x.onerror = rej;
+                x.src = url;
+              });
+              const s = Math.min(pw / (im.naturalWidth || 4), 68 / (im.naturalHeight || 3));
+              row.push({ p, url, w: (im.naturalWidth || 4) * s, h: (im.naturalHeight || 3) * s });
+            } catch (e) {
+              /* a photo that can't be read is left out */
+            }
+          }
+          if (!row.length) continue;
+          const rh = Math.max(...row.map((x) => x.h)) + 11;
+          need(rh);
+          row.forEach((x, col) => {
+            const px = M + col * (pw + 6);
+            try {
+              doc.addImage(
+                x.url,
+                /png/i.test(x.url.slice(5, 20)) ? "PNG" : "JPEG",
+                px,
+                y,
+                x.w,
+                x.h,
+              );
+            } catch (e) {}
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8.5);
+            doc.setTextColor(17, 17, 17);
+            doc.text(doc.splitTextToSize(clean(x.p.btw.what || ""), pw)[0] || "", px, y + x.h + 4);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            doc.setTextColor(90, 90, 90);
+            doc.text(
+              doc.splitTextToSize(
+                clean(
+                  [x.p.date ? ukDate(x.p.date) : "", x.p.caption || "", x.p.trade || ""]
+                    .filter(Boolean)
+                    .join(" · "),
+                ),
+                pw,
+              )[0] || "",
+              px,
+              y + x.h + 8,
+            );
+          });
+          y += rh;
+        }
+        y += 2;
+      }
+    }
     lhFinish(doc, LH);
     const fn = `Handover pack ${clean(c.name || "")}`.replace(/[^\w\s-]/g, "").trim() + ".pdf";
     return { blob: doc.output("blob"), fn };

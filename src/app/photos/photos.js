@@ -321,6 +321,17 @@ function applyBrand() {
   }
   document.title = APP_NAME;
 }
+/* what a "behind the walls" photo shows (James, Dec 2026: "before plastering or boarding, the trades snap the pipes,
+   cables, steels and insulation" – they go in the client's handover pack, clients/handover.js) */
+const BTW_WHAT = [
+  "Pipes (water, heating, gas)",
+  "Cables and electrics",
+  "Steels and structure",
+  "Insulation",
+  "Fire stopping",
+  "Drainage",
+  "Other",
+];
 const PHOTO_CATS = [
   "General photo",
   "Groundworks and excavation",
@@ -925,6 +936,9 @@ function openPhoto() {
     <label for="p-plot">Plot<input id="p-plot" maxlength="40" list="p-plots" placeholder="e.g. Plot 1"><datalist id="p-plots"></datalist></label></div>
     <label for="p-cat">Stage (which folder it goes in)<select id="p-cat" required></select></label>
     <label for="p-cap">Note (optional)<input id="p-cap" maxlength="140" placeholder="e.g. Drainage runs ready for inspection"></label>
+    <label class="tick"><input type="checkbox" id="p-btw"> <span>🧱 <b>Behind the walls</b> – pipes, cables, steels or insulation, before it's boarded or plastered over. It goes in the client's handover pack.</span></label>
+    <div class="grid2" id="p-btwf" style="display:none"><label for="p-btwk">What's in it<select id="p-btwk">${BTW_WHAT.map((w) => `<option>${esc(w)}</option>`).join("")}</select></label>
+    <label for="p-btwr">Which room or wall<input id="p-btwr" maxlength="60" placeholder="e.g. Kitchen, wall behind the sink"></label></div>
     <div class="grid2"><label for="p-wx">Weather<select id="p-wx"><option value="">Not recorded</option>${WEATHER.map((w) => `<option>${w}</option>`).join("")}</select></label>
     <label for="p-temp">Temperature °C (optional)<input id="p-temp" inputmode="numeric" maxlength="4" placeholder="e.g. 12"></label></div>
     <div class="who" id="p-wxnote"></div>
@@ -1002,6 +1016,12 @@ function openPhoto() {
   $("p-site").addEventListener("change", wx);
   if ($("p-site-other")) $("p-site-other").addEventListener("change", wx);
   wx();
+  /* 🧱 behind the walls: what's in it and which room, once it's ticked */
+  if ($("p-btw"))
+    $("p-btw").onchange = () => {
+      $("p-btwf").style.display = $("p-btw").checked ? "" : "none";
+      if ($("p-btw").checked && $("p-btwr")) $("p-btwr").focus();
+    };
 }
 async function savePhotos() {
   const site = pickVal("p-site"),
@@ -1034,6 +1054,10 @@ async function savePhotos() {
   store.set("jeb.geo", geo);
   const clean = !!($("p-clean") && $("p-clean").checked);
   store.set("jeb.clean", clean);
+  const btw =
+    $("p-btw") && $("p-btw").checked
+      ? { what: $("p-btwk").value, room: $("p-btwr").value.trim() }
+      : null;
   let here = null;
   $("f-save").disabled = true;
   let ok = 0,
@@ -1152,6 +1176,7 @@ async function savePhotos() {
           alt: info.alt,
           siteLoc: !!info.siteLoc,
           ...(clean ? { clean: true } : {}),
+          ...(btw ? { btw } : {}),
           weather,
           trade,
           created: Date.now(),
