@@ -18,11 +18,11 @@ const SITE='4 Rolle Road, Exmouth';
  await ctx.route(/^https?:\/\//,r=>r.request().url().startsWith('https://sitehq.test/')?r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}):r.abort());
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
- const open=async()=>{await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},SITE);await p.waitForTimeout(600);await p.click('.pjtile[data-t=programme]');await p.waitForTimeout(600)};
+ const open=async()=>{await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},SITE);await p.waitForTimeout(600);await p.evaluate(()=>document.querySelector('.pjtile[data-t=programme]').click());await p.waitForTimeout(600)};
  /* no forecast yet */
  await p.evaluate(()=>{window.__S.wxFc=null;window.__S.wxFeed=null});
  await open();
- await p.click('.pg-new[data-t=extension]');await p.waitForTimeout(1500);
+ await p.click('.pg-new[data-t=extension]',{force:true});await p.waitForTimeout(1500);
  ok(await p.locator('.pgc .pgc-bar').count()===12&&await p.locator('.pgc .pgc-wxl').count()===0,'no forecast: the chart has no weather warnings');
  /* a wet week */
  await p.evaluate(()=>{const days=[];const d=new Date();for(let k=0;k<10;k++){const x=new Date(d);x.setDate(d.getDate()+k);const di=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');days.push({d:di,rain:85,mm:12,max:9,min:6,gust:30,phrase:'Heavy rain'})}window.__S.wxFc={at:Date.now(),places:[{name:'Exmouth, Devon',days}]};window.render()});

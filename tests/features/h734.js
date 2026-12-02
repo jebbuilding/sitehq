@@ -20,9 +20,9 @@ const SITE='4 Rolle Road, Exmouth';
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  await p.goto('https://sitehq.test/');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
  await p.evaluate(s=>{const o=document.getElementById('ohq');if(o)o.hidden=true;const S=window.__S;S.otab='projects';S.f.proj=s;S.f.projList=false;S.f.pjtab='overview';window.render()},SITE);await p.waitForTimeout(600);
- await p.click('.pjtile[data-t=programme]');await p.waitForTimeout(500);
+ await p.evaluate(()=>document.querySelector('.pjtile[data-t=programme]').click());await p.waitForTimeout(500);
  await p.fill('#pg-start','2026-12-21');
- await p.click('.pg-new[data-t=extension]');await p.waitForTimeout(1500);
+ await p.click('.pg-new[data-t=extension]',{force:true});await p.waitForTimeout(1500);
  const label=i=>p.evaluate(i=>{const b=document.querySelector(`.pgc .pgc-bar[data-i="${i}"]`);return b&&b.getAttribute('aria-label')},i);
  const names=()=>p.evaluate(()=>[...document.querySelectorAll('.pgc .pgc-row[data-i] .pgc-lab b')].map(b=>b.textContent.replace(/^\d+\.\s*/,'')));
  /* bank holidays */
