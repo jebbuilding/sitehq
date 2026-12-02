@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 350 files, 7186 KB, 163216 lines.
-- 3228 names declared at the top level (the shared scope); 1558 of them are used by a file other than the one that declares them.
+- 350 files, 7189 KB, 163295 lines.
+- 3230 names declared at the top level (the shared scope); 1559 of them are used by a file other than the one that declares them.
 - 3718 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 303 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -961,8 +961,8 @@ SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a 
 
 SCAFFOLD JOBS: the scaffold designer on each job – opening it, one design saved per job, the firm's scaffold settings
 
-- 766 lines, 33 KB. Declares 26 names, 3 used elsewhere.
-- **Used elsewhere:** `scfBlank` (3), `scfDesign` (2), `scfForClient` (1)
+- 845 lines, 37 KB. Declares 28 names, 4 used elsewhere.
+- **Used elsewhere:** `scfDesign` (2), `scfHome` (2), `scfBlank` (1), `scfForClient` (1)
 - **Uses names from 21 files:** `core/helpers.js` (5), `files/files.js` (4), `files/in-app-files.js` (4), `sales/sales-calc.js` (4), `core/state.js` (3), `drawing/scaffold-designer.js` (3), `sales/letterhead-setup.js` (3), `photos/photos.js` (2), `sites/project-pages.js` (2), `core/company-names.js` (1), `core/viewer.js` (1), `drawing/house-render.js` (1), `drawing/trade-drawings.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `purchasing/orders.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 5 files**
 

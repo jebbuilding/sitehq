@@ -68,8 +68,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  ok(subs.includes('scf-est'),'Estimating lists 🏗️ Scaffold designer');
  await p.evaluate(()=>{const S=window.__S;S.otab='jobs';window.render()});await p.waitForTimeout(400);
  ok(await p.isVisible('#scf-forms'),'Forms has 🏗️ Scaffold design');
- await p.click('#scf-forms');await p.waitForTimeout(1500);
- ok(await D.locator('#crate').count()===1,'and it opens the designer');
+ await p.click('#scf-forms');await p.waitForTimeout(1000);
+ ok(await p.isVisible('.scf-home .scf-hopen'),'it opens on the saved designs');
+ await p.click('#scf-h-new');await p.waitForTimeout(1500);
+ ok(await D.locator('#crate').count()===1,'and ＋ New design opens the designer');
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}
  console.log(bad?'h710: '+bad+' FAILED':'h710: all passed');
  await b.close();process.exit(bad?1:0)})();

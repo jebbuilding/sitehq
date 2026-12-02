@@ -10,7 +10,7 @@ import { WKU } from "../clients/weekly-update.js";
 import { $, esc, store } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { OWN_TABS, empTabs, render } from "../core/tabs-week.js";
-import { scfBlank } from "../drawing/scaffold-jobs.js";
+import { scfHome } from "../drawing/scaffold-jobs.js";
 import { wtdHome } from "../drawing/worktop-designer.js";
 import { ACS } from "./account-setup.js";
 import { brfCardHtml, brfWire } from "./briefing.js";
@@ -219,14 +219,14 @@ const NL_SUBS = [
     "profit spend per site",
     () => nlSub("accounts", { act: "jobs" }),
   ],
-  /* James's scaffold designer, next to the Calculator: opens on a blank design; saved ones and jobs from inside it (Nov 2026) */
+  /* James's scaffold designer, next to the Calculator: opens on his saved designs, with ＋ New design (Dec 2026) */
   [
     "scaf",
     "🏗️ Scaffold designer",
     "jobs",
     "Vans, tools and plant",
     "scaffold scaffolding tube fittings boards picking list design 3d elevation",
-    () => scfBlank(),
+    () => scfHome(),
   ],
   /* and in Estimating (James, Nov 2026: "Scaffold opens in estimating and forms") */
   [
@@ -235,7 +235,7 @@ const NL_SUBS = [
     "estim",
     "Estimating",
     "scaffold scaffolding price estimate tube fittings design 3d",
-    () => scfBlank(),
+    () => scfHome(),
   ],
   /* the worktop designer next to the scaffold designer (James, Dec 2026: "do drawing like we did for scaffolding") */
   [

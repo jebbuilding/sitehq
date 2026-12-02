@@ -21,7 +21,7 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { myDrawings } from "../drawing/drawings-tab.js";
 import { openNotePage, pdfShow } from "../drawing/paving.js";
-import { scfBlank } from "../drawing/scaffold-jobs.js";
+import { scfHome } from "../drawing/scaffold-jobs.js";
 import { isSketch } from "../drawing/trade-drawings.js";
 import { CUT } from "../files/cut-outs.js";
 import { blobUrl, isImg, isWord, saveAsset, uploadErr, uploadFile } from "../files/files.js";
@@ -5324,7 +5324,7 @@ function jobsView() {
   $("main").innerHTML = html;
   if (owner) {
     /* the scaffold designer from Forms too (drawing/scaffold-jobs.js) */
-    if ($("scf-forms")) $("scf-forms").onclick = () => scfBlank();
+    if ($("scf-forms")) $("scf-forms").onclick = () => scfHome();
     DWS.wireJobs();
     GLO.wireJobs();
     /* the RAL chart and the glass samples, for anything (survey/glass-colours.js) */

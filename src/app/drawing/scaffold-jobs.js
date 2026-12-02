@@ -20,7 +20,7 @@ import { sdEdit } from "../sales/sales-edit.js";
 import { siteLabel } from "../sites/job-details.js";
 import { projectSites, same } from "../sites/project-pages.js";
 import { siteClient } from "../sites/summary.js";
-export { scfBlank, scfDesign, scfForClient };
+export { scfBlank, scfDesign, scfForClient, scfHome };
 /* James (Nov 2026): "add the scaffolding software into the app". His Scaffold Designer (drawing/scaffold-designer.js)
    opens full-page in the viewer from 🏗️ Design scaffold on a job, or from Jobs & clients › Vans, tools and plant ›
    🏗️ Scaffold designer (pick the job). Only James: the designer has his costing in it, and what it saves is
@@ -463,15 +463,94 @@ function scfForClient(c) {
     true,
   );
 }
-/* 🏗️ Scaffold designer from the tools list opens straight on a blank design (James, Nov 2026: "when i open the
-   scaffold tab it should open blank ready for a new design"); it's only kept once something is drawn, and
-   📂 Open a saved scaffold or a job inside it lists the rest */
+/* ＋ New design: a blank design (James, Nov 2026: "when i open the scaffold tab it should open blank ready for a new
+   design"); it's only kept once something is drawn */
 function scfBlank() {
   if (!ownerMode()) return toast("Only " + bossFirst() + " can open the scaffold designer");
   const name =
     "New scaffold " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const key = "est-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   return scfOther(key, { name }, false);
+}
+/* 🏗️ Scaffold designer opens on your designs (James, Dec 2026: "scaffolder designer should first start with the design
+   I have already design and then a tab for a new one like other places"): 📂 My designs – every saved design, the
+   newest first (jobs, estimates and the rest), the last 7 with Show all, a search, and 🗑 on each (tap twice; it goes
+   to Deleted items) – and ＋ New design, which opens a blank one. */
+let SCF_HALL = false;
+async function scfHome() {
+  if (!ownerMode()) return toast("Only " + bossFirst() + " can open the scaffold designer");
+  openViewer(`<div class="scf-home"><h2>🏗️ Scaffold designer</h2>
+    <div class="seg scf-hseg"><button type="button" id="scf-h-mine" aria-pressed="true">📂 My designs</button><button type="button" id="scf-h-new" aria-pressed="false">＋ New design</button></div>
+    <div id="scf-h-body"><div class="who">Getting your designs…</div></div></div>`);
+  $("scf-h-new").onclick = () => scfBlank();
+  let all = [];
+  try {
+    all = await scfAll();
+  } catch (e) {}
+  const body = $("scf-h-body");
+  if (!body) return;
+  const draw = () => {
+    const q = (($("scf-h-q") || {}).value || "").trim().toLowerCase();
+    const sub = (x) => {
+      const c = x.clientId ? (S.clients || []).find((y) => y.id === x.clientId) : null;
+      return [
+        x.site ? "Job" : "Estimate or other",
+        c ? c.name : x.client || "",
+        x.updated ? new Date(x.updated).toLocaleDateString("en-GB") : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    };
+    const hit = all.filter((x) => !q || (scfLabelOf(x) + " " + sub(x)).toLowerCase().includes(q));
+    const L = q || SCF_HALL ? hit : hit.slice(0, 7);
+    $("scf-h-list").innerHTML =
+      L.map(
+        (x) =>
+          `<div class="scf-hrow"><button type="button" class="btn scf-hopen" data-id="${esc(x.id)}"><b>${esc(scfLabelOf(x))}</b><small class="who">${esc(sub(x))}</small></button><button type="button" class="linkdanger scf-hdel" data-id="${esc(x.id)}" aria-label="Delete ${esc(scfLabelOf(x))}">🗑</button></div>`,
+      ).join("") +
+      (!q && hit.length > 7
+        ? `<button type="button" class="pillbtn scf-hmore" id="scf-h-more">${SCF_HALL ? "Show the last 7" : "Show all " + hit.length}</button>`
+        : "") +
+      (!hit.length && all.length ? '<div class="who">Nothing matches that.</div>' : "");
+    body.querySelectorAll(".scf-hopen").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const x = all.find((y) => y.id === b.dataset.id);
+          if (!x) return;
+          if (x.site) scfDesign(x.site);
+          else scfOther(x.id, x);
+        }),
+    );
+    body.querySelectorAll(".scf-hdel").forEach(
+      (b) =>
+        (b.onclick = async () => {
+          if (b.dataset.armed !== "1") {
+            b.dataset.armed = "1";
+            b.textContent = "Tap again to delete";
+            return;
+          }
+          try {
+            await S.db.doc("scaffold/" + b.dataset.id).delete();
+            all = all.filter((y) => y.id !== b.dataset.id);
+            toast("Deleted – it's in Deleted items for 30 days");
+            draw();
+          } catch (e) {
+            toast("Couldn't delete it");
+          }
+        }),
+    );
+    if ($("scf-h-more"))
+      $("scf-h-more").onclick = () => {
+        SCF_HALL = !SCF_HALL;
+        draw();
+      };
+  };
+  body.innerHTML = all.length
+    ? `${all.length > 7 ? '<input id="scf-h-q" type="search" placeholder="Search your designs" aria-label="Search your designs" autocomplete="off">' : ""}<div class="scf-list scf-hlist" id="scf-h-list"></div>`
+    : `<div class="empty"><strong>No scaffold designs yet</strong>Tap ＋ New design to draw your first.</div><button type="button" class="btn primary" id="scf-h-first">＋ New design</button>`;
+  if ($("scf-h-first")) $("scf-h-first").onclick = () => scfBlank();
+  if ($("scf-h-q")) $("scf-h-q").oninput = draw;
+  if (all.length) draw();
 }
 /* 🏠 About the house (James, Nov 2026: "need to add more details about the house like drawings or photos from saved and
    while on site"): notes about the house, photos taken on site (📷 Take a photo opens the camera), drawings or photos
