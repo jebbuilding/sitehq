@@ -4,6 +4,8 @@ import { apField, apHtml, apRead, apWire } from "./address-parts.js";
 import { docPicker } from "./documents.js";
 import { EDR } from "./enquiry-draft.js";
 import { EHT } from "./enquiry-heat.js";
+import { EHS } from "./enquiry-house.js";
+import { EST } from "./enquiry-steps.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
 import { JBN } from "./job-notes.js";
 import { CKW } from "./known-warn.js";
@@ -339,6 +341,7 @@ function openClientForm(c, mode) {
     ${enqOnly ? `<div class="cf-sum"><button type="button" class="btn" id="cf-showcon" aria-expanded="false">✎ Edit / add details</button></div>` : ""}
     ${enqOnly ? `<div class="who" style="margin-bottom:6px">👤 ${esc([c.name, c.phone || c.email, [String(c.address || "").replace(/\s*\n\s*/g, ", "), c.postcode].filter(Boolean).join(" ")].filter(Boolean).join(" · "))}</div>` : ""}
     ${conOnly && !ed ? `<div class="who" style="margin-bottom:6px">Just their contact details for your address book. Add an enquiry whenever they ask for a job – from their page, tap <b>📝 New enquiry</b>.</div>` : ""}
+    ${conOnly ? "" : EST.html()}
     <div id="cf-top" class="cfsec cf-top" ${conOnly ? "hidden" : ""}>
     <!-- the job first: its name, the type of work, domestic or commercial (James, Nov 2026) -->
     <label for="cf-jn">Job / site name (what you'll call it)<input id="cf-jn" maxlength="60" placeholder="e.g. Jones garden room" value="${esc(fresh ? "" : c.jobName || "")}"></label>
@@ -362,7 +365,7 @@ function openClientForm(c, mode) {
     ${!ed ? CKW.boxHtml() : ""}
     <div class="flabel" style="margin-top:4px">Other contacts <span class="who">(partner, tenant, letting agent, site contact…)</span></div>
     <div id="cf-contacts"></div><button type="button" class="btn" id="cf-addc" style="align-self:flex-start">+ Add another contact</button>
-    <div class="flabel" style="margin-top:4px">${conOnly ? "Address" : "Where the work is"}</div>
+    <div class="flabel" style="margin-top:4px" id="cf-where">${conOnly ? "Address" : "Where the work is"}</div>
     <div class="fhrow"><div class="fhbox" id="cf-fhbox">${c.frontPhoto ? `<img src="${blobUrl(c.frontPhoto)}" alt="Front of the property">` : `<span>🏠</span>`}</div>
       <div class="fhbtns"><b>Photo of the front</b><span class="who">Take one now, or choose one you've already taken.</span>
         <span style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn primary fhpickbtn">📷 Take photo<input type="file" id="cf-fhcam" accept="image/*" capture="environment" data-cam="1"></label><label class="btn fhpickbtn">🖼 Choose<input type="file" id="cf-fhpick" accept="image/*" data-cam="1"></label>
@@ -386,13 +389,14 @@ function openClientForm(c, mode) {
     </div>
     <div id="cf-enqsec" class="cfsec" ${conOnly ? "hidden" : ""}>
     ${conOnly ? "" : `<div class="flabel" style="margin-top:6px">📝 The enquiry</div>`}
-    <label for="cf-desc">What they want done<textarea id="cf-desc" maxlength="3000" style="min-height:100px" placeholder="e.g. Single-storey rear extension, about 4 m × 5 m, open-plan kitchen, roof lights">${esc(c.desc || "")}</textarea></label>
+    <label for="cf-desc">What they want done – the short version<span class="who">Shows on the estimate and the 📄 Job PDF. Sizes, details and everything else go in 🗒️ Job notes.</span><textarea id="cf-desc" maxlength="3000" style="min-height:100px" placeholder="e.g. Single-storey rear extension, about 4 m × 5 m, open-plan kitchen, roof lights">${esc(c.desc || "")}</textarea></label>
     ${conOnly ? "" : `<div class="rms-enq"><button type="button" class="btn" id="cf-rms">🏠 Room by room${!fresh && (c.rooms || []).length ? " · " + c.rooms.length : ""}</button><button type="button" class="btn" id="cf-schk">📋 Site checklist${!fresh && SCHK.statusTxt(c) ? " · " + SCHK.statusTxt(c) : ""}</button><button type="button" class="btn" id="cf-jbn">🗒️ Job notes${!fresh && JBN.statusTxt(c) ? " · " + JBN.statusTxt(c) : ""}</button><span class="who">🗒️ All your notes about the job. 🏠 For each room: what needs doing, sizes, photos and drawings. 📋 Parking, skip, the property's services, asbestos… Each saves the enquiry first.</span></div>`}
     ${ownerMode() ? `<div class="cf-cols"><span class="who">Colours and samples – pick one to add it here:</span><button type="button" class="pillbtn" id="cf-ral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cf-wood">🪵 Woods</button><button type="button" class="pillbtn" id="cf-glass">🟦 Glass samples</button><button type="button" class="pillbtn" id="cf-bro">📖 Brochures &amp; suppliers</button><button type="button" class="pillbtn" id="cf-mer">🏪 Merchants</button></div>` : ""}
     <div class="grid2"><label for="cf-budget">Budget (if they said)<input id="cf-budget" maxlength="60" value="${esc(c.budget || "")}" placeholder="e.g. £40–50k"></label><label for="cf-time">When they want it done<input id="cf-time" maxlength="80" value="${esc(c.timescale || "")}" placeholder="e.g. Spring 2027"></label></div>
     <div class="grid2"><label for="cf-src">How they found you<select id="cf-src">${srcpOptions(c.source || "")}</select></label>
       <label for="cf-plan">Planning / drawings<select id="cf-plan">${["", "Not needed", "Not started", "Drawings being done", "Applied", "Approved", "Building regs approved"].map((w) => `<option ${w === (c.planning || "") ? "selected" : ""}>${w || "Don't know yet"}</option>`).join("")}</select></label></div>
     ${RFL.formHtml(c)}
+    ${conOnly ? "" : EHS.formHtml(c)}
     <div class="grid2"><label for="cf-stage">Stage<select id="cf-stage">${CL_STAGES.map(([k, l]) => `<option value="${k}" ${k === c.stage ? "selected" : ""}>${l}</option>`).join("")}</select></label><label for="cf-quote">Estimate £ (optional)<input id="cf-quote" inputmode="decimal" maxlength="12" value="${esc(c.quote || "")}"></label></div>
     ${EHT.formHtml(c)}
     <label for="cf-follow">Follow up on (optional)<input id="cf-follow" type="date" value="${esc(c.follow || "")}"></label>
@@ -413,7 +417,7 @@ function openClientForm(c, mode) {
             )}</select></label><div class="vd-box" id="cf-vdiary" aria-live="polite"></div><label class="tick"><input type="checkbox" id="cf-vics" checked> <span>Also add it to my phone's calendar (reminds me ${VISIT_REMIND_MIN / 60} hour before, even when SiteHQ is closed)</span></label>`
         : ""
     }
-    ${ed && !enqOnly ? "" : `<label for="cf-note">${enqOnly ? "Note (optional)" : "First note (optional)"}<textarea id="cf-note" maxlength="1000" placeholder="e.g. Rang Tuesday, wants a visit after 4pm"></textarea></label>`}
+    ${ed && !enqOnly ? "" : `<label for="cf-note">${enqOnly ? "Note for their history (optional)" : "First note for their history (optional)"}<span class="who">Calls and messages – e.g. "Rang Tuesday". Job details go in 🗒️ Job notes.</span><textarea id="cf-note" maxlength="1000" placeholder="e.g. Rang Tuesday, wants a visit after 4pm"></textarea></label>`}
     </div>
     ${gdprFormHtml(c)}
     <div class="cfmedia"><div class="flabel">Photos &amp; sketches${ed && (c.media || []).length ? ` (${c.media.length} already saved)` : ""}</div>
@@ -502,6 +506,7 @@ function openClientForm(c, mode) {
           .replace(/[£,\s]/g, ""),
         follow: $("cf-follow").value,
         heat: EHT.read(),
+        house: conOnly ? c.house || {} : EHS.read(c),
         keyLoc: $("cf-keyloc").value.trim(),
         keyCode: $("cf-keycode").value.trim(),
         alarmLoc: $("cf-alarmloc").value.trim(),
@@ -820,6 +825,8 @@ function openClientForm(c, mode) {
   if (!ed && !conOnly) EDR.arm();
   else EDR.disarm();
   EHT.wire();
+  EHS.wire();
+  EST.wire();
   setTimeout(() => {
     const f = $("cf-main") && $("cf-main").querySelector(".cfm-f");
     if (f && !f.value) f.focus();

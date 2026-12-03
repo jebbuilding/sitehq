@@ -16,6 +16,7 @@ import { CARD } from "./card-send.js";
 import { cmyHtml, cmyWire } from "./client-money.js";
 import { CL_STAGES, clStage, openClientForm, saveClient } from "./clients.js";
 import { clDocsHtml, wireClDocs } from "./documents.js";
+import { EHS } from "./enquiry-house.js";
 import { clGdprHtml, wireClGdpr } from "./gdpr-consent.js";
 import { HOV } from "./handover.js";
 import { JBN } from "./job-notes.js";
@@ -358,6 +359,8 @@ function viewClient(c) {
     ["Follow up", c.follow ? shortDay(c.follow) : ""],
     ["Site in the app", c.site],
     ["Added", c.created ? stamp(c.created) : ""],
+    /* who owns it, the house, who is in it (clients/enquiry-house.js) */
+    ...EHS.rows(c),
   ].filter((r) => r[1]);
   setTimeout(() => {
     document.querySelectorAll(".cv-sj").forEach(

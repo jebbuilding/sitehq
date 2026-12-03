@@ -1,5 +1,6 @@
 /* ================= ROOM BY ROOM: a survey of a job, one card per room – what needs doing, its sizes and photos ================= */
 import { CL_STAGES } from "./clients.js";
+import { EHS } from "./enquiry-house.js";
 import { JBN } from "./job-notes.js";
 import { SCHK } from "./site-check.js";
 import { $, esc, gbp, shortDay, toast } from "../core/helpers.js";
@@ -659,6 +660,7 @@ const RMS = (() => {
         ],
         ["Estimate", c.quote ? gbp(+c.quote) : ""],
         ["Site in the app", c.site ? siteLabel(c.site) : ""],
+        ...EHS.rows(c),
       ].filter((r) => r[1] && String(r[1]).trim());
       room(20);
       doc.setDrawColor(...RED);

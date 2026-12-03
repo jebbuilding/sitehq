@@ -337,3 +337,12 @@ textarea.jbn-text{width:100%;min-height:42vh;font-size:16px;line-height:1.5;resi
 .edr-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .edr-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .edr-offer b{font-weight:700}
+/* the steps along the top of an enquiry (clients/enquiry-steps.js) and the house questions (clients/enquiry-house.js) */
+.ces{position:sticky;top:-18px;z-index:3;background:var(--surface);padding:24px 0 4px;margin-top:-18px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.ces-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ces-b{flex:0 0 auto;min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.ces-b.done{border-color:var(--accent);color:var(--accent)}
+.ces-miss{margin-top:4px;font-size:13px}
+.ehs{display:flex;flex-direction:column;gap:8px}
+.ehs-ll[hidden],.ehs-asb[hidden]{display:none}
+.ehs-occ{display:flex;flex-wrap:wrap;gap:4px 14px}
