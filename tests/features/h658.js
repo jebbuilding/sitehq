@@ -19,7 +19,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const top=await p.evaluate(()=>{const b=document.getElementById('cf-showcon'),w=document.getElementById('cf-work');return b&&w?b.getBoundingClientRect().top<w.getBoundingClientRect().top:false});
  ok(top,'the button is above the enquiry');
  await p.click('#cf-showcon');await p.waitForTimeout(400);
- ok(await p.isVisible('#cf-consec')&&await p.isVisible('#cf-phone')&&await p.isVisible('#cf-addr'),'tapping it opens her details: phone, email, address');
+ ok(await p.isVisible('#cf-consec')&&await p.isVisible('#cf-phone')&&await p.isVisible('#cf-astreet'),'tapping it opens her details: phone, email, address');
  ok(/Hide their details/.test(await p.innerText('#cf-showcon')),'and the button now says ▲ Hide their details');
  await p.fill('#cf-phone','07700 900999');await p.fill('#cf-email','sue.new@example.com');
  await p.selectOption('#cf-work',{index:1});

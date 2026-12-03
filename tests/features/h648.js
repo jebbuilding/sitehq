@@ -18,7 +18,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(await p.isVisible('#cf-jn')&&await p.locator('#cf-ctype button').count()===2,'📝 New enquiry has Job name, and Domestic or commercial');
  ok(await p.isVisible('#cf-vd')&&await p.isVisible('#cf-vt')&&await p.isVisible('#cf-vlen'),'📝 New enquiry has 📅 Book a visit: date, time and how long');
  await p.fill('#cf-main .cfm-f','Tom');await p.fill('#cf-main .cfm-l','Baker').catch(()=>{});
- await p.fill('#cf-addr','9 Mill Lane, Exmouth');await p.fill('#cf-phone','07700 900123');await p.fill('#cf-jn','Baker  garden room');await p.click('#cf-ctype button[data-v=commercial]');await p.locator('#cf-jn').scrollIntoViewIfNeeded();await p.screenshot({path:'h648-type.png'});
+ await p.fill('#cf-ano','9');await p.fill('#cf-astreet','Mill Lane');await p.fill('#cf-atown','Exmouth');await p.fill('#cf-phone','07700 900123');await p.fill('#cf-jn','Baker  garden room');await p.click('#cf-ctype button[data-v=commercial]');await p.locator('#cf-jn').scrollIntoViewIfNeeded();await p.screenshot({path:'h648-type.png'});
  await p.fill('#cf-vd',day);await p.fill('#cf-vt','14:00');await p.selectOption('#cf-vlen','90');await p.waitForTimeout(400);
  ok(/\S/.test(await p.innerText('#cf-vdiary')),'it shows the diary for that day, like Quick enquiry');
  await p.uncheck('#cf-vics');

@@ -20,7 +20,7 @@ import { sdEdit } from "../sales/sales-edit.js";
 import { siteLabel } from "../sites/job-details.js";
 import { projectSites, same } from "../sites/project-pages.js";
 import { siteClient } from "../sites/summary.js";
-export { scfBlank, scfDesign, scfForClient, scfHome };
+export { scfAll, scfBlank, scfDesign, scfForClient, scfHome, scfOther };
 /* James (Nov 2026): "add the scaffolding software into the app". His Scaffold Designer (drawing/scaffold-designer.js)
    opens full-page in the viewer from 🏗️ Design scaffold on a job, or from Jobs & clients › Vans, tools and plant ›
    🏗️ Scaffold designer (pick the job). Only James: the designer has his costing in it, and what it saves is

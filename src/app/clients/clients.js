@@ -1,5 +1,6 @@
 /* ================= CLIENTS (owner only, stored in the private todos collection as kind:"client") ================= */
 import { initials } from "../chat/chat.js";
+import { apHtml, apRead, apWire } from "./address-parts.js";
 import { docPicker } from "./documents.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
 import { ptCl } from "./portal.js";
@@ -7,6 +8,8 @@ import { PROP } from "./property-info.js";
 import { VISIT_REMIND_MIN, cfVisitBook, cfVisitRead, viewClient } from "./quick-enquiry.js";
 import { clientPdf } from "./record-pdf.js";
 import { RFL } from "./referrals.js";
+import { RMS } from "./room-survey.js";
+import { SCHK } from "./site-check.js";
 import { srcpOptions, srcpWire } from "./source-pick.js";
 import { vdWire } from "./visit-diary.js";
 import { $, esc, iso, shortDay, toast } from "../core/helpers.js";
@@ -19,6 +22,7 @@ import { wtdForClient } from "../drawing/worktop-designer.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
 import { newId, saveOrKeep } from "../files/outbox.js";
 import { VID_MAX, audExt, audTag, vidExt, wireVoice } from "../photos/photos.js";
+import { qcamOk, qcamOpen } from "../photos/quick-camera.js";
 import { shrinkImage } from "../safety/training.js";
 import { syncSiteJobs } from "../sites/job-details.js";
 import { hereNow, miniMap, parseLatLon } from "../sites/maps-pins.js";
@@ -267,7 +271,8 @@ function openClientForm(c, mode) {
     fresh = false,
     goWs = false,
     goScf = false,
-    goWtd = false;
+    goWtd = false,
+    goRms = false;
   if (
     mode === "enquiry" &&
     ed &&
@@ -343,8 +348,8 @@ function openClientForm(c, mode) {
       <div class="fhbtns"><b>Photo of the front</b><span class="who">Take one now, or choose one you've already taken.</span>
         <span style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn primary fhpickbtn">📷 Take photo<input type="file" id="cf-fhcam" accept="image/*" capture="environment" data-cam="1"></label><label class="btn fhpickbtn">🖼 Choose<input type="file" id="cf-fhpick" accept="image/*" data-cam="1"></label>
         <button type="button" class="linkdanger" id="cf-fhx" ${c.frontPhoto ? "" : "hidden"}>Remove</button></span></div></div>
-    <div class="addrrow"><label for="cf-addr">Address<input id="cf-addr" maxlength="300" autocomplete="street-address" value="${esc(String(c.address || "").replace(/\s*\n\s*/g, ", "))}" placeholder="e.g. 12 High Street"></label>
-      <label for="cf-pc">Postcode<input id="cf-pc" maxlength="10" autocomplete="postal-code" value="${esc(c.postcode || "")}" placeholder="AB1 2CD" style="text-transform:uppercase"></label></div>
+    ${apHtml("cf", c)}
+    <label for="cf-pc" class="ap-pc">Postcode<input id="cf-pc" maxlength="10" autocomplete="postal-code" value="${esc(c.postcode || "")}" placeholder="AB1 2CD" style="text-transform:uppercase"></label>
     <details class="pindet" ${c.lat != null ? "open" : ""}><summary>📍 Add a map pin (optional)</summary>
       <span style="display:flex;gap:6px;margin-top:6px"><input id="cf-pin" style="flex:1" value="${c.lat != null ? esc((+c.lat).toFixed(6) + ", " + (+c.lon).toFixed(6)) : ""}" placeholder="Paste from Maps, e.g. 50.6197, -3.4135" aria-label="Map pin"><button type="button" class="pillbtn" id="cf-here">📡 Here</button></span>
       <div class="mmwrap" id="cf-mm">${c.lat != null ? miniMap(c.lat, c.lon, { label: "Property", still: true }) : ""}</div>
@@ -362,6 +367,7 @@ function openClientForm(c, mode) {
     <div id="cf-enqsec" class="cfsec" ${conOnly ? "hidden" : ""}>
     ${conOnly ? "" : `<div class="flabel" style="margin-top:6px">📝 The enquiry</div>`}
     <label for="cf-desc">What they want done<textarea id="cf-desc" maxlength="3000" style="min-height:100px" placeholder="e.g. Single-storey rear extension, about 4 m × 5 m, open-plan kitchen, roof lights">${esc(c.desc || "")}</textarea></label>
+    ${conOnly ? "" : `<div class="rms-enq"><button type="button" class="btn" id="cf-rms">🏠 Room by room${!fresh && (c.rooms || []).length ? " · " + c.rooms.length : ""}</button><button type="button" class="btn" id="cf-schk">📋 Site checklist${!fresh && SCHK.statusTxt(c) ? " · " + SCHK.statusTxt(c) : ""}</button><span class="who">🏠 For each room: what needs doing, its sizes and photos. 📋 Parking, skip, stopcock, drains, asbestos… Both save the enquiry first.</span></div>`}
     ${ownerMode() ? `<div class="cf-cols"><span class="who">Colours and samples – pick one to add it here:</span><button type="button" class="pillbtn" id="cf-ral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cf-wood">🪵 Woods</button><button type="button" class="pillbtn" id="cf-glass">🟦 Glass samples</button></div>` : ""}
     <div class="grid2"><label for="cf-budget">Budget (if they said)<input id="cf-budget" maxlength="60" value="${esc(c.budget || "")}" placeholder="e.g. £40–50k"></label><label for="cf-time">When they want it done<input id="cf-time" maxlength="80" value="${esc(c.timescale || "")}" placeholder="e.g. Spring 2027"></label></div>
     <div class="grid2"><label for="cf-src">How they found you<select id="cf-src">${srcpOptions(c.source || "")}</select></label>
@@ -405,6 +411,8 @@ function openClientForm(c, mode) {
       const wantWs = goWs;
       const wantScf = goScf;
       const wantWtd = goWtd;
+      const wantRms = goRms;
+      goRms = false;
       goWs = false;
       goScf = false;
       goWtd = false;
@@ -453,6 +461,7 @@ function openClientForm(c, mode) {
         phone: $("cf-phone").value.trim(),
         email: $("cf-email").value.trim(),
         address: $("cf-addr").value.trim(),
+        addr: apRead("cf"),
         postcode: $("cf-pc").value.trim().toUpperCase(),
         jobName: $("cf-jn") ? $("cf-jn").value.trim().replace(/\s+/g, " ") : c.jobName || "",
         clientType: $("cf-ctype")
@@ -665,12 +674,14 @@ function openClientForm(c, mode) {
               : ""),
         );
         render();
-        if (wantWs) setTimeout(() => DWS.open(null, { client: rec }), 200);
+        if (wantRms) setTimeout(() => (wantRms === "schk" ? SCHK : RMS).open(rec), 200);
+        else if (wantWs) setTimeout(() => DWS.open(null, { client: rec }), 200);
         else if (wantScf) setTimeout(() => scfForClient(rec), 200);
         else if (wantWtd) setTimeout(() => wtdForClient(rec), 200);
         else setTimeout(() => viewClient(rec), 200);
         if (
           !wantWs &&
+          !wantRms &&
           !wantScf &&
           !wantWtd &&
           !ed &&
@@ -702,6 +713,7 @@ function openClientForm(c, mode) {
         }),
     );
   if (visOn) vdWire($("cf-vdiary"), "cf-vd", "cf-vt", "cf-vlen");
+  apWire("cf");
   if ($("cf-ws"))
     $("cf-ws").onclick = () => {
       goWs = true;
@@ -723,6 +735,18 @@ function openClientForm(c, mode) {
     $("cf-wood").onclick = () =>
       WDS.open((v) => cfAdd("Wood: " + [v.name, v.finish].filter(Boolean).join(", ")));
   if ($("cf-glass")) $("cf-glass").onclick = () => GLC.library();
+  if ($("cf-rms"))
+    $("cf-rms").onclick = () => {
+      goRms = "rms";
+      $("f-save").click();
+      goRms = false;
+    };
+  if ($("cf-schk"))
+    $("cf-schk").onclick = () => {
+      goRms = "schk";
+      $("f-save").click();
+      goRms = false;
+    };
   if ($("cf-scf"))
     $("cf-scf").onclick = () => {
       goScf = true;
@@ -760,6 +784,14 @@ function openClientForm(c, mode) {
     $("cf-fhx").hidden = false;
     toast("Photo added. It saves when you tap Save.");
   };
+  /* the front photo too: the app's own camera, the back one (photos/quick-camera.js) */
+  $("cf-fhcam")
+    .closest("label")
+    .addEventListener("click", (e) => {
+      if (!qcamOk()) return;
+      e.preventDefault();
+      qcamOpen({ multi: false, onDone: (fs) => fhSet(fs[0]) });
+    });
   ["cf-fhpick", "cf-fhcam"].forEach((id) => {
     $(id).onchange = (e) => {
       const f = e.target.files && e.target.files[0];

@@ -112,7 +112,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('.cl-tab[data-v=book]');await p.waitForTimeout(400);
  await p.click('#cl-new');await p.waitForTimeout(500);
  ok(await p.isVisible('#cf-wtd')&&await p.isVisible('#cf-scf'),'the client form has 🪨 Worktop design next to 🏗️ Scaffold design');
- await p.fill('#cf-main .cfm-f','Robin');await p.fill('#cf-main .cfm-l','Testclient');await p.fill('#cf-addr','7 Example Road, Exmouth');await p.fill('#cf-phone','07700 900123');await p.fill('#cf-email','robin@example.com');
+ await p.fill('#cf-main .cfm-f','Robin');await p.fill('#cf-main .cfm-l','Testclient');await p.fill('#cf-ano','7');await p.fill('#cf-astreet','Example Road');await p.fill('#cf-atown','Exmouth');await p.fill('#cf-phone','07700 900123');await p.fill('#cf-email','robin@example.com');
  await p.click('#cf-wtd');await p.waitForTimeout(1500);
  const cl=Object.entries(await p.evaluate(()=>window.__st)).find(([k,v])=>v&&v.kind==='client'&&v.name==='Robin Testclient');
  ok(!!cl,'the client is saved first');

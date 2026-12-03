@@ -35,7 +35,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await p.click('.cl-tab[data-v=book]');await p.waitForTimeout(400);
  await p.click('#cl-new');await p.waitForTimeout(500);
  ok(await p.isVisible('#cf-ws')&&await p.isVisible('#cf-scf'),'the new client form has 🪟 Door & window survey and 🏗️ Scaffold design');
- await p.fill('#cf-main .cfm-f','Robin');await p.fill('#cf-main .cfm-l','Testclient');await p.fill('#cf-addr','7 Example Road, Exmouth');await p.fill('#cf-phone','07700 900123');
+ await p.fill('#cf-main .cfm-f','Robin');await p.fill('#cf-main .cfm-l','Testclient');await p.fill('#cf-ano','7');await p.fill('#cf-astreet','Example Road');await p.fill('#cf-atown','Exmouth');await p.fill('#cf-phone','07700 900123');
  await p.locator('#cf-scf').scrollIntoViewIfNeeded();await p.screenshot({path:OUT+'ncl-scf.png'});
  await p.click('#cf-scf');await D.locator('#job').waitFor();await p.waitForTimeout(1200);
  const cl=Object.entries(await p.evaluate(()=>window.__st)).find(([k,v])=>v&&v.kind==='client'&&v.name==='Robin Testclient');

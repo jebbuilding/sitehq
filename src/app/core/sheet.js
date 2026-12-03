@@ -6,6 +6,7 @@ import { render } from "./tabs-week.js";
 import { closeViewer } from "./viewer.js";
 import { isWord } from "../files/files.js";
 import { VID_MAX } from "../photos/photos.js";
+import { qcamOk, qcamOpen } from "../photos/quick-camera.js";
 export {
   armDelete,
   closeForm,
@@ -139,6 +140,14 @@ function enhanceCamera(root) {
         return;
       }
     };
+    /* 📷 Take photo opens the app's own camera – the back one, and as many photos as you like before ✓ Done (James,
+       Dec 2026: "it opens the camera on me instead of the main camera") – photos/quick-camera.js; the phone's own
+       camera where that can't open */
+    wrap.querySelector(".camb").addEventListener("click", (e) => {
+      if (!qcamOk()) return;
+      e.preventDefault();
+      qcamOpen({ multi: inp.multiple, onDone: (fs) => merge(fs, cam) });
+    });
     const addBtn = (html, acc, multi) => {
       const l = document.createElement("label");
       l.className = "btn fhpickbtn";

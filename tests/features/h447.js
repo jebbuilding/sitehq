@@ -42,7 +42,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(await p.isVisible('#cf-ws'),'new client form has 🪟 Door & window survey');
  await p.click('#cf-ws');await p.waitForTimeout(600);
  ok(await p.isVisible('#sheet')&&!(await p.$('.wsov')),'with no name it stays on the form');
- await p.fill('#cf-main .cfm-f','Robin');await p.fill('#cf-main .cfm-l','Testclient');await p.fill('#cf-addr','7 Example Road, Exmouth');await p.fill('#cf-phone','07700 900123');
+ await p.fill('#cf-main .cfm-f','Robin');await p.fill('#cf-main .cfm-l','Testclient');await p.fill('#cf-ano','7');await p.fill('#cf-astreet','Example Road');await p.fill('#cf-atown','Exmouth');await p.fill('#cf-phone','07700 900123');
  await p.click('#cf-ws');await p.waitForTimeout(1500);
  const saved=await p.evaluate(()=>Object.values(window.__st).some(v=>/Testclient/.test(JSON.stringify(v))));
  ok(!!saved,'the client is saved');
