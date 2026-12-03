@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 358 files, 7297 KB, 165791 lines.
+- 358 files, 7299 KB, 165831 lines.
 - 3267 names declared at the top level (the shared scope); 1576 of them are used by a file other than the one that declares them.
 - 3783 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
@@ -2680,7 +2680,7 @@ SALES WORD IMPORT: bring in an estimate written in Word (client, number, wording
 
 SALES EDIT: one estimate or invoice, full screen – client, lines with amounts and VAT, totals
 
-- 1092 lines, 50 KB. Declares 8 names, 3 used elsewhere.
+- 1127 lines, 51 KB. Declares 8 names, 3 used elsewhere.
 - **Used elsewhere:** `sdEdit` (13), `sdPayment` (1), `sdToInvoice` (1)
 - **Uses names from 21 files:** `sales/sales-calc.js` (27), `core/helpers.js` (7), `core/sheet.js` (4), `sales/pay-plan.js` (3), `sales/sales-sign.js` (3), `core/viewer.js` (2), `drawing/scaffold-jobs.js` (2), `sales/est-docs.js` (2), `sales/job-file.js` (2), `sales/payment-plan.js` (2), `sales/terms-setup.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `purchasing/orders.js` (1), `sales/est-files.js` (1), `sales/est-layout.js` (1), `sales/est-preview.js` (1), `sales/quote-watch.js` (1), `sales/sales-email.js` (1), `sales/sales-pdf.js` (1)
 - **Used by 13 files**
@@ -2698,7 +2698,7 @@ SALES EMAIL: send an estimate, invoice or statement as an email with its PDF att
 
 SALES PDF: estimates as a letter on the letterhead, invoices with totals, VAT and CIS
 
-- 882 lines, 32 KB. Declares 9 names, 5 used elsewhere.
+- 887 lines, 32 KB. Declares 9 names, 5 used elsewhere.
 - **Used elsewhere:** `sdImgData` (12), `sdHeadLines` (5), `sdLongDate` (5), `sdPdf` (4), `sdSavePdf` (1)
 - **Uses names from 11 files:** `sales/sales-calc.js` (16), `core/helpers.js` (4), `sales/letterhead-setup.js` (4), `files/in-app-files.js` (2), `core/state.js` (1), `owner/company-details.js` (1), `photos/photos.js` (1), `safety/site-inductions.js` (1), `sales/payment-plan.js` (1), `sales/sales-settings.js` (1), `sales/terms-setup.js` (1)
 - **Used by 15 files**

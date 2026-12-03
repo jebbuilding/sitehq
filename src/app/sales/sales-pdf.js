@@ -31,7 +31,7 @@ export { sdHeadLines, sdImgData, sdLongDate, sdPdf, sdSavePdf };
 /* Set out like James's own Word estimate: the logo top left and the company's address and contacts top right in the
    brand colour, a full-width line under them; at the foot a line, the job and reference in grey, the trades line,
    the VAT number and "Page | n", all centred. The estimate: client address, estimate number, the date, Re:, Dear…,
-   the wording, "Summary of Estimated Costs" with the total +VAT and Inc VAT, how long it's valid and a note, the
+   the wording, "Summary of Estimated Costs" with the total Ex VAT and Inc VAT, how long it's valid and a note, the
    works included and excluded as numbered lists, the closing words, the sign-off, signature and name, then the
    terms with their headings in the brand colour. The letterhead (lines, logo, footer line) and wording come from
    Estimates & invoices › Letterhead (brought in from his Word letterhead), else from Company details. */
@@ -253,7 +253,7 @@ async function sdPdf(d) {
         doc.text("Qty", cQ, y, { align: "right" });
         doc.text("Rate", cR, y, { align: "right" });
       }
-      doc.text("Amount", R - 2.5, y, { align: "right" });
+      doc.text(o.amtHead || "Amount", R - 2.5, y, { align: "right" });
       y += 7.4;
     };
     need(16);
@@ -442,14 +442,14 @@ async function sdPdf(d) {
       totBox(
         c.vat
           ? [
-              ["Total estimate", gbp(c.net) + " +VAT", 1],
+              ["Total Ex VAT", gbp(c.net), 1],
               ["VAT", gbp(c.vat)],
-              ["Total inc VAT", gbp(c.gross)],
+              ["Total Inc VAT", gbp(c.gross)],
             ]
           : [
               [
-                "Total estimate",
-                gbp(c.net) + (vatOn ? " +VAT" : set.vatReg === false ? "" : " (no VAT)"),
+                vatOn ? "Total Ex VAT" : "Total estimate",
+                gbp(c.net) + (vatOn || set.vatReg === false ? "" : " (no VAT)"),
               ],
             ],
       );
@@ -457,12 +457,16 @@ async function sdPdf(d) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10.5);
       ink();
-      doc.text("Total estimate:", M, y);
+      /* the VAT with the words, not the figure (James, Dec 2026: "+VAT … should be next to total with Ex VAT") */
+      doc.text(vatOn ? "Total Ex VAT:" : "Total estimate:", M, y);
       doc.setFont("helvetica", "bold");
-      doc.text(gbp(c.net) + (vatOn ? " +VAT" : set.vatReg === false ? "" : " (no VAT)"), M + 38, y);
+      doc.text(gbp(c.net) + (vatOn || set.vatReg === false ? "" : " (no VAT)"), M + 38, y);
       y += 6.6;
       if (c.vat) {
-        doc.text(gbp(c.gross) + " Inc VAT", M + 38, y);
+        doc.setFont("helvetica", "normal");
+        doc.text("Total Inc VAT:", M, y);
+        doc.setFont("helvetica", "bold");
+        doc.text(gbp(c.gross), M + 38, y);
         y += 6.6;
       }
     }
@@ -479,13 +483,13 @@ async function sdPdf(d) {
       if (tbl)
         costTable(
           opts.map((x) => ({
-            d: (x.h || "Optional extra") + (x.vat ? " (+VAT)" : ""),
+            d: x.h || "Optional extra",
             sub: listOf(x.w)
               .concat(x.lines.map((l) => l.d).filter(Boolean))
               .join("; "),
             amt: x.net,
           })),
-          { noQty: 1 },
+          { noQty: 1, amtHead: opts.some((x) => x.vat) ? "Ex VAT" : "" },
         );
       else
         opts.forEach((x) => {
@@ -494,7 +498,7 @@ async function sdPdf(d) {
           const items = listOf(x.w).concat(x.lines.map((l) => l.d).filter(Boolean));
           if (items.length) list(items, { bullet: 1, lh: 5, gap: 1 });
           costLine(
-            "Adds " + gbp(x.net) + (x.vat ? " +VAT (" + gbp(x.gross) + " Inc VAT)" : ""),
+            "Adds " + gbp(x.net) + (x.vat ? " Ex VAT (" + gbp(x.gross) + " Inc VAT)" : ""),
             null,
             { ind: 5, gap: 2.4 },
           );
@@ -522,7 +526,7 @@ async function sdPdf(d) {
       exc = listOf(d.excl);
     const secs = groups.filter((g) => g.h);
     if (bd === "sections" && secs.length) {
-      /* like James's own: "1. Title", the work as bullet points, then that section's total +VAT and Inc VAT */
+      /* like James's own: "1. Title", the work as bullet points, then that section's total Ex VAT and Inc VAT */
       need(24);
       H(d.inclHead || set.inclHead, 5);
       secs.forEach((g, n) => {
@@ -536,11 +540,12 @@ async function sdPdf(d) {
           doc.setFont("helvetica", "bold");
           doc.setFontSize(10.5);
           ink();
-          doc.text("Total estimate:", M, y);
-          doc.text(gbp(gc.net) + (gc.vat ? " +VAT" : ""), M + 38, y);
+          doc.text(gc.vat ? "Total Ex VAT:" : "Total estimate:", M, y);
+          doc.text(gbp(gc.net), M + 38, y);
           y += 5.6;
           if (gc.vat) {
-            doc.text(gbp(gc.gross) + " Inc VAT", M + 38, y);
+            doc.text("Total Inc VAT:", M, y);
+            doc.text(gbp(gc.gross), M + 38, y);
             y += 5.6;
           }
         }
@@ -655,14 +660,14 @@ async function sdPdf(d) {
     });
     if (rows.length) costTable(rows);
     /* the totals in a box on the right, the amount due filled in the brand colour */
-    const tb = [[d.inc ? "Total before VAT" : "Total", gbp(c.net) + (c.vat ? " +VAT" : ""), 1]];
+    const tb = [[c.vat ? "Total Ex VAT" : "Total", gbp(c.net), 1]];
     if (set.vatReg !== false)
       Object.keys(c.byRate).forEach((k) => {
         const v = SD_VATC[k];
         if (v.rc) tb.push([`VAT ${v.r}% (reverse charge)`, "£0.00"]);
         else if (v.r) tb.push([`VAT at ${v.r}%`, gbp(c.byRate[k].vat)]);
       });
-    if (c.vat) tb.push(["Total inc VAT", gbp(c.gross), 1]);
+    if (c.vat) tb.push(["Total Inc VAT", gbp(c.gross), 1]);
     if (c.cis) tb.push([`Less CIS ${d.cis}% on labour`, "-" + gbp(c.cis)]);
     if (c.ret) tb.push([`Less retention ${d.ret}%`, "-" + gbp(c.ret)]);
     if (c.paid) tb.push(["Paid so far", "-" + gbp(c.paid)]);

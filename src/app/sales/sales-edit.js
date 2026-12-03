@@ -74,6 +74,7 @@ function sdLineRow(l, i, set) {
   if (l.h)
     return `<div class="sd-line sd-hrow" data-h="1" data-i="${i}">
     <div class="sd-lhd"><b>Section</b>${SD_MOVE("section", i)}</div>
+    <div class="who sd-hhelp">One part of the job – e.g. Kitchen, or Ground floor. Give it a title and list the work, then give it one price or add priced lines to it. On the PDF its work and total show together (pick Sections, Headings or Breakdown table for the layout).</div>
     <input class="sd-lhx" maxlength="160" value="${esc(l.d || "")}" placeholder="e.g. Alterations + structural works – Ground floor only" aria-label="Section title">
     <textarea class="sd-hw" rows="4" maxlength="6000" placeholder="The work in this section, one per line (printed as bullet points)" aria-label="Work in this section">${esc(l.w || "")}</textarea>
     <label class="inl sd-hoptl"><input type="checkbox" class="sd-hopt"${l.opt ? " checked" : ""}> Optional extra – shown on its own with its price, not in the total</label>
@@ -89,11 +90,12 @@ function sdLineRow(l, i, set) {
         .join("")}</select></label>
       <span class="sd-ltot"></span>
     </div>
+    <button type="button" class="btn sd-haddl">+ Add a line to this section</button>
   </div>`;
   const qm = l.m === "q";
   const vc = sdVc(l, {});
   return `<div class="sd-line" data-i="${i}">
-    <div class="sd-lhd"><b>Line ${i + 1}</b>${SD_MOVE("line", i)}</div>
+    <div class="sd-lhd"><b>Line ${i + 1}</b><span class="sd-lsec"></span>${SD_MOVE("line", i)}</div>
     <textarea class="sd-ld" rows="2" maxlength="800" placeholder="What it's for, e.g. Build extension to wall plate" aria-label="Line ${i + 1}: what it's for">${esc(l.d || "")}</textarea>
     <div class="sd-lrow">
       <label class="sd-lf sd-lqf"${qm ? "" : " hidden"}>Quantity<input class="sd-lq" type="number" inputmode="decimal" step="any" value="${esc(qm ? (l.q == null ? "" : l.q) : "")}"></label>
@@ -377,6 +379,10 @@ function sdEdit(d0) {
         subOf.set(r, sdAmt(l));
         return;
       }
+      /* which section this line is in (James, Dec 2026: "not sure how that works") */
+      r.classList.toggle("sd-insec", !!head);
+      const sl = r.querySelector(".sd-lsec");
+      if (sl) sl.textContent = head ? "in " + (readLine(head).d || "the section above") : "";
       if (l.m === "q") r.querySelector(".sd-la").value = l.a === "" ? "" : l.a.toFixed(2);
       r.querySelector(".sd-ltot").innerHTML = `Line total <b>${sdSigned(sdAmt(l))}</b>`;
       if (head) subOf.set(head, subOf.get(head) + sdAmt(l));
@@ -423,6 +429,35 @@ function sdEdit(d0) {
     });
   };
   const wireLines = () => {
+    /* + Add a line to this section: a new line straight after the section's own lines */
+    document.querySelectorAll("#sd-lines .sd-haddl").forEach(
+      (b) =>
+        (b.onclick = () => {
+          let at = b.closest(".sd-line");
+          while (at.nextElementSibling && !at.nextElementSibling.classList.contains("sd-hrow"))
+            at = at.nextElementSibling;
+          const prev = at.classList.contains("sd-hrow") ? null : at;
+          at.insertAdjacentHTML(
+            "afterend",
+            sdLineRow(
+              {
+                d: "",
+                a: "",
+                vc: prev ? prev.querySelector(".sd-lv").value : set.vc || "S20",
+                k: prev ? prev.querySelector(".sd-lk").value : "lab",
+              },
+              0,
+              set,
+            ),
+          );
+          renumber();
+          wireLines();
+          totals();
+          const nl = at.nextElementSibling;
+          nl.scrollIntoView({ block: "center", behavior: "smooth" });
+          nl.querySelector(".sd-ld").focus({ preventScroll: true });
+        }),
+    );
     document
       .querySelectorAll("#sd-lines input, #sd-lines select, #sd-lines textarea")
       .forEach((x) => (x.oninput = x.onchange = totals));

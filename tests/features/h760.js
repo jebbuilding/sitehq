@@ -35,6 +35,15 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  await p.fill('#sd-client','Ms Layout Test');await p.fill('#sd-title','Kitchen refit');
  let hl=await p.$$('#sd-lines .sd-line');await (await hl[0].$('.sd-ld')).fill('Fit base units');await (await hl[0].$('.sd-lmode')).click();await (await hl[0].$('.sd-lq')).fill('8');await (await hl[0].$('.sd-lr')).fill('95');
  await p.click('#sd-addl');hl=await p.$$('#sd-lines .sd-line');await (await hl[1].$('.sd-ld')).fill('Tiling');await (await hl[1].$('.sd-la')).fill('640');
+ /* + Add a section (job), then + Add a line to this section: the line is marked as in that section */
+ await p.click('#sd-addh');await p.waitForTimeout(200);
+ ok(/One part of the job/.test(await p.innerText('#sd-lines .sd-hrow .sd-hhelp')),'a new section says what it is for');
+ await p.fill('#sd-lines .sd-hrow .sd-lhx','Kitchen');
+ await p.click('#sd-lines .sd-hrow .sd-haddl');await p.waitForTimeout(400);
+ hl=await p.$$('#sd-lines .sd-line');
+ ok(hl.length===4&&await hl[3].evaluate(e=>e.classList.contains('sd-insec'))&&/in Kitchen/.test(await hl[3].innerText()),'+ Add a line to this section: a line under it, marked in Kitchen');
+ await (await hl[3].$('.sd-ld')).fill('Kitchen wall units');await (await hl[3].$('.sd-la')).fill('300');await p.waitForTimeout(150);
+ ok(/Section total\s+£300\.00/.test(await p.innerText('#sd-lines .sd-hrow .sd-ltot')),'its price counts in the section total');
  await p.click('.esl-tile[data-v=table]');
  ok(await p.inputValue('#sd-bd')==='table'&&await p.getAttribute('.esl-tile[data-v=table]','aria-checked')==='true','Breakdown table picked');
  await p.click('#esl-opt');await p.waitForTimeout(200);
@@ -52,7 +61,7 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  await p.click('#esl-list .esl-up');
  await p.click('#sd-save');await p.waitForTimeout(600);
  const rec=(await sales()).find(x=>x.client==='Ms Layout Test');
- ok(rec&&rec.bd==='table'&&(rec.addPdfs||[]).length===2&&rec.addPdfs[0].name==='Drawing.pdf'&&rec.lines.some(l=>l.h&&l.opt),'saved: table layout, two files to add (PDF first), the optional section');
+ ok(rec&&rec.lines.some(l=>l.h&&l.d==='Kitchen')&&rec.bd==='table'&&(rec.addPdfs||[]).length===2&&rec.addPdfs[0].name==='Drawing.pdf'&&rec.lines.some(l=>l.h&&l.opt),'saved: table layout, two files to add (PDF first), the optional section');
  ok(rec&&!String(rec.terms||'').trim(),'saved with the terms box empty');
  if(!(await p.isVisible('#sd-pdf'))){await p.click('.sd-row');await p.waitForTimeout(400);}
  await p.click('#sd-pdf');await p.waitForTimeout(5000);
@@ -60,7 +69,8 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  ok(/Estimate .*Ms Layout Test\.pdf/.test(dl[dl.length-1]||''),'estimate PDF made: '+dl[dl.length-1]);
  const raw=await savePdf(p,'h760-estimate.pdf');
  const pages=(raw.match(/\/Type \/Page\b/g)||[]).length;
- ok(/\(Description\) Tj/.test(raw)&&/\(Qty\) Tj/.test(raw)&&/\(Amount\) Tj/.test(raw)&&/8\.00 \+VAT|1,400\.00/.test(raw),'the costs as a table: Description, Qty, Rate, Amount');
+ ok(/\(Description\) Tj/.test(raw)&&/\(Qty\) Tj/.test(raw)&&/\(Amount\) Tj/.test(raw)&&/\(Kitchen\) Tj/.test(raw)&&/760\.00/.test(raw)&&/1,700\.00/.test(raw),'the costs as a table: Description, Qty, Rate, Amount');
+ ok(/\(Total Ex VAT\) Tj/.test(raw)&&/\(Total Inc VAT\) Tj/.test(raw)&&!/\+VAT/.test(raw),'Ex VAT goes with the words Total Ex VAT, not after the figure');
  ok(/Optional extras/.test(raw)&&/Oak worktop upgrade/.test(raw),'the optional extra on its own');
  ok(/within 14 days of each invoice/.test(raw),'the standard terms are on it even though the box was empty');
  ok(pages>=4,'the drawing and the photo added after the terms: '+pages+' pages');
@@ -73,7 +83,7 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  hl=await p.$$('#sd-lines .sd-line');await (await hl[0].$('.sd-ld')).fill('Labour');await (await hl[0].$('.sd-lmode')).click();await (await hl[0].$('.sd-lq')).fill('3');await (await hl[0].$('.sd-lr')).fill('220');
  await p.click('#sd-pdf');await p.waitForTimeout(3000);
  const raw2=await savePdf(p,'h760-invoice.pdf');
- ok(/\(Description\) Tj/.test(raw2)&&/\(Amount due\) Tj/.test(raw2)&&/660\.00/.test(raw2),'invoice PDF: costs table and the amount due box');
+ ok(/\(Description\) Tj/.test(raw2)&&/\(Amount due\) Tj/.test(raw2)&&/\(Total Ex VAT\) Tj/.test(raw2)&&!/\+VAT/.test(raw2)&&/660\.00/.test(raw2),'invoice PDF: costs table and the amount due box');
  }catch(e){console.log('FAIL',e.message.split('\n').slice(0,4).join(' | '));bad++;}
  await p.screenshot({path:'h760.png'});
  await b.close();console.log(bad?'h760: '+bad+' failed':'h760: all passed');process.exit(bad?1:0);})();
