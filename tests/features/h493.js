@@ -18,7 +18,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('#nl-tog');await p.waitForTimeout(500);
  ok(await p.isVisible('.nl-today .brf'),'Today opens with the morning briefing');
  const t=await p.innerText('.brf');console.log(t.replace(/\n+/g,' | '));
- ok(/^Good (morning|afternoon|evening)/.test(t)&&new RegExp(new Date().toLocaleDateString('en-GB',{weekday:'long'})).test(t),'it greets James with the day');
+ ok(/^Good (morning|afternoon|evening)/.test(t)&&!new RegExp(new Date().toLocaleDateString('en-GB',{weekday:'long'})).test(t),'it greets James, without the date (that is on the weather card – James: "the date is on there twice")');
  ok(/£1,200\.00 overdue on 1 invoice/.test(t),'the overdue invoice');
  ok(/1 van or plant to book in/.test(t),'the van to book in');
  ok(/\d+ snags? still open/.test(t),'the open snags');

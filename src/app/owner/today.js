@@ -522,15 +522,10 @@ function nlApply() {
     `<button type="button" class="nl-add" id="nl-add" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="nl-lw">Add</span></button>` +
     NL_BY;
   $("nl-add").onclick = qaOpen;
-  /* the page title: the date above it on Today */
+  /* the page title. No date above it: Today's date is on the weather and who's-on-site card (James, Dec 2026: "on
+     the main screen the date is on there twice. only need it on the bit with the weather and who is on site") */
   const hd = document.querySelector("header.top>div");
   if (hd) hd.dataset.tile = tile;
-  const h1 = $("h1");
-  if (h1)
-    h1.dataset.date =
-      S.otab === "today"
-        ? new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
-        : "";
   /* a section with one tab (Setup) opens it straight away */
   bar.querySelectorAll(".nl-b").forEach(
     (b) =>

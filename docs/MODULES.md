@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 352 files, 7222 KB, 164000 lines.
+- 352 files, 7222 KB, 163995 lines.
 - 3249 names declared at the top level (the shared scope); 1564 of them are used by a file other than the one that declares them.
 - 3738 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
@@ -1276,7 +1276,7 @@ BUSINESS COSTINGS (owner): what it costs a year to run the business, by category
 
 MORNING BRIEFING: the day in one card at the top of Today – who's where, what's on, weather, money, and what's waiting
 
-- 194 lines, 7.6 KB. Declares 3 names, 2 used elsewhere.
+- 194 lines, 7.5 KB. Declares 3 names, 2 used elsewhere.
 - **Used elsewhere:** `brfCardHtml` (1), `brfWire` (1)
 - **Uses names from 20 files:** `core/helpers.js` (5), `planner/plant-care.js` (2), `planner/time-off.js` (2), `sales/acct-due.js` (2), `sales/valuations.js` (2), `core/state.js` (1), `owner/company-details.js` (1), `owner/today.js` (1), `planner/board.js` (1), `planner/weather-plan.js` (1), `safety/expiry-dates.js` (1), `sales/acct-data.js` (1), `sales/cash-flow.js` (1), `sales/getting-paid.js` (1), `sales/sales-calc.js` (1), `sites/go-site.js` (1), `sites/job-sheets.js` (1), `sites/rfi.js` (1), `sites/roll-call.js` (1), `sites/signoff-due.js` (1)
 - **Used by 1 files**
@@ -1456,7 +1456,7 @@ TODAY DESK: This week, Today's jobs, On site now, and the + Add sheet
 
 NEW LOOK (owner): Today home screen, five sections, bottom bar on phones / side menu on big screens
 
-- 815 lines, 31 KB. Declares 26 names, 12 used elsewhere.
+- 810 lines, 31 KB. Declares 26 names, 12 used elsewhere.
 - **Used elsewhere:** `nlGo` (6), `nlOpenTab` (5), `coTileOf` (3), `NL_BY` (2), `nlBrandHtml` (2), `nlOn` (2), `nlSectionView` (2), `NL_SECTIONS` (1), `NL_SUBS` (1), `nlApply` (1), `nlName` (1), `todayView` (1)
 - **Uses names from 42 files:** `owner/today-desk.js` (5), `owner/menus.js` (4), `owner/week-wrap.js` (4), `core/helpers.js` (3), `core/tabs-week.js` (3), `owner/today-cards.js` (3), `clients/address-book.js` (2), `clients/web-enquiries.js` (2), `core/state.js` (2), `owner/briefing.js` (2), `planner/weather-plan.js` (2), `sales/job-budget.js` (2), `sites/roll-call.js` (2), `timesheets/chase-hours.js` (2), `timesheets/overtime.js` (2), `clients/callbacks.js` (1), `clients/keys-log.js` (1), `clients/neighbours.js` (1), `clients/referrals.js` (1), `clients/reviews.js` (1), `clients/weekly-update.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `owner/account-setup.js` (1), `owner/company-details.js` (1), `owner/if-im-off.js` (1), `owner/jobs-desk.js` (1), `owner/owner.js` (1), `owner/search.js` (1), `owner/social-posts.js` (1), `people/skills.js` (1), `planner/forecast-view.js` (1), `planner/kit-out.js` (1), `planner/long-lead.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `planner/van-stock.js` (1), `safety/expiry-dates.js` (1), `safety/tip-run.js` (1), `sales/job-review.js` (1), `sites/bc-checklist.js` (1), `timesheets/lone-work.js` (1)
 - **Used by 16 files**

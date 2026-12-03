@@ -179,7 +179,7 @@ function brfCardHtml() {
   const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   const first = String(S.ownerName || coData().owner || "").split(" ")[0];
   const L = brfLines();
-  return `<section class="nl-card brf"><div class="brf-h"><b>${hi}${first ? " " + esc(first) : ""}</b><span class="who">${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</span></div>
+  return `<section class="nl-card brf"><div class="brf-h"><b>${hi}${first ? " " + esc(first) : ""}</b></div>
     ${L.length ? L.map((l, i) => `<button type="button" class="brf-l${l.warn ? " warn" : ""}" data-i="${i}"><span class="brf-i" aria-hidden="true">${l.icon}</span><span>${esc(l.text)}</span><span class="nl-chev" aria-hidden="true">›</span></button>`).join("") : `<div class="who">A quiet one – nothing needs you this morning.</div>`}</section>`;
 }
 function brfWire() {
