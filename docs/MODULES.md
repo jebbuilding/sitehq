@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 352 files, 7222 KB, 163995 lines.
-- 3249 names declared at the top level (the shared scope); 1564 of them are used by a file other than the one that declares them.
+- 352 files, 7223 KB, 164009 lines.
+- 3251 names declared at the top level (the shared scope); 1564 of them are used by a file other than the one that declares them.
 - 3738 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 305 files, 12 files depend on each other in a loop (directly or through other files); the other 35 files are outside any loop.
@@ -610,7 +610,7 @@ HELPERS: page lookups, dates, money and hours formatting, toast, working-day tim
 
 SCALING: one live feed, fetch each trade on change
 
-- 137 lines, 3.9 KB. Declares 14 names, 7 used elsewhere.
+- 151 lines, 4.6 KB. Declares 16 names, 7 used elsewhere.
 - **Used elsewhere:** `TR` (4), `fetchTrade` (1), `queueTrade` (1), `refreshAllTrades` (1), `syncTradeFetches` (1), `TR_COLLS` (1), `wrapDb` (1)
 - **Uses names from 5 files:** `core/tabs-week.js` (2), `core/data.js` (1), `core/state.js` (1), `owner/deleted-items.js` (1), `purchasing/suppliers.js` (1)
 - **Used by 7 files**

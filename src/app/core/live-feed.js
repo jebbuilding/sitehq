@@ -102,10 +102,24 @@ const trRender = () => {
   clearTimeout(trRenderT);
   trRenderT = setTimeout(render, 150);
 };
+/* the copies James's app keeps on each trade's record (merchants, address book, makers, site details) – his screens
+   never show them, so a change to only those doesn't redraw his screen (it did, a few seconds after start-up and after
+   each sync, and could pull a bar or button away mid-drag or mid-tap) */
+const TR_COPY_TYPES = ["supplier", "bizcard", "makercopy", "sitejob"];
+function trSeen(id) {
+  return JSON.stringify(
+    TR_COLLS.map((c) =>
+      ((S.data[c] || {})[id] || []).filter(
+        (x) => !(c === "signoffs" && x && TR_COPY_TYPES.includes(x.type)),
+      ),
+    ),
+  );
+}
 async function fetchTrade(id, attempt) {
   attempt = attempt || 0;
   const st = (S.team[id] || {}).updated || 0;
   try {
+    const was = TR.want[id] ? trSeen(id) : null;
     for (const c of TR_COLLS) {
       const snap = await S.rawDb.collection("sheets/" + id + "/" + c).get();
       S.data[c][id] = mapDocs(snap);
@@ -114,7 +128,7 @@ async function fetchTrade(id, attempt) {
     scheduleSupSync();
     S.loadedTrades = (S.loadedTrades || 0) + (TR.want[id] ? 0 : 1);
     TR.want[id] = true;
-    trRender();
+    if (was === null || was !== trSeen(id)) trRender();
     if (S.openJob) refreshJobDetail();
   } catch (e) {
     if (attempt < 4) {

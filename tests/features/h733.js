@@ -68,7 +68,8 @@ const SITE='4 Rolle Road, Exmouth';
  await p.screenshot({path:'h733-bytrade.png'});
  await p.click('.pgc .pgc-grpseg button[data-v="0"]');await p.waitForTimeout(400);
  /* a long-lead order */
- await p.evaluate(s=>{const pr=window.__S.programmes.find(x=>x.site===s);const it={id:'tw1',what:'Test windows',weeks:6,stage:pr.stages[6+0].id};window.__S.longLeads=(window.__S.longLeads||[]).concat([{id:'ll-test',kind:'longlead',site:s,items:[it]}]);window.render()},SITE);await p.waitForTimeout(500);
+ /* put in the app's memory – again if a live update from the fake backend replaces the list first (GitHub's slower machines) */
+ for(let k=0;k<6;k++){await p.evaluate(s=>{if((window.__S.longLeads||[]).some(x=>x.id==='ll-test'))return;const pr=window.__S.programmes.find(x=>x.site===s);const it={id:'tw1',what:'Test windows',weeks:6,stage:pr.stages[6+0].id};window.__S.longLeads=(window.__S.longLeads||[]).concat([{id:'ll-test',kind:'longlead',site:s,items:[it]}]);window.render()},SITE);await p.waitForTimeout(500);if(await p.locator('.pgc .pgc-ord').count())break;}
  ok(await p.locator('.pgc .pgc-ord').count()===1&&/Test windows/.test(await p.innerText('.pgc .pgc-ord')),'a long-lead order shows with its order-by date');
  /* PDF */
  await p.click('#pg-pdf');await p.waitForTimeout(3000);
