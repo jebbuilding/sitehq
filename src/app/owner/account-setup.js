@@ -1,4 +1,5 @@
 /* ================= ACCOUNT SET-UP: the account holder sets up the company, its emergency contacts and their own details ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
@@ -59,7 +60,7 @@ const ACS = (() => {
       ${field("name", "Company name", c.name, "e.g. Smith Building Ltd")}
       ${field("owner", "Account holder (you)", c.owner, "Your full name")}
       <div class="grid2">${field("shortName", "Short name (for the app icon)", c.shortName || "", "e.g. SBL")}${field("town", "Town you're based in", c.town || "", "e.g. Exeter")}</div>
-      <label for="acs-address">Business address<textarea id="acs-address" maxlength="300" placeholder="e.g. 1 High Street">${esc(c.address || "")}</textarea></label>
+      ${apField("Business address", c.address || "", { id: "acs-address", sep: "\n" })}
       <div class="grid2">${field("mobile", "Mobile", c.mobile, "", "tel")}${field("phone", "Office phone", c.phone, "", "tel")}</div>
       ${field("email", "Email", c.email, "", "email")}
       ${formFoot(false, "Save and next")}`,

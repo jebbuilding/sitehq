@@ -1,6 +1,6 @@
 /* ================= CLIENTS (owner only, stored in the private todos collection as kind:"client") ================= */
 import { initials } from "../chat/chat.js";
-import { apHtml, apRead, apWire } from "./address-parts.js";
+import { apField, apHtml, apRead, apWire } from "./address-parts.js";
 import { docPicker } from "./documents.js";
 import { EHT } from "./enquiry-heat.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
@@ -376,7 +376,7 @@ function openClientForm(c, mode) {
       <div class="who">The 3 words for the front door. Not sure? Pin it, save, then tap the address – /// what3words shows them.</div></details>
     <label class="inl" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" id="cf-invdiff" ${c.invAddress ? "checked" : ""}> Invoice address is different</label>
     <div id="cf-invbox" ${c.invAddress ? "" : "hidden"} class="cfinv"><label for="cf-invname">Invoice to (name or company)<input id="cf-invname" maxlength="100" value="${esc(c.invName || "")}" placeholder="e.g. Smith Lettings Ltd"></label>
-      <div class="addrrow"><label for="cf-invaddr">Invoice address<input id="cf-invaddr" maxlength="300" value="${esc(String(c.invAddress || "").replace(/\s*\n\s*/g, ", "))}" placeholder="e.g. 4 High St, Exeter"></label>
+      <div class="addrrow">${apField("Invoice address", c.invAddress || "", { id: "cf-invaddr", pc: false })}
       <label for="cf-invpc">Postcode<input id="cf-invpc" maxlength="10" value="${esc(c.invPostcode || "")}" placeholder="AB1 2CD" style="text-transform:uppercase"></label></div>
       <div class="grid2"><label for="cf-invemail">Email invoices to<input id="cf-invemail" type="email" maxlength="120" value="${esc(c.invEmail || "")}" placeholder="if different"></label></div></div>
     <div class="flabel" style="margin-top:4px">🔑 Keys &amp; alarm <span class="who">(only you see these)</span></div>

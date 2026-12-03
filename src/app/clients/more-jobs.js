@@ -1,5 +1,6 @@
 /* ================= MORE JOBS: a client with more than one job on the go – each with its own stage, estimate and site ================= */
 import { clientSites } from "./address-book.js";
+import { apField } from "./address-parts.js";
 import { CL_STAGES, CL_WORK, clStage, saveClient } from "./clients.js";
 import { jtHtml, jtRead, jtWire } from "./job-top.js";
 import { viewClient } from "./quick-enquiry.js";
@@ -37,7 +38,7 @@ function mjEdit(c, j0, full) {
       .map(([k, l]) => `<option value="${k}"${k === j.stage ? " selected" : ""}>${esc(l)}</option>`)
       .join("")}</select></label>
     <label for="mj-site">Where<select id="mj-site"><option value="">Not a site yet</option>${sites.map((s) => `<option value="${esc(s)}"${same(s, curSite) ? " selected" : ""}>${esc(siteFull(s))}</option>`).join("")}<option value="__new">➕ A new site at another address…</option></select></label></div>
-    <label for="mj-addr" id="mj-addrw" class="mj-addrw" hidden>Address of the new site<input id="mj-addr" maxlength="120" placeholder="e.g. 7 High Street"></label>
+    ${apField("Address of the new site", "", { id: "mj-addr", wa: 'id="mj-addrw" hidden' })}
     ${full ? "" : `<button type="button" class="btn" id="mj-full">📝 Add the full details</button>`}
     <div id="mj-more"${full ? "" : " hidden"}>
     <label for="mj-desc">What they want (optional)<textarea id="mj-desc" maxlength="2000" placeholder="e.g. Rebuild the front wall, 8 m, brick to match">${esc(j.desc || "")}</textarea></label>
@@ -152,6 +153,6 @@ function mjEdit(c, j0, full) {
     };
   $("mj-site").onchange = () => {
     $("mj-addrw").hidden = $("mj-site").value !== "__new";
-    if (!$("mj-addrw").hidden) $("mj-addr").focus();
+    if (!$("mj-addrw").hidden) $("mj-addrw").querySelector(".ap-in").focus();
   };
 }

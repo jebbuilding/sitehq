@@ -1,5 +1,6 @@
 /* ===== paving & driveways: an area drawn corner by corner, filled with the material at real size ===== */
 import { appPhotoChoices } from "../chat/contacts.js";
+import { apField } from "../clients/address-parts.js";
 import { clAddr } from "../clients/stages-planner.js";
 import { pickField, pickVal, wirePicks } from "../core/fields.js";
 import { $, esc, iso, parse, toast } from "../core/helpers.js";
@@ -13136,7 +13137,7 @@ async function openNotePage(opts) {
       ${(() => {
         const cl =
           (doc.site || opts.site) && ownerMode() ? siteClient(doc.site || opts.site) : null;
-        return `<div class="grid2"><label>Client name<input class="ni-cn" maxlength="80" placeholder="Filled in from the job" value="${esc(inf.client != null ? inf.client : cl ? cl.name : "")}"></label><label>Client address<input class="ni-ca" maxlength="160" placeholder="Filled in from the job" value="${esc(inf.clientAddr != null ? inf.clientAddr : cl ? clAddr(cl) : "")}"></label></div>`;
+        return `<div class="grid2"><label>Client name<input class="ni-cn" maxlength="80" placeholder="Filled in from the job" value="${esc(inf.client != null ? inf.client : cl ? cl.name : "")}"></label>${apField("Client address", inf.clientAddr != null ? inf.clientAddr : cl ? clAddr(cl) : "", { cls: "ni-ca", style: "grid-column:1/-1" })}</div>`;
       })()}
       <div class="grid2"><label>Revision<input class="ni-rev" maxlength="10" placeholder="e.g. A" value="${esc(inf.rev || "")}"></label><label>Drawn by<input class="ni-by" maxlength="40" value="${esc(inf.by || myName())}"></label></div>
       <label>Status<select class="ni-st">${["", "Preliminary", "For comment", "For approval", "For planning", "For building regs", "For tender", "For construction", "As built"].map((v) => `<option value="${v}" ${(inf.status || "") === v ? "selected" : ""}>${v || "No status"}</option>`).join("")}</select></label>

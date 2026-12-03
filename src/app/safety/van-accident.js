@@ -1,4 +1,5 @@
 /* ================= VAN ACCIDENT: a road accident report from SOS – what to give, what to take, the photos to get ================= */
+import { apField } from "../clients/address-parts.js";
 import { bossFirst } from "../core/company-names.js";
 import { $, esc, iso, nowHM, shortDay, stamp, toast } from "../core/helpers.js";
 import {
@@ -314,7 +315,7 @@ function vacWitAdd() {
   d.innerHTML = `<b>Witness ${n}</b>
     <label>Name<input class="vac-wn" maxlength="80" autocapitalize="words"></label>
     <label>Phone<input class="vac-wp" type="tel" maxlength="30"></label>
-    <label>Address (if they'll give it)<input class="vac-wa" maxlength="200"></label>
+    ${apField("Address (if they'll give it)", "", { cls: "vac-wa" })}
     <label>What they saw<input class="vac-ws" maxlength="300" placeholder="e.g. Saw the car pull out without looking"></label>`;
   box.appendChild(d);
 }

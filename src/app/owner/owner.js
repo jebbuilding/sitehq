@@ -1,4 +1,5 @@
 /* ================= OWNER ================= */
+import { apField } from "../clients/address-parts.js";
 import { bossFirst, bossName } from "../core/company-names.js";
 import { startEmployee } from "../core/data.js";
 import { askOwnerPin } from "../core/dictation.js";
@@ -1209,7 +1210,7 @@ function ownerSetup() {
             `<h3 id="sheettitle">Site details</h3>
       <label for="sd-jname">Job name (shows big everywhere, with the address small under it)<input id="sd-jname" maxlength="60" value="${esc(x.jobName || "")}" placeholder="e.g. Carpenter renovation"></label>
       <label for="sd-jdesc">Short description of the job (shows with the name)<textarea id="sd-jdesc" maxlength="200" style="min-height:56px">${esc(x.jobDesc || "")}</textarea></label>
-      <label for="sd-name">Site address<input id="sd-name" required maxlength="120" value="${esc(x.name)}"></label>
+      ${apField("Site address", x.name, { id: "sd-name" })}
       <div class="who">Use the full address with postcode, e.g. 9 Station Road, Anytown AB1 2CD. It's printed on every photo. Changing it doesn't change older records.</div>
       <label for="sd-proj">Project name (printed on photos)<input id="sd-proj" maxlength="80" value="${esc(x.project || "")}" placeholder="e.g. La Falaise"></label>
       <label for="sd-loc">Site location (latitude, longitude)<input id="sd-loc" maxlength="60" value="${x.lat != null ? esc(x.lat + ", " + x.lon) : ""}" placeholder="e.g. 50.5744373, -3.4704849"></label>

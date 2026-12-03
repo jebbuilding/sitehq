@@ -1,4 +1,5 @@
 /* ================= SUPPLIERS (manufacturers): company details + their brochures, shown in Merchants › Suppliers and in the survey's 📖 Brochures ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { armDelete, closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -255,7 +256,7 @@ function makerEdit(M) {
     <label for="mk-name">Company name<input id="mk-name" maxlength="80" required value="${esc(M ? M.m : "")}" placeholder="e.g. Liniar, Solidor, Duality"></label>
     <label for="mk-cat">Type<select id="mk-cat">${MK_CATS.map((c) => `<option ${c === (M ? M.cat : "Window & door systems") ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
     <div class="grid2"><label for="mk-phone">Phone<input id="mk-phone" type="tel" maxlength="30" value="${esc(r.phone || "")}"></label><label for="mk-email">Email<input id="mk-email" type="email" maxlength="120" value="${esc(r.email || "")}"></label></div>
-    <label for="mk-addr">Address<input id="mk-addr" maxlength="200" value="${esc(r.address || "")}"></label>
+    ${apField("Address", r.address || "", { id: "mk-addr" })}
     <label for="mk-web">Website<input id="mk-web" maxlength="160" value="${esc(r.website || "")}" placeholder="www…"></label>
     <div class="grid2"><label for="mk-ct">Rep / contact name<input id="mk-ct" maxlength="60" value="${esc(r.contact || "")}"></label><label for="mk-ctp">Rep's phone<input id="mk-ctp" type="tel" maxlength="30" value="${esc(r.contactPhone || "")}"></label></div>
     <div class="grid2"><label for="mk-acc">Account no. (if any)<input id="mk-acc" maxlength="40" value="${esc(r.accountNo || "")}"></label><label for="mk-via">Bought through (merchant)<input id="mk-via" maxlength="80" value="${esc(r.via || "")}" placeholder="e.g. Exeter Window Store"></label></div>

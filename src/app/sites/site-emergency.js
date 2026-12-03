@@ -1,4 +1,5 @@
 /* ================= SITE EMERGENCY: what to do in an emergency on each site – 999, the nearest A&E with directions, the site's own arrangements ================= */
+import { apField } from "../clients/address-parts.js";
 import { bossFirst } from "../core/company-names.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
@@ -115,7 +116,7 @@ function emgWire(site) {
       `<h3 id="sheettitle">🚑 In an emergency – ${esc(siteLabel(site))}</h3>
       <label for="emg-h">Hospital (A&amp;E)<select id="emg-h"><option value="">The nearest A&amp;E to the site's pin</option>${near.map((x) => `<option value="${esc(x[0])}"${cur && cur.name === x[0] ? " selected" : ""}>${esc(x[0])}</option>`).join("")}<option value="__own"${cur && !isList ? " selected" : ""}>Another – type it below</option></select></label>
       <div id="emg-own"${cur && !isList ? "" : " hidden"}><label for="emg-hn">Name<input id="emg-hn" maxlength="80" value="${esc(cur && !isList ? cur.name : "")}" placeholder="e.g. a minor injuries unit"></label>
-      <label for="emg-ha">Address<input id="emg-ha" maxlength="120" value="${esc(cur && !isList ? cur.addr || "" : "")}"></label>
+      ${apField("Address", cur && !isList ? cur.addr || "" : "", { id: "emg-ha" })}
       <label for="emg-ht">Phone<input id="emg-ht" maxlength="30" inputmode="tel" value="${esc(cur && !isList ? cur.tel || "" : "")}"></label></div>
       <label for="emg-meet">Assembly point<input id="emg-meet" maxlength="120" value="${esc(E.meet || "")}" placeholder="e.g. Front gate, by the skip"></label>
       <label for="emg-kit">First aid kit<input id="emg-kit" maxlength="120" value="${esc(E.kit || "")}" placeholder="e.g. In the welfare van, by the door"></label>

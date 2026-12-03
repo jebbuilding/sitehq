@@ -27,7 +27,7 @@ const SITE='4 Rolle Road, Exmouth';
  ok(await p.locator('#qcs .qcs-sec').count()===5&&await p.locator('#qcs .qcs-row').count()===5,'five sections, a line ready in each');
  const typ=async(sel,v)=>{const e=p.locator(sel);await e.fill(String(v));await e.dispatchEvent('input');await p.waitForTimeout(120);};
  await typ('#qcs [data-qf=name]','Test patio wall');
- await typ('#qcs [data-qf=client]','Test New Client');await typ('#qcs [data-qf=cPhone]','07700 900555');await typ('#qcs [data-qf=cEmail]','new@example.com');await typ('#qcs [data-qf=cAddr]','1 Test Street, Exmouth');
+ await typ('#qcs [data-qf=client]','Test New Client');await typ('#qcs [data-qf=cPhone]','07700 900555');await typ('#qcs [data-qf=cEmail]','new@example.com');await p.evaluate(([s,v])=>{const h=document.querySelector(s);h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))},['#qcs [data-qf=cAddr]','1 Test Street, Exmouth']);
  const fill=async(s,d,q,r)=>{const row=`#qcs .qcs-sec[data-s=${s}] .qcs-row:last-of-type`;await typ(row+' .qcs-d',d);await typ(row+' .qcs-q',q);await typ(row+' .qcs-r',r);};
  await fill('lab','Test bricklayer',3,220);
  await p.click('#qcs .qcs-add[data-s=lab]');await p.waitForTimeout(300);

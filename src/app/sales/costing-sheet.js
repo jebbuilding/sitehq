@@ -1,4 +1,5 @@
 /* ================= COSTING SHEET: a whole job priced stage by stage – materials and labour for each stage, totalled like James's spreadsheets ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, esc, gbp, store, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -282,7 +283,7 @@ function cshOpen(D, saved) {
       ${f("name", "Name", D.name, 'maxlength="80" autocomplete="off" placeholder="e.g. Hulham Road – rear extension"')}
       <label>Job<select id="csh-site"><option value="">Not on a job</option>${sites.map((s) => `<option value="${esc(s)}"${s === D.site ? " selected" : ""}>${esc(siteLabel(s))}</option>`).join("")}</select></label>
       <label>Client or enquiry<select id="csh-cl"><option value="">A new client – type below</option>${cls.map((c) => `<option value="${esc(c.id)}"${c.id === D.clientId ? " selected" : ""}>${esc([c.name, c.work].filter(Boolean).join(" – "))}</option>`).join("")}</select></label>
-      ${f("client", "Client's name", D.client)}${f("cPhone", "Phone", D.cPhone, 'type="tel" maxlength="30"')}${f("cEmail", "Email", D.cEmail, 'type="email" maxlength="120"')}${f("cAddr", "Address", D.cAddr, 'maxlength="200"')}
+      ${f("client", "Client's name", D.client)}${f("cPhone", "Phone", D.cPhone, 'type="tel" maxlength="30"')}${f("cEmail", "Email", D.cEmail, 'type="email" maxlength="120"')}${apField("Address", D.cAddr || "", { attr: 'data-cf="cAddr"', style: "grid-column:1/-1" })}
     </div></div>
     <div class="csh-tools"><button type="button" class="pillbtn" id="csh-all">${(D.stages || []).every((s) => CSH_CUR.open.has(s.id)) ? "Close all stages" : "Open all stages"}</button></div>
     ${(D.stages || []).map(stage).join("")}

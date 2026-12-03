@@ -490,6 +490,12 @@ select{min-height:44px}
 .ck-all{display:flex;gap:6px;flex-wrap:wrap}
 .dual-btn{margin-left:auto}
 html.dual-copy #cv-sbs,html.dual-copy .dual-btn{display:none}
+/* an address split into boxes everywhere (clients/address-parts.js apField) */
+.ap-full{border:1px solid var(--line);border-radius:12px;padding:10px;margin:4px 0}
+.ap-full[hidden]{display:none}
+.ap-full .ap-lbl{font-weight:600}
+.ap-full label{margin:0}
+.ap-full .ap-f-pc input{text-transform:uppercase}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 .nb-wxb{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0 4px;min-height:44px;text-align:right}
 @media (max-width:420px){.grid3{grid-template-columns:1fr 1fr}}

@@ -2,6 +2,7 @@
 import { initRoofing } from "../calculators/roofing.js";
 import { CHS } from "../chat/chat-seen.js";
 import { CH, initChat, renderChatHead, syncSettings } from "../chat/chat.js";
+import { initAddressParts } from "../clients/address-parts.js";
 import { initCallbacks } from "../clients/callbacks.js";
 import { initJobStory } from "../clients/job-story.js";
 import { startClient, startPortalOwner } from "../clients/portal.js";
@@ -60,6 +61,7 @@ initInAppFiles();
 initExpiryDates();
 initForeman();
 initQuickEnquiry();
+initAddressParts();
 initSdiWeather();
 initCallbacks();
 initLoneWork();

@@ -1,5 +1,6 @@
 /* ================= DOOR & WINDOW SURVEY: designs, sizes, add-ons → schedule / order request PDF ================= */
 import { clientSites } from "../clients/address-book.js";
+import { apField } from "../clients/address-parts.js";
 import { clStage, saveClient } from "../clients/clients.js";
 import { ptCl } from "../clients/portal.js";
 import { viewClient } from "../clients/quick-enquiry.js";
@@ -3285,7 +3286,7 @@ const DWS = (() => {
   <div class="wsbody">
    <section class="wspanel"><h2>Job <span class="wslbl">goes on the PDF</span></h2>
     <div class="wsrow"><label class="wf">Choose a client<select id="wsx-j-pick"></select></label><label class="wf">Site<select id="wsx-j-site"></select></label></div>
-    <div class="wsrow"><label class="wf">Client<input id="wsx-j-client"></label><label class="wf">Address / deliver to<input id="wsx-j-addr"></label><label class="wf">Surveyed by<input id="wsx-j-by"></label><label class="wf">Date<input id="wsx-j-date" type="date"></label><label class="wf">Supplier<input id="wsx-j-sup" list="wsx-sups" placeholder="Window company"><datalist id="wsx-sups"></datalist></label><label class="wf">Our ref<input id="wsx-j-ref"></label></div>
+    <div class="wsrow"><label class="wf">Client<input id="wsx-j-client"></label>${apField("Address / deliver to", "", { id: "wsx-j-addr", style: "grid-column:1/-1;flex-basis:100%" })}<label class="wf">Surveyed by<input id="wsx-j-by"></label><label class="wf">Date<input id="wsx-j-date" type="date"></label><label class="wf">Supplier<input id="wsx-j-sup" list="wsx-sups" placeholder="Window company"><datalist id="wsx-sups"></datalist></label><label class="wf">Our ref<input id="wsx-j-ref"></label></div>
     <div class="who" id="wsx-j-link"></div></section>
    <section class="wspanel wst-panel" id="wsx-track"></section>
    <div class="wsgrid">

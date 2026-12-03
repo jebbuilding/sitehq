@@ -1,12 +1,13 @@
 /* ================= ROOM BY ROOM: a survey of a job, one card per room – what needs doing, its sizes and photos ================= */
+import { CL_STAGES } from "./clients.js";
 import { JBN } from "./job-notes.js";
 import { SCHK } from "./site-check.js";
-import { $, esc, toast } from "../core/helpers.js";
+import { $, esc, gbp, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, setSheetBackTo, showErr } from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { drawOpen, drawSaveNew } from "../drawing/drawings-tab.js";
-import { npRoomDoc, openNotePage } from "../drawing/paving.js";
+import { npRoomDoc, openNotePage, pdfShow } from "../drawing/paving.js";
 import { scfAll, scfOther } from "../drawing/scaffold-jobs.js";
 import { wtdEdit } from "../drawing/worktop-designer.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
@@ -580,7 +581,7 @@ const RMS = (() => {
       r.readAsDataURL(b);
     });
   };
-  async function pdf(c, L) {
+  async function pdf(c, L, o = {}) {
     await loadJsPdf();
     const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
     const LH = await lhFrame();
@@ -614,7 +615,7 @@ const RMS = (() => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
     doc.setTextColor(...RED);
-    doc.text("Room by room", M, y);
+    doc.text(o.job ? "Job pack" : "Room by room", M, y);
     y += 6;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
@@ -633,6 +634,55 @@ const RMS = (() => {
       y,
     );
     y += 9;
+    /* James (Dec 2026): the job pack – everything about the job in one PDF, opened from the top of the client page
+       (Job to cost onwards) and from an estimate. The client and the job first, then the notes, rooms and checklist. */
+    if (o.job) {
+      const addr = [String(c.address || "").replace(/\s*\n\s*/g, ", "), c.postcode]
+        .filter(Boolean)
+        .join(" ");
+      const stg = (CL_STAGES.find((s) => s[0] === c.stage) || [])[1];
+      const kv = [
+        ["Client", c.name],
+        ["Phone", c.phone],
+        ["Email", c.email],
+        ["Address", addr],
+        ["what3words", c.w3w ? "///" + c.w3w : ""],
+        ["Stage", stg],
+        ["Work", c.work],
+        ["What they want done", c.desc],
+        ["Budget", c.budget],
+        ["Timescale", c.timescale],
+        ["Planning / drawings", c.planning],
+        [
+          "Visit",
+          c.visit && c.visit.date ? shortDay(c.visit.date) + " " + (c.visit.time || "") : "",
+        ],
+        ["Estimate", c.quote ? gbp(+c.quote) : ""],
+        ["Site in the app", c.site ? siteLabel(c.site) : ""],
+      ].filter((r) => r[1] && String(r[1]).trim());
+      room(20);
+      doc.setDrawColor(...RED);
+      doc.setLineWidth(0.4);
+      doc.line(M, y - 4, M + CW, y - 4);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.setTextColor(17, 17, 17);
+      doc.text("The job", M, y + 1.5);
+      y += 8;
+      doc.setFontSize(9.5);
+      for (const [l, a] of kv) {
+        const t = doc.splitTextToSize(clean(a), CW - 46);
+        room(t.length * 4.4 + 1.5);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(60, 60, 60);
+        doc.text(clean(l), M, y);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(17, 17, 17);
+        doc.text(t, M + 46, y);
+        y += t.length * 4.4 + 1.5;
+      }
+      y += 8;
+    }
     /* 🗒️ Job notes (clients/job-notes.js), before the rooms */
     const jn = JBN.textOf(c).trim();
     if (jn) {
@@ -807,8 +857,37 @@ const RMS = (() => {
     lhFinish(doc, LH);
     return {
       blob: doc.output("blob"),
-      fn: `Room by room ${clean(c.name || "")}`.replace(/[^\w\s-]/g, "").trim() + ".pdf",
+      fn:
+        `${o.job ? "Job pack" : "Room by room"} ${clean(c.name || "")}`
+          .replace(/[^\w\s-]/g, "")
+          .trim() + ".pdf",
     };
   }
-  return { open, statusTxt, pdf, areas, estView: (c) => estView(c, roomsOf(c)), estText };
+  /* 📄 Job PDF: make the job pack and open it (save bar with Print), or show it here if saving fails */
+  async function jobPdf(c) {
+    if (!c) return;
+    toast("Making the job PDF…");
+    let out;
+    try {
+      out = await pdf(c, roomsOf(c), { job: 1 });
+    } catch (e) {
+      toast("Couldn't make the PDF");
+      return;
+    }
+    try {
+      if (!S.dl) throw new Error("no dl");
+      await S.dl.save({ filename: out.fn, data: out.blob });
+    } catch (e) {
+      if (!(e && e.code === "declined")) pdfShow(out.blob, out.fn);
+    }
+  }
+  return {
+    open,
+    statusTxt,
+    pdf,
+    jobPdf,
+    areas,
+    estView: (c) => estView(c, roomsOf(c)),
+    estText,
+  };
 })();

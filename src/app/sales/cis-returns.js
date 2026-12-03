@@ -1,4 +1,5 @@
 /* ================= CIS RETURNS (owner): the monthly CIS return – what each subcontractor was paid and the tax taken off ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, addDays, esc, gbp, iso, parse, shortDay, stamp, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -822,7 +823,7 @@ function cisEditSub(s0) {
       )}</select></label>${inp("cs-vdate", "Date verified", s.verifiedOn, 'type="date"')}</div>
     <div class="grid2">${inp("cs-vno", "Verification number", s.vno, 'maxlength="20" placeholder="e.g. V1234567890/A"')}<label for="cs-vhow">How<select id="cs-vhow"><option value="online">Online</option><option value="phone"${s.verifyHow === "phone" ? " selected" : ""}>By phone</option><option value="previous"${s.verifyHow === "previous" ? " selected" : ""}>Paid in the last 2 tax years (no need)</option></select></label></div>
     <div class="flabel">Contact</div>
-    <label for="cs-addr">Address<textarea id="cs-addr" rows="3" maxlength="300">${esc(s.addr || "")}</textarea></label>
+    ${apField("Address", s.addr || "", { id: "cs-addr", sep: "\n" })}
     <div class="grid2">${inp("cs-phone", "Phone", s.phone, 'type="tel" maxlength="20"')}${inp("cs-email", "Email (for statements)", s.email, 'type="email" maxlength="120"')}</div>
     <div class="flabel">VAT and insurance</div>
     <div class="grid2">${inp("cs-vat", "VAT number (if registered)", s.vatNo, 'maxlength="14"')}<label class="inl cs-drcl"><input type="checkbox" id="cs-drc"${s.drc ? " checked" : ""}> Their invoices are reverse charge VAT</label></div>

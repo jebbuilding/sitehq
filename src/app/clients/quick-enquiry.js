@@ -469,7 +469,7 @@ function viewClient(c) {
         openFile(c.frontPhoto, "Front of " + (c.name || "property") + ".jpg", "image/jpeg");
   }, 0);
   openViewer(`<span class="tag">${esc(clStage(c.stage))}</span><h3 style="font-family:var(--f-display);font-size:24px;margin:6px 0 8px;color:var(--accent);text-transform:uppercase">${esc(c.name)}</h3>
-    <div class="actions cv-topedit"><button class="btn" id="cv-edit2" type="button"${vm === "job" ? " hidden" : ""}>✎ Edit client details</button><button class="btn" id="cv-enq2" type="button"${vm === "person" && !newEnq ? " hidden" : ""}>${newEnq ? "📝 New enquiry" : "✎ Edit enquiry"}</button>${vm === "job" ? `<button class="btn" id="cv-toper" type="button">👤 Client details &amp; past work</button>` : ""}${vm === "person" && !newEnq ? `<button class="btn primary" id="cv-tojob" type="button">🔨 Open their current job</button>` : ""}</div>
+    <div class="actions cv-topedit"><button class="btn" id="cv-edit2" type="button"${vm === "job" ? " hidden" : ""}>✎ Edit client details</button><button class="btn" id="cv-enq2" type="button"${vm === "person" && !newEnq ? " hidden" : ""}>${newEnq ? "📝 New enquiry" : "✎ Edit enquiry"}</button>${vm === "job" ? `<button class="btn" id="cv-toper" type="button">👤 Client details &amp; past work</button>` : ""}${vm === "person" && !newEnq ? `<button class="btn primary" id="cv-tojob" type="button">🔨 Open their current job</button>` : ""}${vm !== "person" && ["visit", "quote", "won", "onsite", "done"].includes(c.stage) ? `<button class="btn primary" id="cv-jpdf" type="button">📄 Job PDF</button>` : ""}</div>
     ${!c.frontPhoto ? `<div class="fhaddrow"><span class="who">🏠 Photo of the front of the house</span><label class="btn primary fhpickbtn">📷 Take photo<input type="file" class="cv-fhin" accept="image/*" capture="environment"></label><label class="btn fhpickbtn">🖼 Choose<input type="file" class="cv-fhin" id="cv-fhadd" accept="image/*"></label></div>` : ""}
     ${c.frontPhoto ? `<button type="button" class="fhhero" id="cv-fh"><img src="${blobUrl(c.frontPhoto)}" alt="Front of the property">${addr ? `<span>📍 ${esc(addr)}</span>` : ""}</button>` : ""}
     <div class="actions cv-acts">${tel ? `<a class="btn primary" href="tel:${esc(tel)}" style="text-decoration:none">📞 Call</a><a class="btn" href="sms:${esc(tel)}" style="text-decoration:none;color:var(--ink)">💬 Text</a>` : ""}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}" style="text-decoration:none;color:var(--ink)">✉ Email</a>` : ""}${addr || c.lat != null ? `<button class="btn maplink" type="button" data-addr="${esc(addr)}" data-label="${esc(c.name)}" data-client="${esc(c.id)}">📍 Map</button>` : ""}<button class="btn" id="cv-msg" type="button">💬 Message in app</button></div>
@@ -598,6 +598,7 @@ ${clMediaHtml(c)}
   $("cv-enq2").onclick = $("cv-enq").onclick;
   if ($("cv-toper")) $("cv-toper").onclick = () => viewClientAs(c, "person");
   if ($("cv-tojob")) $("cv-tojob").onclick = () => viewClientAs(c, "job");
+  if ($("cv-jpdf")) $("cv-jpdf").onclick = () => RMS.jobPdf(c);
   PROP.wireView();
   if ($("cv-full"))
     $("cv-full").onclick = () => {

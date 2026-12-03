@@ -26,7 +26,7 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  await p.fill('#nbr-works','Single-storey rear extension, with a steel beam into the shared wall');
  await p.fill('#nbr-start','2026-12-14');
  await p.click('#nbr-add');await p.clock.runFor(300);
- await p.fill('.nbr-name','Mr and Mrs Lee');await p.fill('.nbr-addr','6 Rolle Road, Exmouth');
+ await p.fill('.nbr-name','Mr and Mrs Lee');await p.evaluate(([s,v])=>{const h=document.querySelector(s);h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))},['.nbr-addr','6 Rolle Road, Exmouth']);
  const lastPdf=()=>p.evaluate(async()=>{const d=(window.__dl||[]).slice(-1)[0];if(!d)return '';const b=new Uint8Array(await d.data.arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return d.filename+'\n'+s});
  await p.click('.nbr-lpdf');await p.clock.runFor(300);
  ok(/Dear Mr and Mrs Lee/.test(await p.inputValue('#nbr-ltx'))&&/14 Dec/.test(await p.inputValue('#nbr-ltx')),'✉️ Letter: the words to check first, to them by name, with the start date');

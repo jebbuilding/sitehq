@@ -1,4 +1,5 @@
 /* ================= TO-DO LISTS ================= */
+import { apField } from "../clients/address-parts.js";
 import { bossFirst } from "../core/company-names.js";
 import { $, esc, iso, shortDay, stamp, store, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
@@ -251,7 +252,7 @@ function todoPdfDlg(list) {
   openSheet(
     `<h3 id="sheettitle">📄 To-do list PDF</h3>
     <label for="tp-title">Heading<input id="tp-title" maxlength="100" value="To-do list"></label>
-    <div class="grid2"><label for="tp-for">For (optional)<input id="tp-for" maxlength="100" placeholder="e.g. Harry, or the site team"></label><label for="tp-addr">Address / site (optional)<input id="tp-addr" maxlength="160" placeholder="only if it's for one job"></label></div>
+    <div class="grid2"><label for="tp-for">For (optional)<input id="tp-for" maxlength="100" placeholder="e.g. Harry, or the site team"></label>${apField("Address / site (optional)", "", { id: "tp-addr", style: "grid-column:1/-1" })}</div>
     <label for="tp-site">Which items<select id="tp-site"><option value="*">All open items (${open.length})</option>${sites.map((x) => `<option value="${esc(x)}">${x ? esc(x) : "Not tied to a site"} (${open.filter((t) => (t.site || "") === x).length})</option>`).join("")}</select></label>
     <label for="tp-notes">Details / notes to print at the top (optional)<textarea id="tp-notes" maxlength="2000"></textarea></label>
     <label class="tick"><input type="checkbox" id="tp-done"> <span>Include the ones already done (ticked)</span></label>

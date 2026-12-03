@@ -1,4 +1,5 @@
 /* ================= QUICK COSTING: a simple costing sheet for smaller jobs – lines in, everything totalled, then the estimate ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, esc, gbp, store, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -178,7 +179,7 @@ function qcsOpen(D, saved) {
       ${f("name", "Name", D.name, 'maxlength="80" autocomplete="off" placeholder="e.g. 14 Mill Lane – new patio"')}
       <label>Job${`<select id="qcs-site"><option value="">Not on a job</option>${sites.map((s) => `<option value="${esc(s)}"${s === D.site ? " selected" : ""}>${esc(siteLabel(s))}</option>`).join("")}</select>`}</label>
       <label>Client or enquiry<select id="qcs-cl"><option value="">A new client – type below</option>${cls.map((c) => `<option value="${esc(c.id)}"${c.id === D.clientId ? " selected" : ""}>${esc([c.name, c.work].filter(Boolean).join(" – "))}</option>`).join("")}</select></label>
-      ${f("client", "Client's name", D.client)}${f("cPhone", "Phone", D.cPhone, 'type="tel" maxlength="30"')}${f("cEmail", "Email", D.cEmail, 'type="email" maxlength="120"')}${f("cAddr", "Address", D.cAddr, 'maxlength="200"')}
+      ${f("client", "Client's name", D.client)}${f("cPhone", "Phone", D.cPhone, 'type="tel" maxlength="30"')}${f("cEmail", "Email", D.cEmail, 'type="email" maxlength="120"')}${apField("Address", D.cAddr || "", { attr: 'data-qf="cAddr"', style: "grid-column:1/-1" })}
     </div></div>
     ${QCS_SECTIONS.map(
       ([k, l]) =>

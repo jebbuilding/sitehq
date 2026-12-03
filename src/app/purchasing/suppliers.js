@@ -1,4 +1,5 @@
 /* ================= SUPPLIERS (owner list, copies sent only to chosen trades) ================= */
+import { apField } from "../clients/address-parts.js";
 import { bossFirst, coName } from "../core/company-names.js";
 import { $, esc, gbp, toast } from "../core/helpers.js";
 import { TR } from "../core/live-feed.js";
@@ -521,7 +522,7 @@ function openSupplier(sp) {
     r.className = "supbrrow";
     r.innerHTML = `<div class="supbrh"><b>Branch</b><button type="button" class="linkdanger br-x" aria-label="Remove this branch">Remove</button></div>
       <input class="br-name" maxlength="80" placeholder="Branch name, e.g. Exeter, Marsh Barton" value="${esc(b.name || "")}" aria-label="Branch name">
-      <input class="br-address" maxlength="160" placeholder="Address and postcode" value="${esc(b.address || "")}" aria-label="Branch address">
+      ${apField("", b.address || "", { cls: "br-address" })}
       <div class="grid2"><input class="br-phone" type="tel" maxlength="30" placeholder="Phone" value="${esc(b.phone || "")}" aria-label="Branch phone"><input class="br-email" type="email" maxlength="100" placeholder="Email (optional)" value="${esc(b.email || "")}" aria-label="Branch email"></div>
       <input class="br-notes" maxlength="200" placeholder="Notes (optional), e.g. Ask for Sam, opens 6.30am" value="${esc(b.notes || "")}" aria-label="Branch notes">`;
     r.querySelector(".br-x").onclick = () => r.remove();

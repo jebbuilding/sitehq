@@ -1,4 +1,5 @@
 /* ================= WORKTOP DESIGNER: worktops drawn to size, with edges, joints and cut-outs, as a PDF and DXF for the manufacturer ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { openViewer } from "../core/viewer.js";
@@ -1319,7 +1320,7 @@ function wtdEdit(D, isNew) {
       <label>Client's name<input id="wtd-client" data-c="client" maxlength="80" value="${esc(D.client || "")}" autocomplete="off"></label>
       <label>Phone<input data-c="cPhone" type="tel" maxlength="30" value="${esc(D.cPhone || "")}" autocomplete="off"></label>
       <label>Email<input data-c="cEmail" type="email" maxlength="120" value="${esc(D.cEmail || "")}" autocomplete="off"></label>
-      <label>Address<input data-c="cAddr" maxlength="200" value="${esc(D.cAddr || "")}" autocomplete="off"></label>
+      ${apField("Address", D.cAddr || "", { attr: 'data-c="cAddr"', pc: false, style: "grid-column:1/-1" })}
       <label>Postcode<input data-c="cPc" maxlength="10" value="${esc(D.cPc || "")}" autocomplete="off" style="text-transform:uppercase"></label></div></div>
     <div class="flabel">Material</div>
     <div class="card"><div class="wtd-g">

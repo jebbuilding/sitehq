@@ -1,4 +1,5 @@
 /* ================= LETTERHEAD BUILDER: make a letterhead and starter terms for a firm that hasn't got its own ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { render } from "../core/tabs-week.js";
@@ -169,7 +170,7 @@ function lhbOpen() {
     <label class="btn lhb-logob">🖼 ${lid ? "Change the logo" : "Add your logo"}<input type="file" id="lhb-logo" class="fpick" accept="image/png,image/jpeg" data-cam="1"></label>
     <div class="grid2"><label for="lhb-name">Company name<input id="lhb-name" maxlength="80" value="${esc(co.name || "")}"></label><label for="lhb-col">Colour<input id="lhb-col" class="lhb-colin" type="color" value="${esc(brand)}"></label></div>
     <label for="lhb-tag">A line under the name (optional)<input id="lhb-tag" maxlength="100" value="${esc(s.tagline || "")}" placeholder="e.g. Extensions · Lofts · Renovations"></label>
-    <label for="lhb-addr">Address<textarea id="lhb-addr" rows="3" maxlength="300">${esc(co.address || "")}</textarea></label>
+    ${apField("Address", co.address || "", { id: "lhb-addr", sep: "\n" })}
     <div class="grid2"><label for="lhb-phone">Phone<input id="lhb-phone" maxlength="40" value="${esc(co.phone || co.mobile || "")}"></label><label for="lhb-email">Email<input id="lhb-email" maxlength="80" value="${esc(co.email || "")}"></label></div>
     <div class="grid2"><label for="lhb-web">Website<input id="lhb-web" maxlength="80" value="${esc(co.website || "")}"></label><label for="lhb-cono">Company number<input id="lhb-cono" maxlength="20" value="${esc(co.companyNo || "")}"></label></div>
     <label for="lhb-vat">VAT number<input id="lhb-vat" maxlength="20" value="${esc(s.vatNo || co.vatNo || "")}"></label>

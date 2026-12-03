@@ -39,8 +39,30 @@ const pcOf = (t) => {
   const m = String(t || "").match(UKPC);
   return m ? (m[1] + " " + m[2]).toUpperCase() : "";
 };
-function mapQ(q) {
+/* James (Dec 2026): the postcode is in its own box, so an address on its own often has none and maps couldn't find
+   it. When there's no postcode in it, the client (or site) with that address gives theirs. */
+function mpAddPc(q) {
   q = String(q || "").trim();
+  if (!q || pcOf(q) || /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(q)) return q;
+  const n = (t) =>
+    String(t || "")
+      .toLowerCase()
+      .replace(/[\s,]+/g, " ")
+      .trim();
+  const k = n(q);
+  const c = (S.clients || []).find(
+    (x) =>
+      x.postcode &&
+      [n(x.address), n(x.site)].some(
+        (v) => v && (v === k || k.startsWith(v + " ") || v.startsWith(k + " ")),
+      ),
+  );
+  if (c && !k.includes(n(c.postcode))) return q + ", " + String(c.postcode).toUpperCase();
+  const s = (S.sites || []).find((x) => x.postcode && n(x.name) === k);
+  return s ? q + ", " + String(s.postcode).toUpperCase() : q;
+}
+function mapQ(q) {
+  q = mpAddPc(q);
   if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(q)) return q;
   const pc = pcOf(q);
   if (!pc) return q;
@@ -220,7 +242,7 @@ function openPlace(addr, lat, lon, label, cid) {
   if (lat == null) {
     const cl = cid ? (S.clients || []).find((x) => x.id === cid) : null;
     const p0 = placeOf(addr, cl && cl.lat != null ? cl.lat : null, cl ? cl.lon : null);
-    const pc = p0.lat == null ? pcOf(addr) || pcOf(cl && cl.postcode) : "";
+    const pc = p0.lat == null ? pcOf(mpAddPc(addr)) || pcOf(cl && cl.postcode) : "";
     if (pc && PCGEO[pc] === undefined) {
       toast("Finding the postcode on the map…");
       pcGeo(pc).then(() => openPlace(addr, lat, lon, label, cid));

@@ -1,5 +1,6 @@
 /* ================= SIGN-OFF SHEET from a drawing: printable with signature boxes, or signed in the app by client / trades / everyone on a site ================= */
 import { clientSites } from "../clients/address-book.js";
+import { apField } from "../clients/address-parts.js";
 import { clAddNote, saveClient } from "../clients/clients.js";
 import { signHere } from "../clients/portal-calendar.js";
 import { PT_KINDS, ptCl, ptKind, ptOf, ptSrc } from "../clients/portal.js";
@@ -428,7 +429,7 @@ const SIGNSHEET = (() => {
       `<h3 id="sheettitle">✍️ ${solo ? "New sign-off sheet" : "Client go-ahead"}</h3><div class="who">A one-page sheet with ${solo ? "your pictures" : "this drawing"}, what they're agreeing to and a signature box. The client can sign it on this device now${solo ? "" : ", in their portal"}, or on a printed copy.</div>
     <label for="ss-cl">Client<select id="ss-cl"><option value="">No client</option><option value="__manual" ${o.manual || (solo && !sc) ? "selected" : ""}>✏️ Type their details in (not in Clients)</option>${cls.map((c) => `<option value="${esc(c.id)}" ${!o.manual && sc && sc.id === c.id ? "selected" : ""}>${esc(c.name)}${c.site ? " · " + esc(siteFull(c.site)) : ""}${ptOf(c) ? "" : " (not on the portal yet)"}</option>`).join("")}</select></label>
     <div id="ss-man" class="ssman"><label for="ss-mname">Client name<input id="ss-mname" maxlength="80" autocomplete="off" placeholder="e.g. Mr & Mrs Smith"></label>
-    <label for="ss-maddr">Property address<input id="ss-maddr" maxlength="160" autocomplete="off" placeholder="e.g. 4 High Street"></label>
+    ${apField("Property address", "", { id: "ss-maddr" })}
     <div class="grid2"><label for="ss-mtel">Phone (optional)<input id="ss-mtel" type="tel" maxlength="30" autocomplete="off"></label><label for="ss-mmail">Email (optional)<input id="ss-mmail" type="email" maxlength="120" autocomplete="off"></label></div>
     <div class="who">Only kept on this sheet – they won't be added to your Clients.</div></div>
     <label for="ss-kind">What needs the go-ahead<select id="ss-kind">${PT_KINDS.filter((k) =>

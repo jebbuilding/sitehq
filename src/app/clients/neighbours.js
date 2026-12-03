@@ -1,4 +1,5 @@
 /* ================= NEIGHBOURS: letters to the neighbours and party wall notice dates for a job ================= */
+import { apField } from "./address-parts.js";
 import { $, addDays, esc, iso, parse, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -301,7 +302,7 @@ ${co.name || ""}`;
           .map((n) => {
             const s = pwState(n);
             return `<div class="card nbr-it" data-id="${esc(n.id)}">
-            <div class="grid2"><label>Name<input class="nbr-name" maxlength="80" value="${esc(n.name || "")}" placeholder="e.g. Mr and Mrs Lee"></label><label>Address<input class="nbr-addr" maxlength="120" value="${esc(n.addr || "")}" placeholder="e.g. 6 Rolle Road"></label></div>
+            <div class="grid2"><label>Name<input class="nbr-name" maxlength="80" value="${esc(n.name || "")}" placeholder="e.g. Mr and Mrs Lee"></label>${apField("Address", n.addr || "", { cls: "nbr-addr", style: "grid-column:1/-1" })}</div>
             <div class="nbr-row"><button type="button" class="btn nbr-lpdf">✉️ Letter (PDF)</button><label class="nbr-d">Letter sent<input class="nbr-let" type="date" value="${esc(n.letter || "")}"></label></div>
             <label>Party wall<select class="nbr-pw"><option value="">Doesn't apply</option>${Object.entries(
               PW,

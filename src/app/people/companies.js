@@ -1,4 +1,5 @@
 /* ================= COMPANIES & SUBCONTRACTORS: every company that comes in to work and every self-employed trade, with their details, insurance and whether they're working for us now ================= */
+import { apField } from "../clients/address-parts.js";
 import { $, addDays, esc, iso, shortDay, toast } from "../core/helpers.js";
 import { armDelete, closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -244,7 +245,7 @@ function cmpEdit(fm0) {
     <div class="flabel">Contact</div>
     <div class="grid2">${F("contact", "Contact name")}${F("phone", "Phone", "", "tel")}</div>
     <div class="grid2">${F("email", "Email", "", "email")}${F("website", "Website")}</div>
-    <label for="cmp-address">Address<textarea id="cmp-address" maxlength="300" rows="2">${esc(fm.address || "")}</textarea></label>
+    ${apField("Address", fm.address || "", { id: "cmp-address", sep: "\n" })}
     <div class="flabel">Numbers and tax</div>
     <div class="grid2">${F("companyNo", "Company number")}${F("vatNo", "VAT number")}</div>
     <div class="grid2">${F("utr", "UTR (for CIS)")}<label for="cmp-cis">CIS<select id="cmp-cis">${Object.entries(

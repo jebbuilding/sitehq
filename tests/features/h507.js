@@ -21,8 +21,8 @@ const sue=async(p)=>{await p.evaluate(()=>{const v=document.getElementById('view
  await p.selectOption('#mj-src',{index:1});
  await p.fill('#mj-work','Garden wall');await p.fill('#mj-desc','Rebuild the front wall, 8 m');await p.selectOption('#mj-stage','quote');await p.fill('#mj-quote','4500');
  await p.selectOption('#mj-site','__new');await p.waitForTimeout(100);
- ok(await p.isVisible('#mj-addr'),'a new site at another address asks for the address');
- await p.fill('#mj-addr','7 Beach Road, Exmouth EX8 1AA');
+ ok(await p.isVisible('#mj-addrw'),'a new site at another address asks for the address');
+ await p.evaluate(([s,v])=>{const h=document.querySelector(s);h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))},['#mj-addr','7 Beach Road, Exmouth EX8 1AA']);
  await p.screenshot({path:OUT+'mj-1-form.png'});
  await p.click('#f-save');await p.waitForTimeout(1500);
  const rec=await p.evaluate(()=>window.__st['todos/c1']);
@@ -46,7 +46,7 @@ const sue=async(p)=>{await p.evaluate(()=>{const v=document.getElementById('view
  /* a quick one: just what, stage and where */
  await sue(p);
  await p.click('#cv-more');await p.waitForTimeout(400);
- ok(await p.isHidden('#mj-desc')&&await p.isHidden('#mj-addr')&&await p.isVisible('#mj-full')&&await p.isVisible('#mj-stage')&&await p.isVisible('#mj-site'),'＋ Another job is quick: what, stage and where, with 📝 Add the full details if wanted');
+ ok(await p.isHidden('#mj-desc')&&await p.isHidden('#mj-addrw')&&await p.isVisible('#mj-full')&&await p.isVisible('#mj-stage')&&await p.isVisible('#mj-site'),'＋ Another job is quick: what, stage and where, with 📝 Add the full details if wanted');
  await p.screenshot({path:OUT+'mj-3-quick.png'});
  await p.fill('#mj-work','New fence');await p.click('#f-save');await p.waitForTimeout(1200);
  ok((await p.evaluate(()=>window.__st['todos/c1'].moreJobs||[])).some(j=>j.work==='New fence'&&j.stage==='enquiry'),'a quick job saves with just its name');

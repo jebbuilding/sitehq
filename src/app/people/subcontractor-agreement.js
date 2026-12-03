@@ -1,4 +1,5 @@
 /* ================= SUBCONTRACTOR AGREEMENT: fill in, both sign on the device (or print to sign), saved in their personal documents ================= */
+import { apField } from "../clients/address-parts.js";
 import { coName, coShort } from "../core/company-names.js";
 import { $, esc, iso, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
@@ -348,7 +349,7 @@ const SUBAG = (() => {
     openSheet(
       `<h3 id="sheettitle">📝 Subcontractor agreement – ${esc(nameOf(id))}</h3><div class="who">Filled in from their details${last() ? " and the terms you used last time" : ""}. Check it, then you both sign it on this device – or print it to sign on paper. It's saved in their documents, where they can read it too.</div>
     <div class="flabel">Them</div><div class="grid2"><label for="sa-name">Full name<input id="sa-name" maxlength="80" value="${esc(a.name)}" required></label><label for="sa-co">Trading name (optional)<input id="sa-co" maxlength="80" value="${esc(a.company)}"></label></div>
-    <label for="sa-addr">Address<input id="sa-addr" maxlength="160" value="${esc(a.address)}"></label>
+    ${apField("Address", a.address || "", { id: "sa-addr" })}
     <div class="grid2"><label for="sa-mob">Mobile<input id="sa-mob" type="tel" maxlength="30" value="${esc(a.mobile)}"></label><label for="sa-email">Email<input id="sa-email" type="email" maxlength="120" value="${esc(a.email)}"></label></div>
     <div class="grid2"><label for="sa-trade">Trade<input id="sa-trade" maxlength="60" value="${esc(a.trade)}"></label><label for="sa-utr">UTR<input id="sa-utr" maxlength="20" inputmode="numeric" value="${esc(a.utr)}"></label></div>
     <label for="sa-cis">CIS<select id="sa-cis">${o(CIS_OPTS, a.cis)}</select></label>

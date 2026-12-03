@@ -22,7 +22,7 @@ const OUT='';
  ok(await p.locator('#acs-card .acs-step').count()===3,'with three steps');
  await (await p.$('#acs-card')).screenshot({path:OUT+'acs-1-card.png'});
  await p.click('.acs-step[data-k=co]');await p.waitForTimeout(400);
- await p.fill('#acs-name','Test Builders Ltd');await p.fill('#acs-owner','Alex Test');await p.fill('#acs-address','1 Test Street, Exmouth');await p.fill('#acs-mobile','07700900100');
+ await p.fill('#acs-name','Test Builders Ltd');await p.fill('#acs-owner','Alex Test');await p.evaluate(([s,v])=>{const h=document.querySelector(s);h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))},['#acs-address','1 Test Street, Exmouth']);await p.fill('#acs-mobile','07700900100');
  await p.screenshot({path:OUT+'acs-2-company.png'});
  await p.click('#f-save');await p.waitForTimeout(1200);
  const co=()=>p.evaluate(()=>(window.__st['settings/app']||{}).company||{});

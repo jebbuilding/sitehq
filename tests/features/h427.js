@@ -46,7 +46,7 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  ok(/✓/.test(await p.innerText('.sd-setup')),'step 1 ticked; terms still to do');
  /* an invoice to a contractor, with CIS */
  await p.click('#sd-new');await p.waitForTimeout(300);
- await p.fill('#sd-client','Big Builder Ltd');await p.fill('#sd-addr','2 Test Road\nExeter');await p.fill('#sd-title','Groundworks');
+ await p.fill('#sd-client','Big Builder Ltd');await p.evaluate(([s,v])=>{const h=document.querySelector(s);h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))},['#sd-addr','2 Test Road\nExeter']);await p.fill('#sd-title','Groundworks');
  /* line 1 priced by quantity (5 days at £200), line 2 just an amount, as materials */
  let rows=await p.$$('#sd-lines .sd-line');await (await rows[0].$('.sd-ld')).fill('Labour');await (await rows[0].$('.sd-lmode')).click();await (await rows[0].$('.sd-lq')).fill('5');await (await rows[0].$('.sd-lu')).fill('days');await (await rows[0].$('.sd-lr')).fill('200');
  const la=await (await rows[0].$('.sd-la')).inputValue(),lt=await (await rows[0].$('.sd-ltot')).innerText();

@@ -1,6 +1,7 @@
 /* ================= CLIENTS ADDRESS BOOK + JOB HISTORY ================= */
 import { CJOBS } from "./address-book-jobs.js";
 import { aiWire } from "./address-import.js";
+import { apField } from "./address-parts.js";
 import {
   clInitials,
   clList,
@@ -197,7 +198,7 @@ function pastJobEditor(c, x) {
     `<h3 id="sheettitle">${ed ? "Past job" : "Add a past job"} for ${esc(c.name)}</h3>
     <label for="pj-t">What was done<input id="pj-t" required maxlength="120" value="${esc(x.title || "")}" placeholder="e.g. Replacement patio and drainage"></label>
     <div class="grid2"><label for="pj-f">Started<input id="pj-f" type="date" value="${esc(x.from || "")}"></label><label for="pj-to">Finished<input id="pj-to" type="date" value="${esc(x.to || "")}"></label></div>
-    <div class="grid2"><label for="pj-v">Value £ (optional)<input id="pj-v" inputmode="decimal" maxlength="12" value="${esc(x.value || "")}"></label><label for="pj-s">Address (if different)<input id="pj-s" maxlength="120" value="${esc(x.site || "")}"></label></div>
+    <div class="grid2"><label for="pj-v">Value £ (optional)<input id="pj-v" inputmode="decimal" maxlength="12" value="${esc(x.value || "")}"></label>${apField("Address (if different)", x.site || "", { id: "pj-s", pc: false, style: "grid-column:1/-1" })}</div>
     <label for="pj-n">Notes<textarea id="pj-n" maxlength="2000" placeholder="e.g. 10 m² Indian sandstone, new gully. Guarantee until 2028.">${esc(x.notes || "")}</textarea></label>
     ${formFoot(ed, ed ? "Save" : "Add")}`,
     async () => {

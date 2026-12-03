@@ -24,7 +24,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  /* change the job's address in Setup */
  await p.evaluate(()=>{window.__S.otab='setup';window.render();});await p.waitForTimeout(500);
  await p.evaluate(()=>{const x=window.__S.sites.find(s=>/Rolle/.test(s.name));document.querySelector('.editsite[data-id="'+x.id+'"]').click();});await p.waitForTimeout(400);
- await p.fill('#sd-name','4 Rolle Rd, Exmouth');await p.click('#f-save');await p.waitForTimeout(800);
+ await p.evaluate(([s,v])=>{const h=document.querySelector(s);h.value=v;h.dispatchEvent(new Event('input',{bubbles:true}));h.dispatchEvent(new Event('change',{bubbles:true}))},['#sd-name','4 Rolle Rd, Exmouth']);await p.click('#f-save');await p.waitForTimeout(800);
  const site=await p.evaluate(()=>window.__S.sites.find(s=>/Rolle/.test(s.name)));
  ok(site.name==='4 Rolle Rd, Exmouth'&&(site.aka||[]).includes('4 Rolle Road, Exmouth'),'the job keeps its old address ('+JSON.stringify(site.aka)+')');
  const rolle1=await labH('4 Rolle Rd, Exmouth');

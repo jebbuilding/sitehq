@@ -1,4 +1,6 @@
 /* ================= SALES EDIT: one estimate or invoice, full screen – client, lines with amounts and VAT, totals ================= */
+import { apField } from "../clients/address-parts.js";
+import { RMS } from "../clients/room-survey.js";
 import { $, esc, gbp, iso, shortDay, stamp, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -213,12 +215,12 @@ function sdEdit(d0) {
       <label for="sd-no">${est ? "Estimate" : "Invoice"} number<input id="sd-no" maxlength="20" value="${esc(d.number)}"></label>
       <label for="sd-date">Date<input id="sd-date" type="date" value="${esc(d.date)}"></label>
     </div>
-    ${clients.length ? `<label for="sd-cl">Client<select id="sd-cl"><option value="">Type the details below, or pick a client…</option>${clients.map((c) => `<option value="${esc(c.id)}"${d.clientId === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
+    ${clients.length ? `<label for="sd-cl">Client<select id="sd-cl"><option value="">Type the details below, or pick a client…</option>${clients.map((c) => `<option value="${esc(c.id)}"${d.clientId === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label><div class="actions sd-jpdfrow"${sdJobClient(d) ? "" : ' style="display:none"'}><button type="button" class="btn" id="sd-jpdf">📄 Job PDF – everything from the visit</button></div>` : ""}
     <div class="grid2">
       <label for="sd-client">Name<input id="sd-client" maxlength="120" value="${esc(d.client || "")}" placeholder="e.g. Mrs A Smith"></label>
       <label for="sd-email">Email<input id="sd-email" type="email" maxlength="120" value="${esc(d.email || "")}"></label>
     </div>
-    <label for="sd-addr">Address (one line each)<textarea id="sd-addr" rows="4" maxlength="400">${esc(d.address || "")}</textarea></label>
+    ${apField("Address", d.address || "", { id: "sd-addr", sep: "\n" })}
     <div class="grid2">
       <label for="sd-title">Re: (the job)<input id="sd-title" maxlength="120" value="${esc(d.title || "")}" placeholder="e.g. Rear extension"></label>
       <label for="sd-site">Site<input id="sd-site" maxlength="160" value="${esc(d.site || "")}" list="sd-sites"></label>
@@ -632,6 +634,17 @@ function sdEdit(d0) {
       if ($("sd-dear") && !$("sd-dear").value) $("sd-dear").value = c.name || "";
       efRedraw();
     };
+  /* James (Dec 2026): open the job's PDF (notes, rooms, checklist) straight from the estimate */
+  const jrow = document.querySelector(".sd-jpdfrow");
+  if ($("sd-cl") && jrow) {
+    const upd = () =>
+      (jrow.style.display = sdJobClient({ clientId: $("sd-cl").value, site: $("sd-site").value })
+        ? ""
+        : "none");
+    $("sd-cl").addEventListener("change", upd);
+    $("sd-jpdf").onclick = () =>
+      RMS.jobPdf(sdJobClient({ clientId: $("sd-cl").value, site: $("sd-site").value }));
+  }
   totals();
   let cur = d0.id ? d : null;
   const save = async (patch, quiet) => {
@@ -1124,4 +1137,13 @@ async function sdPfToInvoice(pf) {
   } catch (e) {
     toast("Couldn't make it. Check your connection.");
   }
+}
+/* the client an estimate is for: the one picked, or the one on the same site */
+function sdJobClient(d) {
+  const L = S.clients || [];
+  return (
+    (d.clientId && L.find((c) => c.id === d.clientId)) ||
+    (d.site && L.find((c) => c.site === d.site)) ||
+    null
+  );
 }
