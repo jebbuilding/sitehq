@@ -9,6 +9,7 @@ import { coData } from "../owner/company-details.js";
 import { pordNew } from "../purchasing/orders.js";
 import { edcHtml, edcWire } from "./est-docs.js";
 import { efMount } from "./est-files.js";
+import { ESL } from "./est-layout.js";
 import { epvOpen } from "./est-preview.js";
 import { jfFor, jfOpen } from "./job-file.js";
 import { spnHtml, spnRead, spnWire } from "./pay-plan.js";
@@ -136,6 +137,8 @@ function sdEdit(d0) {
   /* each one starts with the standard terms and the name of who wrote it, and keeps its own copy to change
      (James, Nov 2026: "set terms that automatically start with them and then i can adjust each one") */
   if (d.terms == null) d.terms = est ? set.terms || "" : set.invTerms || "";
+  /* an estimate always has terms: an empty box starts again with the standard ones (James, Dec 2026) */
+  if (est && !String(d.terms).trim()) d.terms = set.terms || "";
   /* which set of terms (Setup › 📜 My terms and conditions): the standard one unless picked */
   const tms = est ? tmsSets() : { sets: [], def: "" };
   if (est && d.termsSet == null) d.termsSet = tms.def;
@@ -245,7 +248,7 @@ function sdEdit(d0) {
         ? `<label for="sd-valid">Valid for (days)<input id="sd-valid" type="number" inputmode="numeric" value="${esc(d.validDays || set.validDays)}"></label>
     <label for="sd-incl">Works included (one per line, numbered on the PDF)<textarea id="sd-incl" rows="7" maxlength="8000">${esc(d.incl || "")}</textarea></label>
     <label for="sd-excl">Works excluded (one per line)<textarea id="sd-excl" rows="6" maxlength="8000">${esc(d.excl || "")}</textarea></label>
-    <label for="sd-bd">On the estimate, show<select id="sd-bd"><option value="total"${d.bd === "total" ? " selected" : ""}>The total only</option><option value="head"${d.bd === "head" ? " selected" : ""}>Each heading's total, then the total</option><option value="all"${d.bd === "all" ? " selected" : ""}>Every line and heading, then the total</option><option value="sections"${d.bd === "sections" ? " selected" : ""}>Like my Word estimate: each section with its work and its total</option></select></label>
+    ${ESL.layHtml(d)}
     <label for="sd-dur">Estimated project duration (optional)<input id="sd-dur" maxlength="40" value="${esc(d.dur || "")}" placeholder="e.g. 7 weeks"></label>
     ${est ? spnHtml(d) : ""}
     <label for="sd-ih">Heading for works included<input id="sd-ih" maxlength="120" value="${esc(d.inclHead || "")}"></label>
@@ -257,6 +260,7 @@ function sdEdit(d0) {
     }
     <label for="sd-notes">Notes on the ${est ? "estimate" : "invoice"} (optional)<textarea id="sd-notes" rows="2" maxlength="2000">${esc(d.notes || "")}</textarea></label>
     <label for="sd-by">Written by (your name under your signature)<input id="sd-by" maxlength="80" value="${esc(d.byName || "")}"></label>
+    ${ESL.attHtml(d, est)}
     <details class="sd-tdet"><summary>📜 Terms on this ${est ? "estimate" : "invoice"}<span class="who"> – your standard terms, change them for this one if you need to</span></summary>${tms.sets.length > 1 ? `<label for="sd-tset">Which terms<select id="sd-tset">${tms.sets.map((t) => `<option value="${esc(t.id)}"${t.id === (tmsPick(d.termsSet) || {}).id ? " selected" : ""}>${esc(t.name || "Terms")}${t.id === tms.def ? " (standard)" : ""}</option>`).join("")}</select></label>` : ""}${est && tms.sets.some((t) => t.pdfId) ? `<div class="seg sd-tuse" id="sd-tuse" role="group"${(tmsPick(d.termsSet) || {}).pdfId ? "" : " hidden"}><button type="button" data-v="pdf" aria-pressed="${d.termsUse !== "typed"}">📄 My terms PDF, as uploaded</button><button type="button" data-v="typed" aria-pressed="${d.termsUse === "typed"}">✏️ The typed terms below</button></div>` : ""}<textarea id="sd-terms" rows="10" maxlength="80000">${esc(d.terms || "")}</textarea><button type="button" class="linkbtn" id="sd-tstd">↺ Put back my standard terms</button></details>
     <div class="sd-tot" id="sd-tot"></div>
     ${!est && (d.payments || []).length ? `<div class="flabel">Payments</div>${d.payments.map((p, i) => `<div class="drow"><span>${esc(shortDay(p.date))}${p.note ? " · " + esc(p.note) : ""}</span><span>${gbp(p.amt)} <button type="button" class="pillbtn sd-rcpt" data-i="${i}">🧾 ${p.receiptAt ? "Receipt sent" : "Send a receipt"}</button> <button type="button" class="linkdanger sd-pdel" data-i="${i}">Remove</button></span></div>`).join("")}` : ""}
@@ -332,6 +336,7 @@ function sdEdit(d0) {
       byName: $("sd-by").value.trim(),
       inc: $("sd-inc") ? $("sd-inc").value === "1" : false,
       lines: lines.filter((l) => (l.h ? l.d || l.w || l.a !== "" : l.d || l.a !== "")),
+      addPdfs: ESL.read(),
     });
     if (est)
       Object.assign(o, {
@@ -524,6 +529,13 @@ function sdEdit(d0) {
     const all = document.querySelectorAll("#sd-lines .sd-lhx");
     all[all.length - 1].focus();
   };
+  /* layout tiles, + Add an optional extra (a new section with Optional extra ticked), and the PDFs added to the end */
+  ESL.wire(() => {
+    $("sd-addh").onclick();
+    const hs = document.querySelectorAll("#sd-lines .sd-hopt");
+    if (hs.length) hs[hs.length - 1].checked = true;
+    totals();
+  });
   wireLines();
   ["sd-cis", "sd-ret", "sd-inc"].forEach(
     (id) => $(id) && ($(id).oninput = $(id).onchange = totals),

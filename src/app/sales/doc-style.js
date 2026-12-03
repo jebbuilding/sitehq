@@ -19,6 +19,7 @@ const DST_FONTS = [
 const DST_BD = [
   ["total", "The total only"],
   ["head", "Each heading's total, then the total"],
+  ["table", "A table with each cost next to it (qty, rate, amount)"],
   ["all", "Every line and heading, then the total"],
   ["sections", "Each section with its work and its total (like a Word estimate)"],
 ];

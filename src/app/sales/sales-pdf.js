@@ -112,12 +112,15 @@ async function sdPdf(d) {
       (await sdImgData((S.myProfile && S.myProfile.sigId) || ""));
   /* who wrote it: the name on this estimate or invoice, else the owner's */
   const byName = d.byName || co.owner;
-  const terms = d.terms != null ? d.terms : est ? set.terms : set.invTerms;
+  let terms = d.terms != null ? d.terms : est ? set.terms : set.invTerms;
   /* the terms as James uploaded them (a PDF), page for page, unless this estimate uses typed terms (James, Nov 2026:
      "why does it change it and not keep it as what is uploaded") */
   /* the set of terms this estimate uses (Setup › 📜 My terms and conditions); invoices carry no terms PDF */
   const tset = est ? tmsPick(d.termsSet) : null;
   const termsPdfId = tset && tset.pdfId && d.termsUse !== "typed" ? tset.pdfId : "";
+  /* every estimate carries the terms (James, Dec 2026: "estimates should have the terms and conditions automatically
+     onto the pdf"): one saved with the terms box left empty gets the standard ones */
+  if (est && !String(terms || "").trim()) terms = (tset && tset.text) || set.terms || "";
   const headLines = sdHeadLines();
   const pics = await lhPics();
   if (pics && pics.bot) BOT = Math.min(BOT, pics.bot.y - 12);
@@ -229,6 +232,106 @@ async function sdPdf(d) {
       .split(/\n+/)
       .map((x) => x.replace(/^\s*(\d+[.)]|[•\-*·])\s*/, "").trim())
       .filter(Boolean);
+  /* a light tint of the brand colour, for table bands and the totals box */
+  const tint = (k) => brand.map((v) => Math.round(255 - (255 - v) * k));
+  /* the costs as a table (James, Dec 2026: "the breakdown with each cost next to it"): a brand-coloured head row with
+     Description, Qty, Rate and Amount, light bands, headings across the table, a total under each heading.
+     rows: { d, sub (small grey line under it), q, r, amt, h (a heading), tot (a heading's total) } */
+  const costTable = (rows, o) => {
+    o = o || {};
+    const cQ = R - 58,
+      cR = R - 29,
+      dw = cQ - 14 - (M + 2.5);
+    const headRow = () => {
+      doc.setFillColor(...brand);
+      doc.rect(M, y - 4.6, TW, 7, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text("Description", M + 2.5, y);
+      if (!o.noQty) {
+        doc.text("Qty", cQ, y, { align: "right" });
+        doc.text("Rate", cR, y, { align: "right" });
+      }
+      doc.text("Amount", R - 2.5, y, { align: "right" });
+      y += 7.4;
+    };
+    need(16);
+    headRow();
+    let band = 0;
+    rows.forEach((r) => {
+      doc.setFont("helvetica", r.h || r.tot ? "bold" : "normal");
+      doc.setFontSize(10);
+      const t = doc.splitTextToSize(String(r.d || "Item"), r.h ? TW - 30 : dw);
+      const sub = r.sub ? doc.splitTextToSize(String(r.sub), dw) : [];
+      const hgt = t.length * 4.6 + sub.length * 3.9 + 2.6;
+      if (y + hgt > BOT) {
+        newPage();
+        headRow();
+      }
+      const top = y - 4.4;
+      if (r.h) doc.setFillColor(...tint(0.16));
+      else if (r.tot) doc.setFillColor(...tint(0.08));
+      else doc.setFillColor(...(band++ % 2 ? [246, 246, 246] : [255, 255, 255]));
+      doc.rect(M, top, TW, hgt, "F");
+      ink();
+      if (r.h) red();
+      doc.setFont("helvetica", r.h || r.tot ? "bold" : "normal");
+      doc.setFontSize(10);
+      t.forEach((ln, i) =>
+        doc.text(ln, r.tot ? cQ - 14 - doc.getTextWidth(ln) : M + 2.5, y + i * 4.6),
+      );
+      ink();
+      if (!o.noQty && r.q !== "" && r.q != null && r.r !== "" && r.r != null) {
+        doc.text(String(+r.q) + (r.u ? " " + r.u : ""), cQ, y, { align: "right" });
+        doc.text(gbp(r.r), cR, y, { align: "right" });
+      }
+      if (r.amt != null) doc.text(sdSigned(r.amt), R - 2.5, y, { align: "right" });
+      if (sub.length) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(115, 115, 115);
+        sub.forEach((ln, i) => doc.text(ln, M + 2.5, y + t.length * 4.6 - 0.8 + i * 3.9));
+      }
+      y += hgt;
+      if (r.h) band = 0;
+    });
+    doc.setDrawColor(...brand);
+    doc.setLineWidth(0.4);
+    doc.line(M, y - 4.4, R, y - 4.4);
+    y += 3;
+  };
+  /* the totals in a box on the right, the last one filled in the brand colour: [[label, figure, bold]] */
+  const totBox = (rows) => {
+    const x0 = R - 86,
+      h = 6.6;
+    need(rows.length * h + 6);
+    rows.forEach(([k, v, b], i) => {
+      const last = i === rows.length - 1;
+      doc.setFillColor(...(last ? brand : tint(0.07)));
+      doc.rect(x0, y - 4.6, R - x0, h + (last ? 1 : 0), "F");
+      doc.setFont("helvetica", b || last ? "bold" : "normal");
+      doc.setFontSize(last ? 11 : 10);
+      if (last) doc.setTextColor(255, 255, 255);
+      else ink();
+      doc.text(k, x0 + 3, y + (last ? 0.4 : 0));
+      doc.text(v, R - 2.5, y + (last ? 0.4 : 0), { align: "right" });
+      y += h + (last ? 1 : 0);
+    });
+    y += 4;
+  };
+  /* a section heading: bold in the brand colour with a thin line under it */
+  const secHead = (t) => {
+    need(16);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11.5);
+    red();
+    doc.text(t, M, y);
+    doc.setDrawColor(...tint(0.45));
+    doc.setLineWidth(0.3);
+    doc.line(M, y + 1.8, R, y + 1.8);
+    y += 8;
+  };
   /* a date, with "th" raised like Word does it */
   const dateLine = (di) => {
     const dd = parse(di || iso(new Date())),
@@ -263,9 +366,13 @@ async function sdPdf(d) {
     paras(d.intro != null ? d.intro : set.intro, { gap: 4.4 });
     y += 2;
     need(36);
-    para("Summary of Estimated Costs", { st: "bold", u: 1, gap: 4.6 });
-    /* the costs: the total only (like James's own), each heading's total, or every line under its heading */
+    /* the costs: the total only (like James's own), each heading's total, every line under its heading, a table
+       with each cost next to it, or sections like his Word estimate */
     const bd = d.bd || (d.from ? "total" : "all");
+    const tbl = bd === "table";
+    /* headings: underlined like his Word estimate, or in the brand colour with the table */
+    const H = (t, gap) => (tbl ? secHead(t) : para(t, { st: "bold", u: 1, gap }));
+    H("Summary of Estimated Costs", 4.6);
     /* optional sections are printed on their own after the total, not in it */
     const groups = sdGroups(d).filter((g) => !g.opt);
     const costLine = (txt, amt, o) => {
@@ -280,7 +387,30 @@ async function sdPdf(d) {
       if (amt != null) doc.text(sdSigned(amt), R, y, { align: "right" });
       y += LH * t.length + (o.gap == null ? 1.2 : o.gap);
     };
-    if (
+    if (tbl) {
+      const rows = [];
+      groups.forEach((g) => {
+        if (g.h)
+          rows.push({
+            d: g.h,
+            h: 1,
+            sub: g.lines.length ? "" : listOf(g.w).join("; "),
+            amt: sdPricedHead(g.head) ? sdAmt(g.head) : null,
+          });
+        g.lines.forEach((l) =>
+          rows.push({
+            d: l.d || "Item",
+            sub: sdAlTxt(l) || "",
+            q: l.q,
+            u: l.u,
+            r: l.r,
+            amt: sdAmt(l),
+          }),
+        );
+        if (g.h && g.lines.length > 1) rows.push({ d: "Total for " + g.h, tot: 1, amt: g.sub });
+      });
+      if (rows.length) costTable(rows);
+    } else if (
       bd !== "total" &&
       bd !== "sections" &&
       (groups.length > 1 || (groups[0] && (groups[0].h || groups[0].lines.length > 1)))
@@ -308,16 +438,33 @@ async function sdPdf(d) {
     }
     need(16);
     const vatOn = set.vatReg !== false && (c.vat || c.rcVat);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10.5);
-    ink();
-    doc.text("Total estimate:", M, y);
-    doc.setFont("helvetica", "bold");
-    doc.text(gbp(c.net) + (vatOn ? " +VAT" : set.vatReg === false ? "" : " (no VAT)"), M + 38, y);
-    y += 6.6;
-    if (c.vat) {
-      doc.text(gbp(c.gross) + " Inc VAT", M + 38, y);
+    if (tbl)
+      totBox(
+        c.vat
+          ? [
+              ["Total estimate", gbp(c.net) + " +VAT", 1],
+              ["VAT", gbp(c.vat)],
+              ["Total inc VAT", gbp(c.gross)],
+            ]
+          : [
+              [
+                "Total estimate",
+                gbp(c.net) + (vatOn ? " +VAT" : set.vatReg === false ? "" : " (no VAT)"),
+              ],
+            ],
+      );
+    else {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10.5);
+      ink();
+      doc.text("Total estimate:", M, y);
+      doc.setFont("helvetica", "bold");
+      doc.text(gbp(c.net) + (vatOn ? " +VAT" : set.vatReg === false ? "" : " (no VAT)"), M + 38, y);
       y += 6.6;
+      if (c.vat) {
+        doc.text(gbp(c.gross) + " Inc VAT", M + 38, y);
+        y += 6.6;
+      }
     }
     if (c.rcVat)
       para(`Reverse charge: the ${gbp(c.rcVat)} VAT is paid by you to HMRC, not to us.`, {
@@ -328,25 +475,37 @@ async function sdPdf(d) {
     if (opts.length) {
       y += 3;
       need(20);
-      para("Optional extras (not in the total above)", { st: "bold", u: 1, gap: 3.6 });
-      opts.forEach((x) => {
-        need(14);
-        costLine(x.h || "Optional extra", null, { bold: 1, gap: 0.8 });
-        const items = listOf(x.w).concat(x.lines.map((l) => l.d).filter(Boolean));
-        if (items.length) list(items, { bullet: 1, lh: 5, gap: 1 });
-        costLine(
-          "Adds " + gbp(x.net) + (x.vat ? " +VAT (" + gbp(x.gross) + " Inc VAT)" : ""),
-          null,
-          { ind: 5, gap: 2.4 },
+      H("Optional extras (not in the total above)", 3.6);
+      if (tbl)
+        costTable(
+          opts.map((x) => ({
+            d: (x.h || "Optional extra") + (x.vat ? " (+VAT)" : ""),
+            sub: listOf(x.w)
+              .concat(x.lines.map((l) => l.d).filter(Boolean))
+              .join("; "),
+            amt: x.net,
+          })),
+          { noQty: 1 },
         );
-      });
+      else
+        opts.forEach((x) => {
+          need(14);
+          costLine(x.h || "Optional extra", null, { bold: 1, gap: 0.8 });
+          const items = listOf(x.w).concat(x.lines.map((l) => l.d).filter(Boolean));
+          if (items.length) list(items, { bullet: 1, lh: 5, gap: 1 });
+          costLine(
+            "Adds " + gbp(x.net) + (x.vat ? " +VAT (" + gbp(x.gross) + " Inc VAT)" : ""),
+            null,
+            { ind: 5, gap: 2.4 },
+          );
+        });
     }
     /* how they'll pay: deposit and stages, each with its £ */
     const plan = sdPlan(d);
     if (plan.length) {
       y += 3;
       need(12 + plan.length * 6);
-      para("How you'll pay", { st: "bold", u: 1, gap: 3.6 });
+      H("How you'll pay", 3.6);
       plan.forEach((x) => costLine(x.l + (x.p ? " (" + x.p + "%)" : ""), x.amt, { gap: 1.4 }));
       if (c.vat) para("Amounts include VAT.", { sz: 9.5, gap: 2 });
     }
@@ -365,7 +524,7 @@ async function sdPdf(d) {
     if (bd === "sections" && secs.length) {
       /* like James's own: "1. Title", the work as bullet points, then that section's total +VAT and Inc VAT */
       need(24);
-      para(d.inclHead || set.inclHead, { st: "bold", u: 1, gap: 5 });
+      H(d.inclHead || set.inclHead, 5);
       secs.forEach((g, n) => {
         need(18);
         para(n + 1 + ". " + g.h, { st: "bold", gap: 2.4 });
@@ -393,13 +552,13 @@ async function sdPdf(d) {
       y += 2;
     } else if (inc.length) {
       need(20);
-      para(d.inclHead || set.inclHead, { st: "bold", u: 1, gap: 5 });
+      H(d.inclHead || set.inclHead, 5);
       list(inc, { lh: 5.4, gap: 2.2 });
       y += 4;
     }
     if (exc.length) {
       need(20);
-      para(set.exclHead, { st: "bold", u: 1, gap: 6 });
+      H(set.exclHead, 6);
       list(exc, { lh: 5, gap: 2.2 });
       y += 4;
     }
@@ -470,68 +629,46 @@ async function sdPdf(d) {
     if (set.invIntro) paras(set.invIntro, { gap: 4.4 });
     y += 2;
     need(30);
-    para("Summary of Costs", { st: "bold", u: 1, gap: 4.6 });
+    secHead("Summary of Costs");
+    /* the costs as a table, each with its quantity, rate and amount (James, Dec 2026: "make what goes on the invoice
+       look better") */
     const many = Object.keys(c.byRate).length > 1;
+    const rows = [];
     (d.lines || []).forEach((l) => {
       if (!l) return;
       if (l.h && !sdPricedHead(l)) {
-        if (l.d) para(l.d, { st: "bold", gap: 1.5 });
+        if (l.d) rows.push({ d: l.d, h: 1 });
         return;
       }
       if (!(l.d || sdAmt(l))) return;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10.5);
-      const priced = l.q !== "" && l.q != null && l.r !== "" && l.r != null;
       const vc = SD_VATC[sdVc(l, d)];
-      const extra = [
-        priced ? `${+l.q}${l.u ? " " + l.u : ""} × ${gbp(l.r)}` : "",
-        sdAlTxt(l),
-        many && set.vatReg !== false ? "VAT " + vc.p : "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const t = doc.splitTextToSize(String(l.d || "Item"), TW - 42);
-      need(LH * t.length + (extra ? 4.6 : 0));
-      ink();
-      t.forEach((ln, i) => doc.text(ln, M, y + i * LH));
-      doc.text(sdSigned(sdAmt(l)), R, y, { align: "right" });
-      y += LH * t.length;
-      if (extra) {
-        doc.setFontSize(9);
-        doc.setTextColor(110, 110, 110);
-        doc.text(extra, M, y - 0.6);
-        y += 4;
-      }
-      y += 1.6;
+      rows.push({
+        d: l.d || "Item",
+        sub: [sdAlTxt(l), many && set.vatReg !== false ? "VAT " + vc.p : ""]
+          .filter(Boolean)
+          .join(" · "),
+        q: l.q,
+        u: l.u,
+        r: l.r,
+        amt: sdAmt(l),
+      });
     });
-    y += 3;
-    /* the totals, in the estimate's style: label on the left, figures in bold */
-    const tl = (k, v, bold, col) => {
-      need(7);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10.5);
-      ink();
-      doc.text(k, M, y);
-      doc.setFont("helvetica", bold ? "bold" : "normal");
-      if (col) red();
-      doc.text(v, M + 52, y);
-      y += 6.4;
-    };
-    tl(d.inc ? "Total before VAT:" : "Total:", gbp(c.net) + (c.vat ? " +VAT" : ""), 1);
+    if (rows.length) costTable(rows);
+    /* the totals in a box on the right, the amount due filled in the brand colour */
+    const tb = [[d.inc ? "Total before VAT" : "Total", gbp(c.net) + (c.vat ? " +VAT" : ""), 1]];
     if (set.vatReg !== false)
       Object.keys(c.byRate).forEach((k) => {
         const v = SD_VATC[k];
-        if (v.rc) tl(`VAT ${v.r}% (reverse charge):`, "£0.00 – you pay it to HMRC");
-        else if (v.r) tl(`VAT at ${v.r}%:`, gbp(c.byRate[k].vat));
+        if (v.rc) tb.push([`VAT ${v.r}% (reverse charge)`, "£0.00"]);
+        else if (v.r) tb.push([`VAT at ${v.r}%`, gbp(c.byRate[k].vat)]);
       });
-    if (c.vat) tl("Total inc VAT:", gbp(c.gross), 1);
-    if (c.cis) tl(`Less CIS ${d.cis}% on labour:`, "-" + gbp(c.cis));
-    if (c.ret) tl(`Less retention ${d.ret}%:`, "-" + gbp(c.ret));
-    if (c.paid) tl("Paid so far:", "-" + gbp(c.paid));
-    y += 1.5;
-    doc.setFontSize(12.5);
-    tl("Amount due:", gbp(c.balance), 1, 1);
-    y += 4;
+    if (c.vat) tb.push(["Total inc VAT", gbp(c.gross), 1]);
+    if (c.cis) tb.push([`Less CIS ${d.cis}% on labour`, "-" + gbp(c.cis)]);
+    if (c.ret) tb.push([`Less retention ${d.ret}%`, "-" + gbp(c.ret)]);
+    if (c.paid) tb.push(["Paid so far", "-" + gbp(c.paid)]);
+    tb.push(["Amount due", gbp(c.balance), 1]);
+    totBox(tb);
+    y += 1;
     para(`Payment is due by ${sdLongDate(sdDueDate(d))}`, { st: "bold", gap: 1.4 });
     if (c.rcVat)
       para(
@@ -551,7 +688,7 @@ async function sdPdf(d) {
     y += 4;
     if (set.bank) {
       need(30);
-      para("Payment Details", { st: "bold", u: 1, gap: 4.6 });
+      secHead("Payment Details");
       String(set.bank)
         .split("\n")
         .forEach((t) => para(t, { gap: 0.6 }));
@@ -627,12 +764,24 @@ async function sdPdf(d) {
     doc.text("Page | " + i, W / 2, fy, { align: "center" });
   }
   if (termsPdfId) await sdAddPdfPages(doc, termsPdfId);
+  /* PDFs and pictures added to this estimate or invoice (drawings, a brochure, a supplier spec), page for page at
+     the end (James, Dec 2026: "a way to add pdfs to it") */
+  for (const a of d.addPdfs || []) if (a && a.id) await sdAddPdfPages(doc, a.id, a.name);
   return doc.output("blob");
 }
 /* every page of an uploaded PDF added as it is (drawn as a picture of each page, so it looks exactly the same) */
-async function sdAddPdfPages(doc, id) {
+async function sdAddPdfPages(doc, id, name) {
   try {
     const blob = await getFileBlob(id);
+    /* a picture: on a page of its own, as big as fits */
+    if (/^image\//.test(blob.type || "") || /\.(jpe?g|png|webp|heic)$/i.test(name || "")) {
+      const im = await sdImgData(id);
+      if (!im) throw new Error("picture");
+      const k = Math.min(190 / im.w, 277 / im.h);
+      doc.addPage();
+      doc.addImage(im.u, im.f, (210 - im.w * k) / 2, 10, im.w * k, im.h * k, "", "FAST");
+      return;
+    }
     await loadPdfJs();
     const pdf = await window.pdfjsLib.getDocument({
       data: new Uint8Array(await blob.arrayBuffer()),
@@ -654,7 +803,7 @@ async function sdAddPdfPages(doc, id) {
       doc.addImage(cv.toDataURL("image/jpeg", 0.88), "JPEG", 0, 0, w, h, "", "FAST");
     }
   } catch (e) {
-    toast("Your terms PDF couldn't be added – check you have signal");
+    toast((name ? name : "Your terms PDF") + " couldn't be added – check you have signal");
   }
 }
 /* the terms: company name and title centred, the version in grey, then the clauses ("# " headings, "## " sub-headings,
