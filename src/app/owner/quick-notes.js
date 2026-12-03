@@ -4,8 +4,11 @@ import { bossName, coName } from "../core/company-names.js";
 import { $, esc, shortDay, stamp, toast } from "../core/helpers.js";
 import { armDelete, closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S, siteNames } from "../core/state.js";
+import { blobUrl, uploadFile } from "../files/files.js";
 import { newId } from "../files/outbox.js";
 import { BIN_DAYS } from "./deleted-items.js";
+import { qcamOk, qcamOpen } from "../photos/quick-camera.js";
+import { shrinkImage } from "../safety/training.js";
 import { siteLabel } from "../sites/job-details.js";
 export { QNOTE };
 /* James (Nov 2026): "Ai take notes quickly or write them down". 🗒️ Quick note in + Add (owner only) opens a
@@ -51,7 +54,10 @@ Reply with JSON only: {"title":"a short heading","note":"the tidied note, short 
     const L = notes();
     openSheet(
       `<h3 id="sheettitle">📝 Quick note</h3>
-      <div class="who">Tap 🎤 Speak and talk, or type – as rough as you like.</div>
+      <div class="qn-ways"><button type="button" class="qn-way" id="qn-write"><span aria-hidden="true">✍️</span>Write</button><button type="button" class="qn-way" id="qn-picl"><span aria-hidden="true">📷</span>Picture</button><button type="button" class="qn-way" id="qn-talk"><span aria-hidden="true">🎤</span>Speak – I'll write it</button></div>
+      <div class="who">Type, take a picture, or tap 🎤 and talk – as rough as you like. ✨ Tidy it up turns what you said into neat notes.</div>
+      <div class="qn-phs" id="qn-phs"></div>
+      <div class="qn-phrow"><label class="btn qn-choose">🖼 Choose from your photos<input type="file" id="qn-pick" accept="image/*" multiple data-cam="1" aria-label="Choose from your photos"></label><input type="file" id="qn-cam" accept="image/*" capture="environment" data-cam="1" class="qn-camin" aria-label="Take a picture"></div>
       <label for="qn-title">Heading (optional)<input id="qn-title" maxlength="100" value="${esc(pre.title || "")}"></label>
       <label for="qn-text">Note<textarea id="qn-text" rows="8" maxlength="6000" placeholder="e.g. Mrs Jones wants the kitchen window moved 300 to the left, ring Travis about lintel Tuesday">${esc(pre.text || "")}</textarea></label>
       <div class="actions"><button type="button" class="btn" id="qn-ai">✨ Tidy it up</button></div>
@@ -80,8 +86,8 @@ Reply with JSON only: {"title":"a short heading","note":"the tidied note, short 
       }`,
       async () => {
         const text = $("qn-text").value.trim();
-        if (!text) {
-          showErr("Say or type the note first.");
+        if (!text && !phs.length) {
+          showErr("Say or type the note, or take a picture, first.");
           return;
         }
         const c = clients.find((x) => x.id === $("qn-c").value);
@@ -91,6 +97,7 @@ Reply with JSON only: {"title":"a short heading","note":"the tidied note, short 
           kind: "qnote",
           title,
           text,
+          photos: phs.slice(),
           clientId: c ? c.id : "",
           clientName: c ? c.name : "",
           site: $("qn-s").value,
@@ -106,7 +113,7 @@ Reply with JSON only: {"title":"a short heading","note":"the tidied note, short 
           S.qnotes = (S.qnotes || [])
             .filter((x) => x.id !== id)
             .concat([Object.assign({ id }, rec)]);
-          if (c && !pre.id) await clAddNote(c, (title ? title + ": " : "") + text);
+          if (c && !pre.id && text) await clAddNote(c, (title ? title + ": " : "") + text);
           for (const t of picked)
             await S.db.doc("todos/" + newId()).set({
               text: String(t.text).slice(0, 300),
@@ -129,6 +136,53 @@ Reply with JSON only: {"title":"a short heading","note":"the tidied note, short 
       },
       "qn-text",
     );
+    /* James (Dec 2026): a quick note can be written, a picture, or spoken – the pictures are kept with the note */
+    let phs = (pre.photos || []).slice();
+    const drawPhs = () => {
+      $("qn-phs").innerHTML = phs
+        .map(
+          (id, i) =>
+            `<span class="qn-ph"><img src="${blobUrl(id)}" alt="Picture ${i + 1}"><button type="button" class="iconbtn qn-phx" data-i="${i}" aria-label="Take this picture off">✕</button></span>`,
+        )
+        .join("");
+      document.querySelectorAll(".qn-phx").forEach(
+        (b) =>
+          (b.onclick = () => {
+            phs.splice(+b.dataset.i, 1);
+            drawPhs();
+          }),
+      );
+    };
+    drawPhs();
+    const addPics = async (e) => {
+      const fs = [...(e.target.files || [])];
+      if (e.target.tagName) e.target.value = "";
+      for (const f of fs.slice(0, 12)) {
+        try {
+          toast("Adding the picture…");
+          const b = await shrinkImage(f, 1600);
+          const up = await uploadFile(b, "note-" + Date.now() + ".jpg");
+          phs.push(up && up.id ? up.id : up);
+          drawPhs();
+        } catch (x) {
+          toast("Couldn't add the picture. Check your connection.");
+        }
+      }
+    };
+    $("qn-pick").onchange = addPics;
+    $("qn-cam").onchange = addPics;
+    /* 📷 Picture: the app's own camera (the back one, as many as you like), as on every other photo button; the
+       phone's own camera where that can't open */
+    $("qn-picl").onclick = () => {
+      if (qcamOk()) qcamOpen({ multi: true, onDone: (fs) => addPics({ target: { files: fs } }) });
+      else $("qn-cam").click();
+    };
+    $("qn-write").onclick = () => $("qn-text").focus();
+    $("qn-talk").onclick = () => {
+      const b = $("qn-text").closest("label").querySelector(".dictbtn");
+      if (b) b.click();
+      else toast("Speaking isn't available on this device – type it instead");
+    };
     $("qn-ai").onclick = async () => {
       const raw = $("qn-text").value.trim();
       if (!raw) {

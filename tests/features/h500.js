@@ -22,14 +22,14 @@ async function open(b,vp){const ctx=await b.newContext({viewport:vp,deviceScaleF
  const p=await open(b,{width:390,height:844});
  ok(await p.evaluate(()=>getComputedStyle(document.getElementById('tabs')).display==='none'),'no wall of buttons at the top');
  const bar=await p.evaluate(()=>[...document.querySelectorAll('#tlbar .tl-b')].map(x=>x.textContent.replace(/\d+/g,'').trim()));
- ok(JSON.stringify(bar)==='["🏠Today","📅Calendar","🏗️Sites","📷Photos","☰More"]','along the bottom: Today, Calendar, Sites, Photos, More – no Time ('+bar.join(' ')+')');
+ ok(JSON.stringify(bar)==='["🏠Today","⏱️Timesheets","📅Calendar","🏗️Sites","📷Photos","☰More"]','along the bottom: Today, Timesheets, Calendar, Sites, Photos, More ('+bar.join(' ')+')');
  const bb=await p.evaluate(()=>{const r=document.getElementById('tlbar').getBoundingClientRect();return [r.bottom,innerHeight]});
  ok(Math.abs(bb[0]-bb[1])<2,'the bar sits at the bottom of the phone');
  const m=await p.innerText('#main');
- ok(await p.evaluate(()=>window.__S.tab==='home')&&/Sam/.test(m)&&/Your dates/.test(m)&&!/My hours|timesheet/i.test(m),'it opens on Today with a hello and his dates – nothing about timesheets');
+ ok(await p.evaluate(()=>window.__S.tab==='home')&&/Sam/.test(m)&&/Your dates/.test(m)&&/My timesheet/.test(m)&&/My day work/.test(m),'it opens on Today with a hello, his dates, and his timesheet and day work a tap away');
  ok(/Waiting for you/.test(m)&&/1 form, job or to-do to do/.test(m)&&/1 thing to read/.test(m),'what\'s waiting for him (his snag list)');
  ok(/Take a photo/.test(m)&&/Forms/.test(m),'big buttons for what he does most');
- ok(await p.locator('.nl-tile[data-t=checks],.nl-tile[data-t=__scan]').count()===0,'with no stickers on the vans yet, there\'s no Do a check button (Reports is out of the trades\' app)');
+ ok(await p.locator('.nl-tile[data-t=__scan]').count()===0&&await p.locator('.nl-tile[data-t=checks]').count()===1,'with no stickers on the vans yet, there\'s no Do a check button – but 📋 Reports is there (James, Dec 2026)');
  /* booked tomorrow at 4 Rolle Road, the van has its sticker, and Sam is made a foreman */
  await p.evaluate(async()=>{const d=new Date();d.setDate(d.getDate()+1);const t=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   await window.__S.db.doc('plan/h500').set({from:t,to:t,type:'work',title:'Second fix',site:'4 Rolle Road, Exmouth',people:['emp1'],vis:'people'});
@@ -42,7 +42,7 @@ async function open(b,vp){const ctx=await b.newContext({viewport:vp,deviceScaleF
  await p.screenshot({path:OUT+'trade-new-1-today.png'});
  await p.click('#tlbar .tl-b[data-t=more]');await p.waitForTimeout(400);
  const mm=await p.innerText('#main');
- ok(/Policies/.test(mm)&&/My details/.test(mm)&&/Forms/.test(mm)&&/Training/.test(mm)&&/Day work/.test(mm)&&!/Photos|My reports|Timesheet/.test(mm),'More has the rest (Forms, Training and the others) – Day work back; without Timesheets or work or Reports');
+ ok(/Policies/.test(mm)&&/My details/.test(mm)&&/Forms/.test(mm)&&/Training/.test(mm)&&/Day work/.test(mm)&&/Timesheets/.test(mm)&&/Reports/.test(mm)&&/Photos/.test(mm)&&/Calendar/.test(mm),'More has every page (James, Dec 2026) – Timesheets, Day work, Reports, and the ones on the bar too');
  await p.screenshot({path:OUT+'trade-new-2-more.png'});
  await p.click('.tl-go[data-t=policies]');await p.waitForTimeout(400);
  ok(await p.evaluate(()=>window.__S.tab==='policies')&&await p.isVisible('#tlbar .tl-b[data-t=more][aria-current]'),'Policies opens from More, with More still lit');
@@ -52,9 +52,9 @@ async function open(b,vp){const ctx=await b.newContext({viewport:vp,deviceScaleF
  await p.click('#tlbar .tl-b[data-t=home]');await p.waitForTimeout(300);await p.click('.nl-tile.tl-go[data-t=__scan]');await p.waitForTimeout(800);
  ok(/Point at the sticker|Couldn.t open the camera|Type the number/.test(await p.innerText('body')),'the Do a check button opens the sticker scanner');
  await p.evaluate(()=>{const s=document.querySelector('.kit-stop');if(s)s.click()});
- /* timesheets are out of reach: a stored Time tab goes back to Today */
+ /* ⏱️ Timesheets is back for the trades (James, Dec 2026) */
  await p.evaluate(()=>{window.__S.tab='time';window.render()});await p.waitForTimeout(300);
- ok(await p.evaluate(()=>window.__S.tab==='home'),'Time can\'t be opened – it goes back to Today');
+ ok(await p.evaluate(()=>window.__S.tab==='time')&&await p.isVisible('.tl-tsw'),'⏱️ Timesheets opens his timesheet, with My day work one tap away');
  const q=await open(b,{width:1180,height:820});
  const side=await q.evaluate(()=>{const r=document.getElementById('tlbar').getBoundingClientRect();return r.left===0&&r.height>700&&r.width<300});
  ok(side,'on an iPad the buttons run down the side');

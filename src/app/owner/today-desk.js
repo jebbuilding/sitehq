@@ -3,6 +3,7 @@ import { clStage, newEnquiryFor } from "../clients/clients.js";
 import { quickEnquiry } from "../clients/quick-enquiry.js";
 import { $, addDays, esc, hrs, iso, parse, toast } from "../core/helpers.js";
 import { S, isArchivedSite } from "../core/state.js";
+import { OWN_TABS } from "../core/tabs-week.js";
 import { allTeam, nameOf, teamIds } from "./owner.js";
 import { QNOTE } from "./quick-notes.js";
 import { nlGo, nlOpenTab } from "./today.js";
@@ -240,11 +241,24 @@ const qaKeys = () => {
   /* and 🗒️ Quick note, added Nov 2026 */
   return out.includes("note") || v >= 3 ? out : ["note"].concat(out);
 };
+/* James (Dec 2026): "i want all the tabs i have to chose from" – every tab can go in + Add too (key "tab:planner"),
+   so + Add takes him straight to it */
+const qaTabs = () =>
+  OWN_TABS.map(([k, l]) => {
+    const m = String(l).match(/^(\S+)\s+(.*)$/);
+    return ["tab:" + k, m ? m[1] : "📂", m ? m[2] : l];
+  });
+const qaAll = () => QA_ITEMS.concat(qaTabs());
 /* Setup: tick what goes in + Add */
 function qaSetupCard() {
   const on = new Set(qaKeys());
+  const tick = ([k, i, l]) =>
+    `<label class="inl"><input type="checkbox" class="qa-tick" value="${esc(k)}"${on.has(k) ? " checked" : ""}> ${i} ${esc(l)}</label>`;
   return `<div class="card"><div class="cardbody" style="border:0"><b>➕ What's in + Add</b><div class="who">Tick what you want when you tap <b>+ Add</b>.</div>
-    <div class="qa-set">${QA_ITEMS.map(([k, i, l]) => `<label class="inl"><input type="checkbox" class="qa-tick" value="${k}"${on.has(k) ? " checked" : ""}> ${i} ${esc(l)}</label>`).join("")}</div>
+    <div class="flabel">Add something</div>
+    <div class="qa-set">${QA_ITEMS.map(tick).join("")}</div>
+    <div class="flabel">Open a tab</div>
+    <div class="qa-set qa-tabs">${qaTabs().map(tick).join("")}</div>
     <div><button class="btn primary" id="qa-save" type="button">Save + Add</button></div></div></div>`;
 }
 function qaSetupWire() {
@@ -278,9 +292,8 @@ function qaOpen() {
   const d = document.createElement("div");
   d.className = "dimask qa-pop";
   const on = new Set(qaKeys());
-  d.innerHTML = `<div class="dimbox" role="dialog" aria-labelledby="qa-h"><b id="qa-h">➕ Add</b><div class="qa-grid">${QA_ITEMS.filter(
-    ([k]) => on.has(k),
-  )
+  d.innerHTML = `<div class="dimbox" role="dialog" aria-labelledby="qa-h"><b id="qa-h">➕ Add</b><div class="qa-grid">${qaAll()
+    .filter(([k]) => on.has(k))
     .map(
       ([k, i, l]) =>
         `<button type="button" class="qa-b" data-k="${k}"><span aria-hidden="true">${i}</span>${esc(l)}</button>`,
@@ -296,7 +309,8 @@ function qaOpen() {
       (b.onclick = () => {
         d.remove();
         const k = b.dataset.k;
-        if (k === "photo") openPhoto();
+        if (k.startsWith("tab:")) nlGo(k.slice(4));
+        else if (k === "photo") openPhoto();
         else if (k === "note") QNOTE.open();
         else if (k === "enq") quickEnquiry();
         else if (k === "newenq") newEnquiryFor();

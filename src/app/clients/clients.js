@@ -2,6 +2,7 @@
 import { initials } from "../chat/chat.js";
 import { apField, apHtml, apRead, apWire } from "./address-parts.js";
 import { docPicker } from "./documents.js";
+import { EDR } from "./enquiry-draft.js";
 import { EHT } from "./enquiry-heat.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
 import { JBN } from "./job-notes.js";
@@ -387,7 +388,7 @@ function openClientForm(c, mode) {
     ${conOnly ? "" : `<div class="flabel" style="margin-top:6px">📝 The enquiry</div>`}
     <label for="cf-desc">What they want done<textarea id="cf-desc" maxlength="3000" style="min-height:100px" placeholder="e.g. Single-storey rear extension, about 4 m × 5 m, open-plan kitchen, roof lights">${esc(c.desc || "")}</textarea></label>
     ${conOnly ? "" : `<div class="rms-enq"><button type="button" class="btn" id="cf-rms">🏠 Room by room${!fresh && (c.rooms || []).length ? " · " + c.rooms.length : ""}</button><button type="button" class="btn" id="cf-schk">📋 Site checklist${!fresh && SCHK.statusTxt(c) ? " · " + SCHK.statusTxt(c) : ""}</button><button type="button" class="btn" id="cf-jbn">🗒️ Job notes${!fresh && JBN.statusTxt(c) ? " · " + JBN.statusTxt(c) : ""}</button><span class="who">🗒️ All your notes about the job. 🏠 For each room: what needs doing, sizes, photos and drawings. 📋 Parking, skip, the property's services, asbestos… Each saves the enquiry first.</span></div>`}
-    ${ownerMode() ? `<div class="cf-cols"><span class="who">Colours and samples – pick one to add it here:</span><button type="button" class="pillbtn" id="cf-ral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cf-wood">🪵 Woods</button><button type="button" class="pillbtn" id="cf-glass">🟦 Glass samples</button></div>` : ""}
+    ${ownerMode() ? `<div class="cf-cols"><span class="who">Colours and samples – pick one to add it here:</span><button type="button" class="pillbtn" id="cf-ral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cf-wood">🪵 Woods</button><button type="button" class="pillbtn" id="cf-glass">🟦 Glass samples</button><button type="button" class="pillbtn" id="cf-bro">📖 Brochures &amp; suppliers</button><button type="button" class="pillbtn" id="cf-mer">🏪 Merchants</button></div>` : ""}
     <div class="grid2"><label for="cf-budget">Budget (if they said)<input id="cf-budget" maxlength="60" value="${esc(c.budget || "")}" placeholder="e.g. £40–50k"></label><label for="cf-time">When they want it done<input id="cf-time" maxlength="80" value="${esc(c.timescale || "")}" placeholder="e.g. Spring 2027"></label></div>
     <div class="grid2"><label for="cf-src">How they found you<select id="cf-src">${srcpOptions(c.source || "")}</select></label>
       <label for="cf-plan">Planning / drawings<select id="cf-plan">${["", "Not needed", "Not started", "Drawings being done", "Applied", "Approved", "Building regs approved"].map((w) => `<option ${w === (c.planning || "") ? "selected" : ""}>${w || "Don't know yet"}</option>`).join("")}</select></label></div>
@@ -701,6 +702,7 @@ function openClientForm(c, mode) {
         syncSiteJobs();
         if (gsig && gsig.gdpr) gdprAfterSave(rec);
         if (vis) await cfVisitBook(rec, vis);
+        if (!ed) EDR.done();
         closeForm();
         toast(
           (ed ? "Saved" : "Client added") +
@@ -772,6 +774,7 @@ function openClientForm(c, mode) {
     const ta = $("cf-desc");
     if (!ta) return;
     ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" : "") + t;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
     toast("Added: " + t);
   };
   if ($("cf-ral")) $("cf-ral").onclick = () => GLC.pick((p) => cfAdd("Colour: " + p.col));
@@ -779,6 +782,9 @@ function openClientForm(c, mode) {
     $("cf-wood").onclick = () =>
       WDS.open((v) => cfAdd("Wood: " + [v.name, v.finish].filter(Boolean).join(", ")));
   if ($("cf-glass")) $("cf-glass").onclick = () => GLC.library();
+  /* over the enquiry, so nothing typed is lost (clients/enquiry-draft.js) */
+  if ($("cf-bro")) $("cf-bro").onclick = () => EDR.lib("mk", cfAdd);
+  if ($("cf-mer")) $("cf-mer").onclick = () => EDR.lib("mer", cfAdd);
   if ($("cf-rms"))
     $("cf-rms").onclick = () => {
       goRms = "rms";
@@ -810,6 +816,9 @@ function openClientForm(c, mode) {
       goWtd = false;
     };
   if (!ed) CKW.wire();
+  /* a brand-new enquiry keeps itself as it is typed (clients/enquiry-draft.js) */
+  if (!ed && !conOnly) EDR.arm();
+  else EDR.disarm();
   EHT.wire();
   setTimeout(() => {
     const f = $("cf-main") && $("cf-main").querySelector(".cfm-f");

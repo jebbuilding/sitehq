@@ -3,6 +3,7 @@ import { $, esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
 import { nameOf, teamIds } from "../owner/owner.js";
+import { myDetails } from "../people/personal-details.js";
 import { pcGeo, pcOf } from "./maps-pins.js";
 import { smWorld } from "./sites-map.js";
 export {
@@ -33,6 +34,11 @@ const smRingsOn = () => !S.f.smNoRings;
 /* everyone who can be picked: the team (home postcode) and companies (address) */
 function smpPeople() {
   const out = [];
+  /* James (Dec 2026): "the account holder details of where they live should come on the map also" – his own home
+     (🪪 Your own details) is first in the list */
+  const me = S.owner ? myDetails() || {} : {};
+  const mpc = pcOf(me.postcode || "") || pcOf(me.address || "");
+  if (mpc) out.push({ k: "me", name: "🏠 You (home)", sub: "", pc: mpc, grp: "You", top: 1 });
   teamIds().forEach((w) => {
     const d = (S.team && S.team[w] && S.team[w].details) || {};
     const pc = pcOf(d.postcode || "") || pcOf(d.address || "");
@@ -82,7 +88,7 @@ function smpBarHtml() {
           `<option value="${esc(p.k)}"${SMP.who === p.k ? " selected" : ""}${p.pc ? "" : " disabled"}>${esc(p.name)}${p.sub ? " – " + esc(p.sub) : ""}${p.pc ? "" : " (no postcode)"}</option>`,
       )
       .join("");
-  return `<div class="smp-bar"><label for="smp-who">🧭 Who's nearest<select id="smp-who"><option value="">Pick a trade, person or company…</option><optgroup label="Your team">${grp("Your team")}</optgroup>${(S.firms || []).length ? `<optgroup label="Companies">${grp("Companies")}</optgroup>` : ""}</select></label>
+  return `<div class="smp-bar"><label for="smp-who">🧭 Who's nearest<select id="smp-who"><option value="">Pick a trade, person or company…</option>${grp("You")}<optgroup label="Your team">${grp("Your team")}</optgroup>${(S.firms || []).length ? `<optgroup label="Companies">${grp("Companies")}</optgroup>` : ""}</select></label>
     <button type="button" class="pillbtn" id="smp-rings">⭕ Rings: ${esc(smRings().join(", "))} mi</button><button type="button" class="pillbtn" id="smp-rtog" aria-pressed="${smRingsOn()}">${smRingsOn() ? "Hide rings" : "Show rings"}</button></div>
     <div id="smp-list"></div>`;
 }
@@ -107,7 +113,7 @@ function smpListHtml(pts) {
 function smpOverlay(x0, y0, z, sel) {
   if (!SMP.ll) return "";
   const [px, py] = smWorld(SMP.ll[0], SMP.ll[1], z);
-  let h = `<span class="smp-pin" style="left:${Math.round(px - x0)}px;top:${Math.round(py - y0)}px" title="${esc(SMP.name)}">👷</span>`;
+  let h = `<span class="smp-pin" style="left:${Math.round(px - x0)}px;top:${Math.round(py - y0)}px" title="${esc(SMP.name)}">${SMP.who === "me" ? "🏠" : "👷"}</span>`;
   if (sel && sel.lat != null) {
     const [sx, sy] = smWorld(sel.lat, sel.lon, z);
     const L = Math.min(px, sx) - x0,
@@ -123,7 +129,7 @@ function smpCardHtml(p) {
   if (!SMP.ll || p.lat == null) return "";
   const mi = smpMiles(SMP.ll, [p.lat, p.lon]);
   const rd = smpRoad(mi);
-  return `<div class="smp-card"><b>👷 ${esc(SMP.name)}</b>: ${smpFmt(mi)} away (about ${Math.round(rd.rd)} mi by road, ${rd.min} min) <a class="pillbtn" href="${esc(smpRouteUrl(SMP.pc, p.pc || p.name))}" target="_blank" rel="noopener">🚗 Route from ${esc(SMP.name.split(" ")[0])}</a></div>`;
+  return `<div class="smp-card"><b>👷 ${esc(SMP.name)}</b>: ${smpFmt(mi)} away (about ${Math.round(rd.rd)} mi by road, ${rd.min} min) <a class="pillbtn" href="${esc(smpRouteUrl(SMP.pc, p.pc || p.name))}" target="_blank" rel="noopener">🚗 Route from ${esc(SMP.who === "me" ? "home" : SMP.name.split(" ")[0])}</a></div>`;
 }
 function smpWire(redraw, pts) {
   if (!$("smp-who")) return;

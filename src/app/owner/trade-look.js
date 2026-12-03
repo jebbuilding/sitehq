@@ -16,7 +16,7 @@ import { openIncident } from "../safety/accidents.js";
 import { KINDS } from "../safety/checklists.js";
 import { jobNameOf, siteLabel } from "../sites/job-details.js";
 import { signOnly } from "../sites/sign-in-book.js";
-export { TL_BAR, tlApply, tlBrochures, tlHome, tlMore, tlOn };
+export { TL_BAR, tlApply, tlBrochures, tlHome, tlMore, tlOn, tlTimeSwitch };
 /* The trades get the same look as James (body.nl-on, the styles in owner.css): no wall of buttons at the top, but a bar
    along the bottom on a phone (a side menu on an iPad or computer) with 🏠 Today, 🗓️ Planner, 🏗️ Sites, 📷 Photos and
    ☰ More. The trades have no timesheets (James, Nov 2026): no Time page (Day work is in More),
@@ -25,17 +25,23 @@ export { TL_BAR, tlApply, tlBrochures, tlHome, tlMore, tlOn };
    due, talks, policies, chat), each a tap away; big buttons for the things they do most. More lists every other page they're allowed (Setup › People & access), in
    groups. It opens on Today each time the app is opened. Tests (navigator.webdriver) start in the old layout, which
    the older tests are written for; store "jeb.tradelook" true switches it on (tests/features/h500.js). */
+/* James (Dec 2026): "they should also have a timesheet tab thats easy and brings up there timesheets and day work
+   sheets that they can input and adjust" – ⏱️ Timesheets is back, on the bar */
 const TL_BAR = [
   ["home", "Today", "🏠"],
+  ["time", "Timesheets", "⏱️"],
   ["planner", "Calendar", "📅"],
   ["plans", "Sites", "🏗️"],
   ["photos", "Photos", "📷"],
   ["more", "More", "☰"],
 ];
 const TL_GROUPS = [
-  ["Work", ["foreman", "jobs", "mydw", "signin", "plans", "draw", "calc"]],
+  [
+    "Work",
+    ["foreman", "time", "mydw", "jobs", "planner", "plans", "photos", "signin", "draw", "calc"],
+  ],
   ["Materials and merchants", ["materials", "suppliers", "brochures"]],
-  ["Safety and training", ["training"]],
+  ["Safety and training", ["checks", "training"]],
   ["Policies and insurance", ["policies"]],
   ["Money", ["receipts", "invoices"]],
   ["You and the team", ["chat", "details"]],
@@ -43,7 +49,9 @@ const TL_GROUPS = [
 /* left out of More (James, Nov 2026): Reports (Day work came back, 11 Nov 2026); an
    accident or near miss is reported from the button on Today, and a van check by scanning its sticker */
 /* Sign in is on Today and at the top of Sites, found by the phone's location (owner/trade-signin.js) */
-const TL_MORE_HIDE = ["checks", "signin"];
+/* James (Dec 2026): "in people portal and me portal they should be able to access reports and write them and see the
+   ones they do" – 📋 Reports is back in More (their own reports; James sees everyone's on the office side) */
+const TL_MORE_HIDE = ["signin"];
 let tlLanded = false;
 const tlOn = () => {
   if (S.client) return false;
@@ -53,7 +61,7 @@ const tlOn = () => {
   return !!store.get("jeb.tradelook", false);
 };
 /* the tabs this person has, as [key, label] (role access and sign-in-only already applied) */
-const TL_HIDE = ["time"];
+const TL_HIDE = [];
 const tlTabs = () =>
   (amForeman() ? [["foreman", "🦺 Foreman"]] : [])
     .concat(empTabs())
@@ -176,8 +184,13 @@ function tlHome() {
       ? ["__scan", "🚐 Do a check", "Opens the camera – point it at the van or machine's sticker"]
       : null,
     ["__inc", "🚑 Report an accident", "Or a near miss – straight away, from the site"],
-    S.owner && have.has("time") ? ["time", "⏱️ My timesheet", "Your hours this week"] : null,
-    S.owner && have.has("mydw") ? ["mydw", "🧱 My day work", "Chargeable hours"] : null,
+    have.has("time")
+      ? ["time", "⏱️ My timesheet", "Your hours this week – put in or change"]
+      : null,
+    have.has("mydw") ? ["mydw", "🧱 My day work", "Day work sheets – put in or change"] : null,
+    have.has("checks")
+      ? ["checks", "📋 Reports", "Write a report, see the ones you've done"]
+      : null,
     have.has("photos") ? ["photos", "📷 Take a photo", "Progress, a problem or a drawing"] : null,
     have.has("jobs")
       ? ["jobs", "📋 Forms", badge.jobs ? `${badge.jobs} to do` : "Jobs, snags and to-dos"]
@@ -265,17 +278,15 @@ function tlBrochures() {
   wireTradeMakers($("main"));
 }
 /* ☰ More: every page they have that isn't in the bar */
+/* James (Dec 2026): "you have all the tabs at the bottom of today tab but not in more" – More lists every page, the
+   ones on the bar too */
 function tlMore() {
-  const inBar = new Set(tlBar().map((x) => x[0]));
   const have = tlTabs()
     .map((x) => x[0])
     .filter((k) => !TL_MORE_HIDE.includes(k));
   const badge = S.badgeNow || {};
-  const groups = TL_GROUPS.map(([t, ks]) => [
-    t,
-    ks.filter((k) => have.includes(k) && !inBar.has(k)),
-  ]);
-  const left = have.filter((k) => !inBar.has(k) && !groups.some((g) => g[1].includes(k)));
+  const groups = TL_GROUPS.map(([t, ks]) => [t, ks.filter((k) => have.includes(k))]);
+  const left = have.filter((k) => !groups.some((g) => g[1].includes(k)));
   if (left.length) groups.push(["Other", left]);
   $("main").innerHTML = `<div class="nl-secpage tl-more"><div class="nl-groups">${groups
     .filter((g) => g[1].length)
@@ -292,4 +303,20 @@ function tlMore() {
   $("main")
     .querySelectorAll(".tl-go")
     .forEach((b) => (b.onclick = () => tlGo(b.dataset.t)));
+}
+/* ⏱️ Timesheets in the trades' look: their timesheet and their day work sheets side by side, one tap between them */
+function tlTimeSwitch(t) {
+  if (!tlOn() || (t !== "time" && t !== "mydw")) return;
+  const have = new Set(tlTabs().map((x) => x[0]));
+  if (!have.has("time") || !have.has("mydw")) return;
+  $("main").insertAdjacentHTML(
+    "afterbegin",
+    `<div class="seg tl-tsw" role="group" aria-label="Timesheet or day work"><button type="button" data-t="time" aria-pressed="${t === "time"}">⏱️ My timesheet</button><button type="button" data-t="mydw" aria-pressed="${t === "mydw"}">🧱 My day work</button></div>`,
+  );
+  document.querySelectorAll(".tl-tsw button").forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (b.dataset.t !== S.tab) tlGo(b.dataset.t);
+      }),
+  );
 }

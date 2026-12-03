@@ -39,7 +39,7 @@ import {
   wireSentTodos,
   wireTradeTodos,
 } from "../owner/todo-lists.js";
-import { tlApply, tlBrochures, tlHome, tlMore, tlOn } from "../owner/trade-look.js";
+import { tlApply, tlBrochures, tlHome, tlMore, tlOn, tlTimeSwitch } from "../owner/trade-look.js";
 import { tsiSitesTop } from "../owner/trade-signin.js";
 import { whatsNewHTML, wireWhatsNew, wnCapture } from "../owner/whats-new.js";
 import { acTabAllowed } from "../people/access.js";
@@ -670,6 +670,7 @@ function render() {
       }
     }
     if (t === "plans" && tlOn() && !S.f.folder) tsiSitesTop();
+    tlTimeSwitch(t);
     if (t === "plans" || t === "signin") {
       const sb = SIGNSHEET.bannerHtml();
       if (sb) {

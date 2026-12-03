@@ -73,6 +73,8 @@ const CKW = (() => {
       };
     };
     const draw = () => {
+      /* the form may have closed since the last key */
+      if (!$("cf-main") || !box.isConnected) return;
       const L = matches(read()).filter((x) => !no.has(x.c.id));
       box.hidden = !L.length;
       box.innerHTML = L.map(
