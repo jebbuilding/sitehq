@@ -61,6 +61,7 @@ const JSPDF=fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8');
   const S=window.__S;const cl=S.clients.find(x=>x.id===id);await S.db.doc('todos/'+id).update({media:(cl.media||[]).concat([{id:'pg1',kind:'page',note:'Test kitchen sketch',at:Date.now()}])});
   await S.db.doc('todos/wt-test').set({kind:'worktop',clientId:id,name:'Test worktops',updated:Date.now(),runs:[]});},cl.id);
  await p.waitForTimeout(800);
+ ok(await p.isVisible("#cf-schk"),"saving the checklist goes back into the enquiry");await p.evaluate(()=>{const s=document.getElementById('sheet');if(s&&!s.hidden)document.getElementById('f-cancel').click()});await p.waitForTimeout(400);
  await p.evaluate(id=>window.__T().viewClient(window.__S.clients.find(c=>c.id===id)),cl.id);await p.waitForTimeout(700);
  ok(/Site checklist · 3\/15/.test(await p.innerText('#cv-schk')),'the client page shows 📋 Site checklist · 3/15 ('+await p.innerText('#cv-schk')+')');
  await p.click('#cv-rms');await p.waitForTimeout(500);

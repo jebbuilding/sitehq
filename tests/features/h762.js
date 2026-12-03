@@ -41,7 +41,8 @@ const JSPDF=fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8');
  cl=await cli('Robin Notestest');
  ok(cl.jobNotes&&/Electrics:/.test(cl.jobNotes.text)&&/Saved/.test(await p.innerText('#jbn-st')),'it saves by itself as you type');
  await p.screenshot({path:'h762-notes.png'});
- await p.click('#jbn-done');await p.waitForTimeout(600);
+ await p.click('#jbn-done');await p.waitForTimeout(900);
+ ok(await p.isVisible('#cf-jbn'),'Done goes back into the enquiry');await p.evaluate(()=>{const s=document.getElementById('sheet');if(s&&!s.hidden)document.getElementById('f-cancel').click()});await p.waitForTimeout(400);
  /* the client page */
  await p.evaluate(id=>window.__T().viewClient(window.__S.clients.find(c=>c.id===id)),cl.id);await p.waitForTimeout(700);
  ok(/Job notes · 1\d words/.test(await p.innerText('#cv-jbn')),'the client page shows 🗒️ Job notes with how many words ('+await p.innerText('#cv-jbn')+')');

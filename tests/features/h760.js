@@ -84,6 +84,7 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  await p.click('#sd-pdf');await p.waitForTimeout(3000);
  const raw2=await savePdf(p,'h760-invoice.pdf');
  ok(/\(Description\) Tj/.test(raw2)&&/\(Amount due\) Tj/.test(raw2)&&/\(Total Ex VAT\) Tj/.test(raw2)&&!/\+VAT/.test(raw2)&&/660\.00/.test(raw2),'invoice PDF: costs table and the amount due box');
+ ok(!/\(Qty\) Tj/.test(raw2)&&!/\(Rate\) Tj/.test(raw2)&&!/220\.00/.test(raw2),'invoice PDF: no Qty or Rate columns, just the amount');
  }catch(e){console.log('FAIL',e.message.split('\n').slice(0,4).join(' | '));bad++;}
  await p.screenshot({path:'h760.png'});
  await b.close();console.log(bad?'h760: '+bad+' failed':'h760: all passed');process.exit(bad?1:0);})();

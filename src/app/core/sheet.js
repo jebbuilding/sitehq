@@ -22,6 +22,7 @@ export {
   setEditing,
   setFormType,
   setKindVal,
+  setSheetBackTo,
   showErr,
   touch,
 };
@@ -264,12 +265,21 @@ function showErr(t) {
     el.hidden = false;
   }
 }
+/* where closing this form goes back to – e.g. 🏠 Room by room opened from New enquiry goes back into the enquiry
+   (James, Dec 2026: "the back button … should just take me back to the stage before"). Used once, then cleared */
+let sheetBackTo = null;
+function setSheetBackTo(fn) {
+  sheetBackTo = fn || null;
+}
 function closeForm() {
   $("scrim").hidden = true;
   $("sheet").hidden = true;
   editing = null;
   formSubmit = null;
   if (S.pending) render();
+  const r = sheetBackTo;
+  sheetBackTo = null;
+  if (r) setTimeout(r, 150);
 }
 const formFoot = (del, save = "Save") => `<div class="err" id="f-err" hidden></div>
   <div class="formactions"><span>${del ? `<button type="button" class="linkdanger" id="f-del">Delete</button>` : ""}</span>

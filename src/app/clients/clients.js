@@ -13,9 +13,17 @@ import { SCHK } from "./site-check.js";
 import { srcpOptions, srcpWire } from "./source-pick.js";
 import { vdWire } from "./visit-diary.js";
 import { $, esc, iso, shortDay, toast } from "../core/helpers.js";
-import { armDelete, closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
+import {
+  armDelete,
+  closeForm,
+  formFoot,
+  openSheet,
+  setSheetBackTo,
+  showErr,
+} from "../core/sheet.js";
 import { S, applyGone, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
+import { setViewerBackTo } from "../core/viewer.js";
 import { openNotePage } from "../drawing/paving.js";
 import { scfForClient } from "../drawing/scaffold-jobs.js";
 import { wtdForClient } from "../drawing/worktop-designer.js";
@@ -258,6 +266,12 @@ const toMinCl = (t) => {
     .map(Number);
   return (h || 0) * 60 + (m || 0);
 };
+/* closing what's on top (a sheet or a full page) opens the client's enquiry form again */
+function cfArmBack(rec) {
+  const back = () => openClientForm((S.clients || []).find((x) => x.id === rec.id) || rec);
+  if ($("viewer") && !$("viewer").hidden) setViewerBackTo(back);
+  else if ($("sheet") && !$("sheet").hidden) setSheetBackTo(back);
+}
 function openClientForm(c, mode) {
   const ed = !!(c && c.id);
   mode = mode || "full";
@@ -674,10 +688,19 @@ function openClientForm(c, mode) {
               : ""),
         );
         render();
-        if (wantRms) setTimeout(() => (({ schk: SCHK, jbn: JBN })[wantRms] || RMS).open(rec), 200);
-        else if (wantWs) setTimeout(() => DWS.open(null, { client: rec }), 200);
-        else if (wantScf) setTimeout(() => scfForClient(rec), 200);
-        else if (wantWtd) setTimeout(() => wtdForClient(rec), 200);
+        /* the part opened from the enquiry (job notes, rooms, checklist, designs…) goes back into the enquiry when it's
+           closed – by Back, Cancel, Done or Save */
+        const goBack = (fn) =>
+          setTimeout(async () => {
+            try {
+              await fn();
+            } catch (e) {}
+            cfArmBack(rec);
+          }, 200);
+        if (wantRms) goBack(() => (({ schk: SCHK, jbn: JBN })[wantRms] || RMS).open(rec));
+        else if (wantWs) goBack(() => DWS.open(null, { client: rec }));
+        else if (wantScf) goBack(() => scfForClient(rec));
+        else if (wantWtd) goBack(() => wtdForClient(rec));
         else setTimeout(() => viewClient(rec), 200);
         if (
           !wantWs &&

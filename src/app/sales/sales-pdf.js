@@ -241,7 +241,7 @@ async function sdPdf(d) {
     o = o || {};
     const cQ = R - 58,
       cR = R - 29,
-      dw = cQ - 14 - (M + 2.5);
+      dw = o.noQty ? R - 32 - (M + 2.5) : cQ - 14 - (M + 2.5);
     const headRow = () => {
       doc.setFillColor(...brand);
       doc.rect(M, y - 4.6, TW, 7, "F");
@@ -658,7 +658,8 @@ async function sdPdf(d) {
         amt: sdAmt(l),
       });
     });
-    if (rows.length) costTable(rows);
+    /* invoices: just what each thing is and what it costs – no Qty or Rate columns (James, Dec 2026) */
+    if (rows.length) costTable(rows, { noQty: 1 });
     /* the totals in a box on the right, the amount due filled in the brand colour */
     const tb = [[c.vat ? "Total Ex VAT" : "Total", gbp(c.net), 1]];
     if (set.vatReg !== false)

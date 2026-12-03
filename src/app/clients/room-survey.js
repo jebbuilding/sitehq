@@ -2,7 +2,7 @@
 import { JBN } from "./job-notes.js";
 import { SCHK } from "./site-check.js";
 import { $, esc, toast } from "../core/helpers.js";
-import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
+import { closeForm, formFoot, openSheet, setSheetBackTo, showErr } from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { drawOpen, drawSaveNew } from "../drawing/drawings-tab.js";
@@ -370,6 +370,8 @@ const RMS = (() => {
               try {
                 await save(c, L);
               } catch (e) {}
+              /* opening something attached: don't jump back into the enquiry over it */
+              setSheetBackTo(null);
               closeForm();
               attOpen(c, a);
             }),

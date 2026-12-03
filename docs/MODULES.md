@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 360 files, 7312 KB, 166131 lines.
-- 3270 names declared at the top level (the shared scope); 1580 of them are used by a file other than the one that declares them.
-- 3797 file-to-file dependencies (file A uses at least one name from file B).
+- 360 files, 7314 KB, 166175 lines.
+- 3275 names declared at the top level (the shared scope); 1582 of them are used by a file other than the one that declares them.
+- 3798 file-to-file dependencies (file A uses at least one name from file B).
 - 33 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 311 files, 12 files depend on each other in a loop (directly or through other files); the other 37 files are outside any loop.
 
@@ -331,9 +331,9 @@ CLIENT MONEY: every estimate, variation and invoice for a client, on their page,
 
 CLIENTS (owner only, stored in the private todos collection as kind:"client")
 
-- 986 lines, 44 KB. Declares 17 names, 12 used elsewhere.
+- 1009 lines, 45 KB. Declares 18 names, 12 used elsewhere.
 - **Used elsewhere:** `saveClient` (20), `clStage` (15), `clAddNote` (5), `openClientForm` (4), `CL_WORK` (3), `clList` (3), `CL_STAGES` (2), `newEnquiryFor` (2), `nmSortKey` (2), `CL_SOURCE` (1), `clInitials` (1), `nmParts` (1)
-- **Uses names from 31 files:** `core/helpers.js` (5), `core/sheet.js` (5), `photos/photos.js` (5), `clients/gdpr-consent.js` (4), `clients/quick-enquiry.js` (4), `clients/address-parts.js` (3), `core/state.js` (3), `files/files.js` (3), `sites/maps-pins.js` (3), `clients/source-pick.js` (2), `files/outbox.js` (2), `photos/quick-camera.js` (2), `chat/chat.js` (1), `clients/documents.js` (1), `clients/job-notes.js` (1), `clients/portal.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/room-survey.js` (1), `clients/site-check.js` (1), `clients/visit-diary.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/storage.js` (1), `survey/door-window-survey.js` (1), `survey/glass-colours.js` (1), `survey/wood-samples.js` (1)
+- **Uses names from 32 files:** `core/sheet.js` (6), `core/helpers.js` (5), `photos/photos.js` (5), `clients/gdpr-consent.js` (4), `clients/quick-enquiry.js` (4), `clients/address-parts.js` (3), `core/state.js` (3), `files/files.js` (3), `sites/maps-pins.js` (3), `clients/source-pick.js` (2), `files/outbox.js` (2), `photos/quick-camera.js` (2), `chat/chat.js` (1), `clients/documents.js` (1), `clients/job-notes.js` (1), `clients/portal.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/room-survey.js` (1), `clients/site-check.js` (1), `clients/visit-diary.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `drawing/paving.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/storage.js` (1), `survey/door-window-survey.js` (1), `survey/glass-colours.js` (1), `survey/wood-samples.js` (1)
 - **Used by 32 files**
 
 ### `clients/documents.js`
@@ -493,9 +493,9 @@ REVIEWS: every review a client leaves, kept on the client and the job, with an o
 
 ROOM BY ROOM: a survey of a job, one card per room – what needs doing, its sizes and photos
 
-- 781 lines, 31 KB. Declares 1 names, 1 used elsewhere.
+- 783 lines, 31 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `RMS` (2)
-- **Uses names from 21 files:** `core/sheet.js` (4), `core/helpers.js` (3), `files/files.js` (3), `core/state.js` (2), `drawing/drawings-tab.js` (2), `drawing/scaffold-jobs.js` (2), `files/in-app-files.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `clients/job-notes.js` (1), `clients/site-check.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `drawing/worktop-designer.js` (1), `files/outbox.js` (1), `photos/quick-camera.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `survey/door-window-survey.js` (1), `survey/glass-colours.js` (1)
+- **Uses names from 21 files:** `core/sheet.js` (5), `core/helpers.js` (3), `files/files.js` (3), `core/state.js` (2), `drawing/drawings-tab.js` (2), `drawing/scaffold-jobs.js` (2), `files/in-app-files.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `clients/job-notes.js` (1), `clients/site-check.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `drawing/worktop-designer.js` (1), `files/outbox.js` (1), `photos/quick-camera.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `survey/door-window-survey.js` (1), `survey/glass-colours.js` (1)
 - **Used by 2 files**
 
 ### `clients/sign-offs.js`
@@ -718,8 +718,8 @@ REPORT AN ISSUE with the app
 
 SHEET (forms)
 
-- 414 lines, 14 KB. Declares 18 names, 16 used elsewhere.
-- **Used elsewhere:** `closeForm` (164), `openSheet` (164), `formFoot` (160), `showErr` (152), `armDelete` (28), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `enhanceCamera` (1), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
+- 424 lines, 14 KB. Declares 20 names, 17 used elsewhere.
+- **Used elsewhere:** `closeForm` (164), `openSheet` (164), `formFoot` (160), `showErr` (152), `armDelete` (28), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `setSheetBackTo` (2), `enhanceCamera` (1), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
 - **Uses names from 8 files:** `core/helpers.js` (3), `core/state.js` (2), `photos/quick-camera.js` (2), `core/fields.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/files.js` (1), `photos/photos.js` (1)
 - **Used by 171 files**
 
@@ -763,10 +763,10 @@ TABS & WEEK
 
 VIEWER
 
-- 24 lines, 0.7 KB. Declares 3 names, 3 used elsewhere.
-- **Used elsewhere:** `openViewer` (75), `closeViewer` (54), `initViewer` (1)
+- 32 lines, 1.0 KB. Declares 5 names, 4 used elsewhere.
+- **Used elsewhere:** `openViewer` (75), `closeViewer` (54), `initViewer` (1), `setViewerBackTo` (1)
 - **Uses names from 3 files:** `core/helpers.js` (1), `core/state.js` (1), `sites/maps-pins.js` (1)
-- **Used by 90 files**
+- **Used by 91 files**
 
 ### `drawing/beam-sheet.js`
 
@@ -2716,7 +2716,7 @@ SALES EMAIL: send an estimate, invoice or statement as an email with its PDF att
 
 SALES PDF: estimates as a letter on the letterhead, invoices with totals, VAT and CIS
 
-- 887 lines, 32 KB. Declares 9 names, 5 used elsewhere.
+- 888 lines, 32 KB. Declares 9 names, 5 used elsewhere.
 - **Used elsewhere:** `sdImgData` (12), `sdHeadLines` (5), `sdLongDate` (5), `sdPdf` (4), `sdSavePdf` (1)
 - **Uses names from 11 files:** `sales/sales-calc.js` (16), `core/helpers.js` (4), `sales/letterhead-setup.js` (4), `files/in-app-files.js` (2), `core/state.js` (1), `owner/company-details.js` (1), `photos/photos.js` (1), `safety/site-inductions.js` (1), `sales/payment-plan.js` (1), `sales/sales-settings.js` (1), `sales/terms-setup.js` (1)
 - **Used by 15 files**
