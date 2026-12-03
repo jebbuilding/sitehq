@@ -7,6 +7,7 @@ import { render } from "../core/tabs-week.js";
 import { coData } from "../owner/company-details.js";
 import { siteRec } from "../photos/photos.js";
 import { ensureSiteRec, siteLabel } from "./job-details.js";
+import { W3W } from "./w3w.js";
 export { EMG_HOSP, emgHosp, emgHtml, emgKm, emgWire };
 /* James (Nov 2026): "Site emergency procedures and hospital routes". A 🚑 In an emergency card on each site's page,
    for James and for the trades on the site, and in the site induction:
@@ -83,6 +84,7 @@ function emgHtml(site, owner) {
   ].filter(([, t]) => t);
   return `<section class="card emg-card"><div class="cardbody"><div class="checkhead"><b>🚑 In an emergency</b>${owner ? `<button type="button" class="pillbtn" id="emg-edit">✎ Edit</button>` : ""}</div>
     <a class="btn danger emg-999" href="tel:999">📞 Ring 999 first – ambulance, fire, police</a>
+    ${sr.w3w || sr.lat != null ? `<div class="emg-w3w">${sr.w3w ? `<div class="who">Tell 999 the site is at what3words</div>` : ""}${W3W.link(sr.w3w, sr.lat, sr.lon)}</div>` : ""}
     ${
       h
         ? `<div class="emg-hosp"><div class="who">Nearest A&amp;E${h.set ? "" : h.km != null ? ` · about ${Math.round(h.km * 0.621)} miles in a straight line` : ""}</div><b>${esc(h.name)}</b><div>${esc(h.addr || "")}</div>

@@ -9,6 +9,7 @@ import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId, submitJob } from "../files/outbox.js";
 import { siteRec } from "../photos/photos.js";
+import { W3W } from "./w3w.js";
 import { myName } from "../survey/door-window-survey.js";
 export {
   autoPins,
@@ -149,6 +150,7 @@ function placeOf(addr, lat, lon) {
     lat: lat != null ? +lat : null,
     lon: lon != null ? +lon : null,
     site: s || null,
+    w3w: (s && s.w3w) || "",
   };
 }
 function parseLatLon(t) {
@@ -172,7 +174,7 @@ function pinUrl(p) {
     : gmapQ(p.addr);
 }
 function pinText(p, label) {
-  return `📍 ${label || p.label || p.addr || "Location"}${p.addr && label && label !== p.addr ? " (" + p.addr + ")" : ""}\n${pinUrl(p)}${p.note ? "\n" + p.note : ""}`;
+  return `📍 ${label || p.label || p.addr || "Location"}${p.addr && label && label !== p.addr ? " (" + p.addr + ")" : ""}\n${pinUrl(p)}${p.w3w ? "\nwhat3words: ///" + p.w3w + " " + W3W.wordsUrl(p.w3w) : ""}${p.note ? "\n" + p.note : ""}`;
 }
 function hereNow() {
   return new Promise((res, rej) => {
@@ -242,11 +244,15 @@ function openPlace0(addr, lat, lon, label, cid, approxPc) {
   const holder = cl || s;
   const pins = (holder && holder.pins) || [];
   const own = ownerMode();
+  /* /// what3words: the saved 3 words, or the what3words map at the pin (sites/w3w.js) */
+  p.w3w = (holder && holder.w3w) || "";
+  const w3 = W3W.link(p.w3w, p.lat, p.lon);
   openSheet(
     `<h3 id="sheettitle">📍 ${esc(label || p.addr || "Location")}</h3>
     ${p.addr && label ? `<div class="who">${esc(p.addr)}</div>` : ""}${p.lat != null ? `<div class="mmwrap mmstatic">${miniMap(p.lat, p.lon, { label: label || p.addr, still: true })}</div><div class="who">${approxPc || (holder && holder.pinApprox) ? `Rough pin from the postcode${approxPc ? " " + esc(approxPc) : ""}. Maps will take you to the right area${own ? "; add an exact pin below for the front door" : ""}.` : `Pin: ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`}</div>` : `<div class="who">No exact pin saved${holder && own ? ". Add one below so people go to the right spot, not just the postcode." : ", so maps will search for the address."}</div>`}
     <div class="plgrid"><a class="btn primary" href="${esc(isAppleDev() ? amapQ(p.addr, p.lat != null ? q : "") : gmapQ(q))}" target="_blank" rel="noopener">🗺 Open in Maps</a><a class="btn primary" href="${esc(gmapDir(q))}" target="_blank" rel="noopener">🚗 Directions</a>
       <a class="btn" href="${esc(gmapQ(q))}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="${esc(amapQ(p.addr, p.lat != null ? q : ""))}" target="_blank" rel="noopener">Apple Maps</a></div>
+    ${w3 || (holder && own) ? `<div class="flabel">/// what3words</div>${w3 ? `<div class="plgrid">${w3}</div>` : ""}${holder && own ? W3W.editHtml(p.w3w) : ""}` : ""}
     <div class="flabel">Send this location</div>${shareBtns(p, label)}
     ${holder ? `<div class="flabel">Saved pins for this ${cl ? "client" : "site"}</div><div class="pinlist">${pins.map((x, i) => `<div class="pinrow"><button type="button" class="linkbtn pin-open" data-i="${i}">📍 <b>${esc(x.label)}</b>${x.note ? ` <span class="who">${esc(x.note)}</span>` : ""}</button>${own ? `<button type="button" class="linkdanger pin-del" data-i="${i}" aria-label="Remove ${esc(x.label)}">✕</button>` : ""}</div>`).join("") || '<div class="nothing">None yet. Useful for the site gate, parking, skip or welfare cabin.</div>'}</div>` : ""}
     <div class="actions"><button type="button" class="btn hv" id="pl-drop">📍 Drop a pin${holder && own ? (cl ? " for this client" : " for this site") : ""}</button></div>
@@ -254,6 +260,12 @@ function openPlace0(addr, lat, lon, label, cid, approxPc) {
     null,
   );
   wireShare(p, label);
+  W3W.wireEdit(async (w) => {
+    if (cl) await saveClient(Object.assign({}, cl, { w3w: w }));
+    else await S.db.doc("sites/" + s.id).update({ w3w: w });
+    if (holder) holder.w3w = w;
+    setTimeout(() => openPlace0(addr, lat, lon, label, cid, approxPc), 150);
+  });
   $("form")
     .querySelectorAll(".pin-open")
     .forEach(

@@ -350,6 +350,17 @@ function initSheet() {
         }
         return;
       }
+      /* on a phone, as its own page (our own site, or saved to the home screen): go to the link itself, so it rings
+         or opens the text straight away – a new window for it can do nothing on an iPhone (James, Dec 2026: "when they
+         click on any of the phone numbers it should ring") */
+      let top = false;
+      try {
+        top = window.top === window;
+      } catch (x) {}
+      if (top) {
+        window.location.href = href;
+        return;
+      }
       try {
         const w = window.open(href, "_blank");
         if (!w) {

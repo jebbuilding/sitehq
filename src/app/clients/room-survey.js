@@ -6,12 +6,13 @@ import { closeForm, formFoot, openSheet, setSheetBackTo, showErr } from "../core
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { drawOpen, drawSaveNew } from "../drawing/drawings-tab.js";
-import { openNotePage } from "../drawing/paving.js";
+import { npRoomDoc, openNotePage } from "../drawing/paving.js";
 import { scfAll, scfOther } from "../drawing/scaffold-jobs.js";
 import { wtdEdit } from "../drawing/worktop-designer.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
 import { getFileBlob, openFile } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
+import { openMarkup } from "../photos/mark-up.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { qcamOpen } from "../photos/quick-camera.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
@@ -228,7 +229,7 @@ const RMS = (() => {
     (r.photos || [])
       .map(
         (id) =>
-          `<span class="rms-ph"><button type="button" class="rms-phv" data-a="${esc(id)}" aria-label="Look at this photo"><img src="${blobUrl(id)}" alt="" loading="lazy"></button><button type="button" class="rms-phx" data-a="${esc(id)}" aria-label="Take this photo off">✕</button></span>`,
+          `<span class="rms-ph"><button type="button" class="rms-phv" data-a="${esc(id)}" aria-label="Look at this photo"><img src="${blobUrl(id)}" alt="" loading="lazy"></button><button type="button" class="rms-phm" data-a="${esc(id)}" aria-label="Put sizes on this photo">📏</button><button type="button" class="rms-phx" data-a="${esc(id)}" aria-label="Take this photo off">✕</button></span>`,
       )
       .join("");
   const roomHtml = (r) => `<div class="card rms-room" data-id="${esc(r.id)}">
@@ -344,6 +345,34 @@ const RMS = (() => {
             (b.onclick = () =>
               openFile(b.dataset.a, (r.name || "Room") + " photo.jpg", "image/jpeg")),
         );
+        /* 📏 sizes on a photo: the mark-up opens on ↔ Measure – drag along a wall, type 2.4 m – and the marked-up
+           photo takes the place of the plain one (James, Dec 2026) */
+        el.querySelectorAll(".rms-phm").forEach(
+          (b) =>
+            (b.onclick = () => {
+              const old = b.dataset.a;
+              read();
+              openMarkup(
+                blobUrl(old),
+                async (out) => {
+                  try {
+                    const up = await uploadFile(out, "room-sizes.jpg");
+                    const id = up && up.id ? up.id : up;
+                    r.photos = (r.photos || []).map((x) => (x === old ? id : x));
+                    el.querySelector(".rms-phs").innerHTML = phHtml(r);
+                    phWire();
+                    read();
+                    await save(c, L);
+                    toast("Sizes saved on the photo");
+                  } catch (e) {
+                    toast(uploadErr(e));
+                  }
+                },
+                "📏 Sizes – " + (r.name || "Room"),
+                { tool: "dim", done: "Save" },
+              );
+            }),
+        );
         el.querySelectorAll(".rms-phx").forEach(
           (b) =>
             (b.onclick = () => {
@@ -401,6 +430,8 @@ const RMS = (() => {
           pro: ownerMode(),
           canSend: false,
           site: c.site || "",
+          /* with the length and width in, it starts as a quick floor plan of the room to scale */
+          json: npRoomDoc({ name: r.name, l: num(r.l), w: num(r.w), site: c.site }) || undefined,
           onSave: async (res) => {
             const p = await drawSaveNew(res, { quiet: true, extra: { clientId: c.id } });
             if (!p) return;

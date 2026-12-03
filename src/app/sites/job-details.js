@@ -542,6 +542,7 @@ async function siteFromClient(c, start, finish) {
             .slice(0, 160),
       },
       c.lat != null ? { lat: c.lat, lon: c.lon, pins: c.pins || [] } : {},
+      c.w3w ? { w3w: c.w3w } : {},
     ),
   );
   const m = sjMaster(name);

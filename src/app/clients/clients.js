@@ -2,8 +2,10 @@
 import { initials } from "../chat/chat.js";
 import { apHtml, apRead, apWire } from "./address-parts.js";
 import { docPicker } from "./documents.js";
+import { EHT } from "./enquiry-heat.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
 import { JBN } from "./job-notes.js";
+import { CKW } from "./known-warn.js";
 import { ptCl } from "./portal.js";
 import { VISIT_REMIND_MIN, cfVisitBook, cfVisitRead, viewClient } from "./quick-enquiry.js";
 import { clientPdf } from "./record-pdf.js";
@@ -29,12 +31,13 @@ import { scfForClient } from "../drawing/scaffold-jobs.js";
 import { wtdForClient } from "../drawing/worktop-designer.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
 import { newId, saveOrKeep } from "../files/outbox.js";
-import { VID_MAX, audExt, audTag, vidExt, wireVoice } from "../photos/photos.js";
+import { VID_MAX, audExt, audTag, siteRec, vidExt, wireVoice } from "../photos/photos.js";
 import { qcamOk, qcamOpen } from "../photos/quick-camera.js";
 import { shrinkImage } from "../safety/training.js";
 import { syncSiteJobs } from "../sites/job-details.js";
 import { hereNow, miniMap, parseLatLon } from "../sites/maps-pins.js";
 import { siteArchiveForClient } from "../sites/storage.js";
+import { W3W } from "../sites/w3w.js";
 import { DWS } from "../survey/door-window-survey.js";
 import { GLC } from "../survey/glass-colours.js";
 import { WDS } from "../survey/wood-samples.js";
@@ -355,6 +358,7 @@ function openClientForm(c, mode) {
       .map((t) => `<option value="${esc(t)}">`)
       .join("")}</datalist>
     <div class="cfcon cfmain" id="cf-main">${nmInputs("cfm", nmParts(c), "Client")}<div class="grid2"><input id="cf-phone" type="tel" maxlength="30" placeholder="Phone" value="${esc(c.phone || "")}" aria-label="Phone"><input id="cf-email" type="email" maxlength="120" placeholder="Email" value="${esc(c.email || "")}" aria-label="Email"></div></div>
+    ${!ed ? CKW.boxHtml() : ""}
     <div class="flabel" style="margin-top:4px">Other contacts <span class="who">(partner, tenant, letting agent, site contact…)</span></div>
     <div id="cf-contacts"></div><button type="button" class="btn" id="cf-addc" style="align-self:flex-start">+ Add another contact</button>
     <div class="flabel" style="margin-top:4px">${conOnly ? "Address" : "Where the work is"}</div>
@@ -364,10 +368,12 @@ function openClientForm(c, mode) {
         <button type="button" class="linkdanger" id="cf-fhx" ${c.frontPhoto ? "" : "hidden"}>Remove</button></span></div></div>
     ${apHtml("cf", c)}
     <label for="cf-pc" class="ap-pc">Postcode<input id="cf-pc" maxlength="10" autocomplete="postal-code" value="${esc(c.postcode || "")}" placeholder="AB1 2CD" style="text-transform:uppercase"></label>
-    <details class="pindet" ${c.lat != null ? "open" : ""}><summary>📍 Add a map pin (optional)</summary>
+    <details class="pindet" ${c.lat != null || c.w3w ? "open" : ""}><summary>📍 Map pin and what3words (optional)</summary>
       <span style="display:flex;gap:6px;margin-top:6px"><input id="cf-pin" style="flex:1" value="${c.lat != null ? esc((+c.lat).toFixed(6) + ", " + (+c.lon).toFixed(6)) : ""}" placeholder="Paste from Maps, e.g. 50.6197, -3.4135" aria-label="Map pin"><button type="button" class="pillbtn" id="cf-here">📡 Here</button></span>
       <div class="mmwrap" id="cf-mm">${c.lat != null ? miniMap(c.lat, c.lon, { label: "Property", still: true }) : ""}</div>
-      <div class="who" id="cf-pinmsg">Standing at the property? Tap 📡 Here. Or in Google Maps press and hold the spot and paste the numbers.</div></details>
+      <div class="who" id="cf-pinmsg">Standing at the property? Tap 📡 Here. Or in Google Maps press and hold the spot and paste the numbers.</div>
+      <label for="cf-w3w">/// what3words (optional)<input id="cf-w3w" maxlength="80" autocapitalize="off" autocomplete="off" value="${esc(c.w3w || "")}" placeholder="e.g. filled.count.soap"></label>
+      <div class="who">The 3 words for the front door. Not sure? Pin it, save, then tap the address – /// what3words shows them.</div></details>
     <label class="inl" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" id="cf-invdiff" ${c.invAddress ? "checked" : ""}> Invoice address is different</label>
     <div id="cf-invbox" ${c.invAddress ? "" : "hidden"} class="cfinv"><label for="cf-invname">Invoice to (name or company)<input id="cf-invname" maxlength="100" value="${esc(c.invName || "")}" placeholder="e.g. Smith Lettings Ltd"></label>
       <div class="addrrow"><label for="cf-invaddr">Invoice address<input id="cf-invaddr" maxlength="300" value="${esc(String(c.invAddress || "").replace(/\s*\n\s*/g, ", "))}" placeholder="e.g. 4 High St, Exeter"></label>
@@ -387,6 +393,7 @@ function openClientForm(c, mode) {
       <label for="cf-plan">Planning / drawings<select id="cf-plan">${["", "Not needed", "Not started", "Drawings being done", "Applied", "Approved", "Building regs approved"].map((w) => `<option ${w === (c.planning || "") ? "selected" : ""}>${w || "Don't know yet"}</option>`).join("")}</select></label></div>
     ${RFL.formHtml(c)}
     <div class="grid2"><label for="cf-stage">Stage<select id="cf-stage">${CL_STAGES.map(([k, l]) => `<option value="${k}" ${k === c.stage ? "selected" : ""}>${l}</option>`).join("")}</select></label><label for="cf-quote">Estimate £ (optional)<input id="cf-quote" inputmode="decimal" maxlength="12" value="${esc(c.quote || "")}"></label></div>
+    ${EHT.formHtml(c)}
     <label for="cf-follow">Follow up on (optional)<input id="cf-follow" type="date" value="${esc(c.follow || "")}"></label>
     ${
       visOn
@@ -493,6 +500,7 @@ function openClientForm(c, mode) {
           .value.trim()
           .replace(/[£,\s]/g, ""),
         follow: $("cf-follow").value,
+        heat: EHT.read(),
         keyLoc: $("cf-keyloc").value.trim(),
         keyCode: $("cf-keycode").value.trim(),
         alarmLoc: $("cf-alarmloc").value.trim(),
@@ -501,6 +509,13 @@ function openClientForm(c, mode) {
         prop: ((c && (S.clients || []).find((x) => x.id === c.id)) || c || {}).prop || {},
         quick: false,
       });
+      /* /// what3words for the property (sites/w3w.js) */
+      const w3 = W3W.clean($("cf-w3w").value);
+      if (w3 && !W3W.ok(w3)) {
+        showErr("The what3words should be 3 words, e.g. filled.count.soap");
+        return;
+      }
+      d.w3w = w3;
       const pinV = $("cf-pin").value.trim();
       if (pinV) {
         const ll = parseLatLon(pinV);
@@ -677,6 +692,12 @@ function openClientForm(c, mode) {
           ]);
         }
         const rec = await saveClient(d);
+        /* their site gets the same /// what3words, so the trades see it too */
+        try {
+          const sr = rec.site && siteRec(rec.site);
+          if (sr && (sr.w3w || "") !== (rec.w3w || ""))
+            await S.db.doc("sites/" + sr.id).update({ w3w: rec.w3w || "" });
+        } catch (e) {}
         syncSiteJobs();
         if (gsig && gsig.gdpr) gdprAfterSave(rec);
         if (vis) await cfVisitBook(rec, vis);
@@ -788,6 +809,8 @@ function openClientForm(c, mode) {
       $("f-save").click();
       goWtd = false;
     };
+  if (!ed) CKW.wire();
+  EHT.wire();
   setTimeout(() => {
     const f = $("cf-main") && $("cf-main").querySelector(".cfm-f");
     if (f && !f.value) f.focus();

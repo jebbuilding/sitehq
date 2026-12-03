@@ -62,6 +62,14 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await t.click('#vac-wx [data-v=dry]');
  await t.click('#vac-how [data-v=hitme]');
  await t.fill('#vac-t-name','Test Driver');await t.fill('#vac-t-reg','XY99 ZZZ');await t.fill('#vac-t-insurer','Other Test Insure');
+ await t.click('#vac-tdc [data-v=yes]');ok(await t.isVisible('#vac-tdcn'),'Did they have a dash cam? Yes: ask them to keep the footage');
+ ok(!(await t.isVisible('#vac-wbox')),'no witness boxes until you say there were witnesses');
+ await t.click('#vac-wq [data-v=yes]');await t.waitForTimeout(200);
+ ok(await t.locator('.vac-wit').count()===1,'Yes: a box for a witness');
+ await t.fill('.vac-wit >> nth=0 >> .vac-wn','Test Witness');await t.fill('.vac-wit >> nth=0 >> .vac-wp','07700 900555');await t.fill('.vac-wit >> nth=0 >> .vac-ws','Test: saw them reverse');
+ await t.click('#vac-wadd');await t.fill('.vac-wit >> nth=1 >> .vac-wn','Test Second');
+ ok(await t.locator('.vac-wit').count()===2,'➕ Another witness');
+ await t.locator('#vac-wbox').scrollIntoViewIfNeeded();await t.screenshot({path:'h752-witness.png'});
  await t.fill('#vac-where','Test Road, Exmouth');await t.fill('#vac-what','Test: they reversed into the van');
  const jpg=await t.evaluate(async()=>{const c=document.createElement('canvas');c.width=200;c.height=150;c.getContext('2d').fillRect(10,10,50,50);return Array.from(new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',0.8))).arrayBuffer()))});
  await t.setInputFiles('#vac-p-plate',{name:'IMG_1.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpg)});await t.waitForTimeout(300);
@@ -73,6 +81,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await t.click('#f-save');await t.waitForTimeout(2500);
  const vr=await t.evaluate(()=>Object.entries(window.__st).filter(([k])=>/^sheets\/emp1\/signoffs\/inc-/.test(k)).map(([,v])=>v)[0]);
  ok(vr&&vr.vac.weather==='dry'&&vr.type==='incident'&&vr.kind==='vehicle'&&vr.vac.them.reg==='XY99 ZZZ'&&vr.vac.van.reg==='TE57 VAN'&&(vr.photos||[]).length===2&&vr.photoLabels[0]==='Their number plate'&&vr.photoLabels[1]==='Test dashcam','sent to James as an accident report, with their details, our van and the labelled photo');
+ ok(vr.vac.theirDashcam==='yes'&&vr.vac.wits.length===2&&vr.vac.wits[0].phone==='07700 900555'&&/Test Witness, 07700 900555, saw: Test: saw them reverse; Test Second/.test(vr.witnesses),'their dash cam and both witnesses are on the report');
  /* more photos after it's sent */
  await t.evaluate(()=>{const [k,v]=Object.entries(window.__st).find(([k])=>k.startsWith('sheets/emp1/signoffs/inc-'));window.__vi(Object.assign({who:'emp1',id:k.split('/').pop()},v),false)});await t.waitForTimeout(500);
  await t.fill('#iv-mlab','Test next day');

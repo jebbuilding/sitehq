@@ -11,6 +11,7 @@ import {
   openClientForm,
   saveClient,
 } from "./clients.js";
+import { EHT } from "./enquiry-heat.js";
 import { mjHas } from "./more-jobs.js";
 import { quickEnquiry, viewClient, viewClientAs } from "./quick-enquiry.js";
 import { clNextPlan } from "./stages-planner.js";
@@ -352,7 +353,7 @@ function clientsView() {
     const lj = last.get(c.id);
     return (
       head +
-      `<div class="abcard s-${esc(c.stage)}"><button type="button" class="abmain cl-open" data-c="${esc(c.id)}">${c.frontPhoto ? `<img class="abav abph" src="${blobUrl(c.frontPhoto)}" alt="" loading="lazy">` : `<span class="abav">${esc(clInitials(c))}</span>`}<span class="abtxt"><span class="abname"><b>${esc(c.name)}</b> <span class="tag">${esc(clStage(c.stage))}</span>${(c.moreJobs || []).length ? ` <span class="tag day">+${c.moreJobs.length} more job${c.moreJobs.length === 1 ? "" : "s"}</span>` : ""}${F.follow[1](c) ? ' <span class="tag bad">Follow up</span>' : ""}</span>
+      `<div class="abcard s-${esc(c.stage)}"><button type="button" class="abmain cl-open" data-c="${esc(c.id)}">${c.frontPhoto ? `<img class="abav abph" src="${blobUrl(c.frontPhoto)}" alt="" loading="lazy">` : `<span class="abav">${esc(clInitials(c))}</span>`}<span class="abtxt"><span class="abname"><b>${esc(c.name)}</b> <span class="tag">${esc(clStage(c.stage))}</span>${EHT.tag(c)}${(c.moreJobs || []).length ? ` <span class="tag day">+${c.moreJobs.length} more job${c.moreJobs.length === 1 ? "" : "s"}</span>` : ""}${F.follow[1](c) ? ' <span class="tag bad">Follow up</span>' : ""}</span>
       ${addr ? `<span class="abline">📍 ${esc(addr)}</span>` : ""}<span class="abline">${[c.phone ? "📞 " + esc(c.phone) : "", c.email ? "✉ " + esc(c.email) : ""].filter(Boolean).join(" · ") || '<span class="who">No contact details</span>'}</span>${(c.contacts || []).length ? `<span class="abline who">👥 Also: ${(c.contacts || []).map((x) => esc(x.name || x.phone || x.email) + (x.role ? " (" + esc(x.role) + ")" : "")).join(", ")}</span>` : ""}
       ${(() => {
         const np = clNextPlan(c);

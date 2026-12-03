@@ -469,6 +469,11 @@ function openMarkup(src, onDone, title, opts) {
         draw();
       }),
   );
+  /* start on a tool, e.g. ↔ Measure for sizes on a room photo */
+  if (opts.tool) {
+    const tb = ov.querySelector(`.mk-t[data-t="${opts.tool}"]`);
+    if (tb) tb.click();
+  }
   ov.querySelectorAll(".mk-col").forEach(
     (b) =>
       (b.onclick = () => {

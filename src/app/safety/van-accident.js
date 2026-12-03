@@ -121,12 +121,24 @@ function vacOpen() {
         .join("")}</div>
       ${inp("vac-t-owner", VAC_THEM[7][1])}
       ${inp("vac-pass", "Passengers in their vehicle (names)")}
-      ${inp("vac-wit", "Witnesses (names and phone numbers)")}
+      <div><div class="flabel">Did they have a dash cam?</div>${seg("vac-tdc", [
+        ["yes", "Yes"],
+        ["no", "No"],
+        ["dk", "Don't know"],
+      ])}</div>
+      <div class="who" id="vac-tdcn" hidden>Ask them to keep the footage – your insurer may ask for it.</div>
       <div><div class="flabel">Did the police come?</div>${seg("vac-pol", [
         ["yes", "Yes"],
         ["no", "No"],
       ])}</div>
       <div class="grid2" id="vac-polbox" hidden>${inp("vac-officer", "Officer's name and number")}${inp("vac-ref", "Police reference")}</div>
+    </section>
+    <section class="vac-sec"><h4>👀 Witnesses</h4><div class="who">Anyone who saw it – a passer-by, another driver, someone in a shop. Their details help your insurer if the other driver argues.</div>
+      <div><div class="flabel">Were there any witnesses?</div>${seg("vac-wq", [
+        ["yes", "Yes"],
+        ["no", "No"],
+      ])}</div>
+      <div id="vac-wbox" hidden><div id="vac-wits"></div><button type="button" class="btn vac-wadd" id="vac-wadd">➕ Another witness</button></div>
     </section>
     <section class="vac-sec"><h4>📷 Photos to take</h4><div class="who">Tap each one and take the photos. Get as many as you can before anything is moved – if it's safe.</div>
       ${VAC_SHOTS.map(([k, l, h]) => `<div class="vac-shot"><div class="vac-shot-h"><b>📷 ${esc(l)}</b><small class="who">${esc(h)}</small></div><label for="vac-p-${k}" class="vac-shot-l"><span class="pillbtn">📷 Add photos</span><input id="vac-p-${k}" class="vac-file" type="file" accept="image/*" multiple aria-label="Photos: ${esc(l)}"></label><small class="vac-n" id="vac-n-${k}"></small></div>`).join("")}
@@ -196,6 +208,9 @@ function vacOpen() {
           $("vac-animal").hidden = vacSeg("vac-how") !== "animal";
           $("vac-polbox").hidden = vacSeg("vac-pol") !== "yes";
           $("vac-injl").hidden = vacSeg("vac-hurt") !== "yes";
+          $("vac-tdcn").hidden = vacSeg("vac-tdc") !== "yes";
+          $("vac-wbox").hidden = vacSeg("vac-wq") !== "yes";
+          if (vacSeg("vac-wq") === "yes" && !document.querySelector(".vac-wit")) vacWitAdd();
         }),
     ),
   );
@@ -218,6 +233,7 @@ function vacOpen() {
   );
   /* more photos than the prompts ask for (James, Dec 2026: "in accident allow them to do extra photos if needed") */
   let vacX = 0;
+  $("vac-wadd").onclick = () => vacWitAdd();
   $("vac-addx").onclick = () => {
     const n = ++vacX;
     const box = document.createElement("div");
@@ -288,6 +304,31 @@ async function vacWx(lat, lon) {
     if ($("vac-wxnote")) $("vac-wxnote").hidden = false;
   } catch (e) {}
 }
+/* 👀 a witness: name, phone, address, what they saw (James, Dec 2026: "tab to add witness information if there were any") */
+function vacWitAdd() {
+  const box = $("vac-wits");
+  if (!box) return;
+  const n = box.querySelectorAll(".vac-wit").length + 1;
+  const d = document.createElement("div");
+  d.className = "card vac-wit";
+  d.innerHTML = `<b>Witness ${n}</b>
+    <label>Name<input class="vac-wn" maxlength="80" autocapitalize="words"></label>
+    <label>Phone<input class="vac-wp" type="tel" maxlength="30"></label>
+    <label>Address (if they'll give it)<input class="vac-wa" maxlength="200"></label>
+    <label>What they saw<input class="vac-ws" maxlength="300" placeholder="e.g. Saw the car pull out without looking"></label>`;
+  box.appendChild(d);
+}
+function vacWits() {
+  if (vacSeg("vac-wq") !== "yes") return [];
+  return [...document.querySelectorAll(".vac-wit")]
+    .map((d) => ({
+      name: d.querySelector(".vac-wn").value.trim(),
+      phone: d.querySelector(".vac-wp").value.trim(),
+      address: d.querySelector(".vac-wa").value.trim(),
+      saw: d.querySelector(".vac-ws").value.trim(),
+    }))
+    .filter((w) => w.name || w.phone || w.saw);
+}
 function vacSeg(id) {
   const b = $(id) && $(id).querySelector('[aria-pressed="true"]');
   return b ? b.dataset.v : "";
@@ -312,7 +353,11 @@ async function vacSave() {
     time: v("vac-time"),
     site: where,
     what: v("vac-what") || (VAC_HOW.find((x) => x[0] === how) || [, ""])[1],
-    witnesses: v("vac-wit"),
+    witnesses: vacWits()
+      .map((w) =>
+        [w.name, w.phone, w.address, w.saw ? "saw: " + w.saw : ""].filter(Boolean).join(", "),
+      )
+      .join("; "),
     action: "",
     name: (S.myProfile && S.myProfile.name) || S.ownerName || "",
     status: "open",
@@ -324,6 +369,8 @@ async function vacSave() {
         : { reg: v("vac-ourreg") },
       them,
       passengers: v("vac-pass"),
+      theirDashcam: vacSeg("vac-tdc"),
+      wits: vacWits(),
       police: vacSeg("vac-pol"),
       officer: v("vac-officer"),
       policeRef: v("vac-ref"),
@@ -433,7 +480,17 @@ function vacRows(x) {
     ["Their insurer", [t.insurer, t.policy ? "policy " + t.policy : ""].filter(Boolean).join(", ")],
     ["Vehicle owner", t.owner],
     ["Passengers", a.passengers],
-    ["Witnesses", x.witnesses],
+    [
+      "Their dash cam",
+      { yes: "Yes – asked them to keep the footage", no: "No", dk: "Don't know" }[a.theirDashcam] ||
+        "",
+    ],
+    ...((a.wits || []).length
+      ? a.wits.map((w, i) => [
+          a.wits.length > 1 ? "Witness " + (i + 1) : "Witness",
+          [w.name, w.phone, w.address, w.saw ? "Saw: " + w.saw : ""].filter(Boolean).join(" · "),
+        ])
+      : [["Witnesses", x.witnesses]]),
     [
       "Police",
       a.police === "yes"

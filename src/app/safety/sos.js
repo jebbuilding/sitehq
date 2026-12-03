@@ -11,6 +11,7 @@ import { vacOpen } from "./van-accident.js";
 import { siteLabel } from "../sites/job-details.js";
 import { onSiteNow } from "../sites/roll-call.js";
 import { EMG_HOSP, emgHosp, emgKm } from "../sites/site-emergency.js";
+import { W3W } from "../sites/w3w.js";
 export { SOS_GEO, initSos, sosAlertSync, sosShow };
 /* James (Dec 2026): "at the top of the page on the whole app and emergency sos button that brings up my details,
    emergency number and directions and there location". 🆘 SOS (top right, on every page, for James and the trades)
@@ -201,6 +202,7 @@ function sosDraw(d) {
     : "";
   const say = [
     siteAddr ? "I'm at " + siteAddr + "." : "",
+    sr.w3w ? "what3words: " + sr.w3w + "." : "",
     ll
       ? "My location is " + ll + (g.acc ? " (to about " + Math.round(g.acc) + " metres)" : "") + "."
       : "",
@@ -208,7 +210,7 @@ function sosDraw(d) {
     .filter(Boolean)
     .join(" ");
   const boss = co.phone || co.mobile || "";
-  const txt = `SOS from ${me.name || "SiteHQ"}${site ? " at " + siteLabel(site) : ""}. ${ll ? "Location: https://maps.google.com/?q=" + (g.lat.toFixed(5) + "," + g.lon.toFixed(5)) : siteAddr}`;
+  const txt = `SOS from ${me.name || "SiteHQ"}${site ? " at " + siteLabel(site) : ""}. ${ll ? "Location: https://maps.google.com/?q=" + (g.lat.toFixed(5) + "," + g.lon.toFixed(5)) : siteAddr}${sr.w3w ? " what3words: ///" + sr.w3w : ""}`;
   const ooh = [
     [co.oohName, co.oohPhone],
     [co.oohName2, co.oohPhone2],
@@ -232,6 +234,7 @@ function sosDraw(d) {
             ? `<div class="who">Finding where you are…</div>`
             : `<div class="who">The phone's location isn't available${SOS_GEO && SOS_GEO.err ? " (location is turned off for the app)" : ""}.${site ? " Use the site address above." : ""}</div>`
       }
+      ${W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w") ? `<div class="actions">${W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w")}${sr.w3w && g ? W3W.link("", g.lat, g.lon, "btn sos-w3w").replace("show the 3 words", "where I am now") : ""}</div>` : ""}
       ${say ? `<div class="sos-say"><span class="who">Read this to them:</span><br>${esc(say)}</div>` : ""}
     </section>
     <section class="sos-sec"><h4>🏥 Nearest A&amp;E</h4>
@@ -261,7 +264,7 @@ ${
     </section>
     ${
       boss || ooh.length
-        ? `<section class="sos-sec"><h4>🏢 Tell the office</h4><div class="actions">${boss && !ownerMode() ? `<a data-sos="boss" class="btn" href="tel:${esc(sosTel(boss))}">📞 Ring ${esc(bossFirst())}</a><a data-sos="text" class="btn" href="sms:${esc(sosTel(boss))}?&amp;body=${esc(encodeURIComponent(txt))}">💬 Text ${esc(bossFirst())} where you are</a>` : ""}${ooh.map(([n, t]) => `<a data-sos="ooh" class="btn" href="tel:${esc(sosTel(t))}">📞 Out of hours${n ? " – " + esc(n) : ""}</a>`).join("")}</div></section>`
+        ? `<section class="sos-sec"><h4>🏢 Tell the office</h4>${ownerMode() ? `<div class="who">Your trades see 📞 Ring ${esc(bossFirst())} and 💬 Text ${esc(bossFirst())} where you are here${boss ? " (to " + esc(boss) + ")" : ""}, and their SOS shows on your screen.</div>` : ""}<div class="actions">${boss && !ownerMode() ? `<a data-sos="boss" class="btn" href="tel:${esc(sosTel(boss))}">📞 Ring ${esc(bossFirst())}</a><a data-sos="text" class="btn" href="sms:${esc(sosTel(boss))}?&amp;body=${esc(encodeURIComponent(txt))}">💬 Text ${esc(bossFirst())} where you are</a>` : ""}${ooh.map(([n, t]) => `<a data-sos="ooh" class="btn" href="tel:${esc(sosTel(t))}">📞 Out of hours${n ? " – " + esc(n) : ""}</a>`).join("")}</div></section>`
         : ""
     }
     ${(() => {

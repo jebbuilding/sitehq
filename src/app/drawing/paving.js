@@ -115,7 +115,7 @@ import { lhLogoId } from "../sales/letterhead-setup.js";
 import { sdSaveRec, sdSet } from "../sales/sales-calc.js";
 import { siteClient } from "../sites/summary.js";
 import { DWS, myName, siteFilePicker } from "../survey/door-window-survey.js";
-export { NP_SCX, initPaving, openNotePage, pdfShow, setNpScx };
+export { NP_SCX, initPaving, npRoomDoc, openNotePage, pdfShow, setNpScx };
 /* when a download can't be saved, show the PDF in the app so it can still be viewed, printed or shared */
 function pdfShow(blob, fn) {
   const u = URL.createObjectURL(blob);
@@ -148,6 +148,72 @@ const npDims = (size, orient) => {
   const [L, Sh] = NP_SIZES[size] || NP_SIZES.A3;
   return orient === "port" ? [Sh * NP_U, L * NP_U] : [L * NP_U, Sh * NP_U];
 };
+/* 🏠 Room by room › ✏️ Draw this room, with its length and width filled in: a quick floor plan to scale – the walls,
+   the room's name and floor area, the length and width written on – ready to add doors, windows and sockets
+   (James, Dec 2026). l, w in metres; null without both */
+function npRoomDoc(o) {
+  const L = +o.l,
+    W = +o.w;
+  if (!(L > 0 && W > 0)) return null;
+  const [pw, ph] = npDims("A3", "land");
+  const sc =
+    [10, 20, 25, 50, 100, 200].find(
+      (s) =>
+        ((Math.max(L, W) * 1000) / s) * NP_U <= pw * 0.6 &&
+        ((Math.min(L, W) * 1000) / s) * NP_U <= ph * 0.6,
+    ) || 200;
+  const k = NP_U / sc;
+  const a = Math.max(L, W) * 1000 * k,
+    b = Math.min(L, W) * 1000 * k;
+  const x0 = (pw - a) / 2,
+    y0 = (ph - b) / 2 - ph * 0.04;
+  const fs = Math.round(ph * 0.02);
+  const objs = [
+    {
+      t: "room",
+      p: [
+        [x0, y0],
+        [x0 + a, y0],
+        [x0 + a, y0 + b],
+        [x0, y0 + b],
+      ],
+      name: o.name || "Room",
+      c: "#444444",
+      w: 1.4,
+      size: fs,
+    },
+    { t: "rect", a: [x0, y0], b: [x0 + a, y0 + b], c: "#111111", w: Math.max(3, 100 * k) },
+    {
+      t: "dim",
+      a: [x0, y0 - fs * 2.4],
+      b: [x0 + a, y0 - fs * 2.4],
+      c: "#e11d2a",
+      s: +Math.max(L, W).toFixed(2) + " m",
+      w: 2,
+      size: fs,
+    },
+    {
+      t: "dim",
+      a: [x0 - fs * 2.4, y0],
+      b: [x0 - fs * 2.4, y0 + b],
+      c: "#e11d2a",
+      s: +Math.min(L, W).toFixed(2) + " m",
+      w: 2,
+      size: fs,
+    },
+  ];
+  return {
+    v: 2,
+    size: "A3",
+    orient: "land",
+    scale: sc,
+    w: pw,
+    h: ph,
+    paper: "plain",
+    site: o.site || "",
+    pages: [{ name: "Page 1", objs }],
+  };
+}
 const npLineShape = (o) => o && o.t === "shape" && (NP_LINE.has(o.k) || o.k === "door");
 const npBoxy = (o) =>
   o && (["rect", "circle", "text", "img"].includes(o.t) || (o.t === "shape" && !npLineShape(o)));

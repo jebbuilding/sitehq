@@ -1142,6 +1142,7 @@ function ptManager(c) {
               Object.assign(
                 { name, project: c.work || "", client: c.name, created: Date.now() },
                 c.lat != null ? { lat: c.lat, lon: c.lon, pins: c.pins || [] } : {},
+                c.w3w ? { w3w: c.w3w } : {},
               ),
             );
         const rec = await saveClient(Object.assign({}, ptCl(c), { site: name }));
