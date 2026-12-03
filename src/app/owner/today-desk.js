@@ -244,10 +244,12 @@ const qaKeys = () => {
 /* James (Dec 2026): "i want all the tabs i have to chose from" – every tab can go in + Add too (key "tab:planner"),
    so + Add takes him straight to it */
 const qaTabs = () =>
-  OWN_TABS.map(([k, l]) => {
-    const m = String(l).match(/^(\S+)\s+(.*)$/);
-    return ["tab:" + k, m ? m[1] : "📂", m ? m[2] : l];
-  });
+  OWN_TABS.filter(([k]) => k !== "materials" /* off his menus since Nov 2026, like search */).map(
+    ([k, l]) => {
+      const m = String(l).match(/^(\S+)\s+(.*)$/);
+      return ["tab:" + k, m ? m[1] : "📂", m ? m[2] : l];
+    },
+  );
 const qaAll = () => QA_ITEMS.concat(qaTabs());
 /* Setup: tick what goes in + Add */
 function qaSetupCard() {

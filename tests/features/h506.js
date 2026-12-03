@@ -23,7 +23,7 @@ const OUT='';
  ok(await p.locator('.mer-t[data-v=orders]').count()===0,'Merchants has no Orders tab');
  /* Setup › + Add */
  await p.evaluate(()=>{window.__S.f.stab='setup';window.__S.otab='setup';window.render()});await p.waitForTimeout(400);
- ok(/What's in \+ Add/.test(await p.innerText('#main'))&&await p.locator('.qa-tick').count()===13,'Setup has "What\'s in + Add" with 13 to choose from');
+ ok(/What's in \+ Add/.test(await p.innerText('#main'))&&await p.locator('.qa-set:not(.qa-tabs) .qa-tick').count()===13&&await p.locator('.qa-tabs .qa-tick').count()>=30,'Setup has "What\'s in + Add" with 13 things to add, and every tab to choose from (Dec 2026)');
  ok(await p.isChecked('.qa-tick[value=photo]')&&!(await p.isChecked('.qa-tick[value=dw]')),'the usual nine are ticked to start with');
  await p.uncheck('.qa-tick[value=photo]');await p.check('.qa-tick[value=dw]');await p.check('.qa-tick[value=inc]');
  await p.locator('.qa-tick[value=dw]').scrollIntoViewIfNeeded();await p.screenshot({path:OUT+'qa-1-setup.png'});
@@ -39,7 +39,7 @@ const OUT='';
  await p.click('#f-cancel');await p.waitForTimeout(200);
  /* search */
  await p.evaluate(()=>{const b=document.getElementById('sr-btn');b&&b.click()});await p.waitForTimeout(300);
- const inp=await p.$('#sr-q');if(inp){await inp.fill('materials');await p.waitForTimeout(400);console.log(jm.slice(0,600));ok(!/Materials & tools/.test(await p.innerText('body')),'search doesn\'t offer Materials');}
+ const inp=await p.$('#sr-q');if(inp){await inp.fill('materials');await p.waitForTimeout(400);ok(!/Materials & tools/.test(await p.innerText('body')),'search doesn\'t offer Materials');}
  }catch(e){console.log('FAIL',e.message);bad++;}
  console.log(bad?`h506: ${bad} failed`:'h506: all passed');await b.close();process.exit(bad?1:0);
 })();
