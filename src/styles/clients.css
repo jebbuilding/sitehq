@@ -313,3 +313,8 @@
 .ap-box .ap-r1{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 .ap-box input{min-width:0}
 label.ap-pc{max-width:200px}
+.jbn-heads{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.jbn-heads .jbn-h{min-height:44px}
+textarea.jbn-text{width:100%;min-height:42vh;font-size:16px;line-height:1.5;resize:vertical}
+.jbn-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.rms-ejn{white-space:pre-wrap;max-height:40vh;overflow:auto}

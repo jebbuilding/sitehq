@@ -1,4 +1,5 @@
 /* ================= SITE CHECKLIST: the things to check at the first visit – access, services, the building ================= */
+import { PROP } from "./property-info.js";
 import { esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -36,9 +37,6 @@ const SCHK = (() => {
     [
       "🔧 Services",
       [
-        ["stop", "Stopcock", null, "Where it is – e.g. under the kitchen sink"],
-        ["gas", "Gas meter", null, "Where it is"],
-        ["fuse", "Fuse board", null, "Where it is, and how old it looks"],
         ["drain", "Drains and manholes", null, "Where they run – e.g. manhole by the back door"],
         ["util", "We can use their water, power and toilet", YN, ""],
       ],
@@ -79,6 +77,17 @@ const SCHK = (() => {
   function open(c0) {
     const c = (S.clients || []).find((x) => x.id === c0.id) || c0;
     const V = valOf(c);
+    /* the 🏠 Property services box moved here from New enquiry (James, Dec 2026). Stop cock, gas and fuse board
+       answered on the checklist before are carried into it */
+    const old = c.siteCheck || {};
+    const note = (k) => (old[k] && (old[k].note || old[k].v)) || "";
+    const prop = Object.assign(
+      {},
+      note("stop") ? { stopcock: note("stop") } : {},
+      note("gas") ? { gas: note("gas") } : {},
+      note("fuse") ? { boards: [{ where: note("fuse"), phase: "Single phase" }] } : {},
+      c.prop || {},
+    );
     const item = ([k, l, opts, ph]) => {
       const x = V[k] || {};
       return `<div class="schk-it" data-k="${k}"><div class="schk-l">${esc(l)}</div>
@@ -90,6 +99,7 @@ const SCHK = (() => {
       `<h3 id="sheettitle">📋 Site checklist – ${esc(c.name || "")}</h3>
       <div class="who">Tap an answer, add a note if it helps. Leave anything that doesn't apply.</div>
       ${GROUPS.map(([h, L]) => `<div class="card schk-grp"><b>${h}</b>${L.map(item).join("")}</div>`).join("")}
+      <div class="card schk-grp schk-prop">${PROP.formHtml(Object.assign({}, c, { prop }))}</div>
       ${formFoot(false, "Save")}`,
       async () => {
         const out = {};
@@ -99,11 +109,13 @@ const SCHK = (() => {
           const note = el.querySelector(".schk-n").value.trim();
           if (v || note) out[el.dataset.k] = { v, note };
         });
+        const pr = PROP.read() || c.prop || {};
         try {
-          await S.db.doc("todos/" + c.id).update({ siteCheck: out, updated: Date.now() });
+          await S.db.doc("todos/" + c.id).update({ siteCheck: out, prop: pr, updated: Date.now() });
           c.siteCheck = out;
+          c.prop = pr;
           const i = (S.clients || []).findIndex((x) => x.id === c.id);
-          if (i >= 0) S.clients[i] = Object.assign({}, S.clients[i], { siteCheck: out });
+          if (i >= 0) S.clients[i] = Object.assign({}, S.clients[i], { siteCheck: out, prop: pr });
           closeForm();
           toast("Site checklist saved");
           render();
@@ -112,6 +124,7 @@ const SCHK = (() => {
         }
       },
     );
+    PROP.wire();
     document.querySelectorAll(".schk-it").forEach((el) => {
       el.querySelectorAll(".schk-ch button").forEach(
         (b) =>
@@ -140,6 +153,7 @@ const SCHK = (() => {
       ]),
     ])
       .filter((g) => g[1].length)
+      .concat(PROP.lines(c).length ? [["Property services", PROP.lines(c)]] : [])
       .concat(
         asb(v)
           ? [

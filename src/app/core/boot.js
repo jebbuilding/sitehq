@@ -1,5 +1,6 @@
 /* ================= BOOT: get the platform (database, user, files, downloads), work out who is signed in, start the app ================= */
 import { initRoofing } from "../calculators/roofing.js";
+import { CHS } from "../chat/chat-seen.js";
 import { CH, initChat, renderChatHead, syncSettings } from "../chat/chat.js";
 import { initCallbacks } from "../clients/callbacks.js";
 import { initJobStory } from "../clients/job-story.js";
@@ -158,7 +159,10 @@ initOpening();
       applyGone();
       S.chatsLoaded = true;
       if (S.owner) syncSettings();
-      if (CH.open) renderChatHead();
+      if (CH.open) {
+        renderChatHead();
+        CHS.paint();
+      }
       render();
     },
     () => {},

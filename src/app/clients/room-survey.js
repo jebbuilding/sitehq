@@ -1,9 +1,12 @@
 /* ================= ROOM BY ROOM: a survey of a job, one card per room – what needs doing, its sizes and photos ================= */
+import { JBN } from "./job-notes.js";
 import { SCHK } from "./site-check.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
-import { S } from "../core/state.js";
+import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
+import { drawOpen, drawSaveNew } from "../drawing/drawings-tab.js";
+import { openNotePage } from "../drawing/paving.js";
 import { scfAll, scfOther } from "../drawing/scaffold-jobs.js";
 import { wtdEdit } from "../drawing/worktop-designer.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
@@ -99,9 +102,10 @@ const RMS = (() => {
       (wl ? ` · walls ${f1(wl)} m²` : "")
     );
   }
-  const ATT_ICON = { page: "📝", wtd: "🪨", scf: "🏗️", dws: "🪟" };
+  const ATT_ICON = { page: "📝", dw: "✏️", wtd: "🪨", scf: "🏗️", dws: "🪟" };
   const ATT_KIND = {
     page: "Notebook page",
+    dw: "Drawing",
     wtd: "Worktop design",
     scf: "Scaffold design",
     dws: "Door & window survey",
@@ -124,6 +128,15 @@ const RMS = (() => {
               : ""),
         }),
       );
+    /* drawings made for them (✏️ Draw this room, or in ✏️ Drawings on their site) */
+    (S.mine.photos || [])
+      .filter(
+        (p) =>
+          p.kind === "sketch" &&
+          p.assetId &&
+          (p.clientId === c.id || (c.site && p.site && p.site === c.site)),
+      )
+      .forEach((p) => out.push({ t: "dw", id: p.id, img: p.assetId, name: p.title || "Drawing" }));
     (S.worktops || [])
       .filter((d) => d.clientId === c.id)
       .forEach((d) => out.push({ t: "wtd", id: d.id, name: d.name || "Worktop design" }));
@@ -159,6 +172,10 @@ const RMS = (() => {
   /* open an attached page or design */
   async function attOpen(c, a) {
     if (a.t === "page") return openFile(a.id, a.name + ".png", "image/png");
+    if (a.t === "dw") {
+      const p = (S.mine.photos || []).find((x) => x.id === a.id);
+      if (p) return drawOpen(p);
+    }
     if (a.t === "wtd") {
       const d = (S.worktops || []).find((x) => x.id === a.id);
       if (d) return wtdEdit(JSON.parse(JSON.stringify(d)), false);
@@ -184,7 +201,7 @@ const RMS = (() => {
     const L = await attCands(c);
     const on = new Set((r.att || []).map((a) => a.t + ":" + a.id));
     d.innerHTML = `<div class="dimbox" role="dialog" aria-label="Attach to ${esc(r.name || "this room")}"><b>📎 Attach to ${esc(r.name || "this room")}</b>
-      ${L.length ? `<div class="who">Tap the ones that go with this room.</div><div class="rms-alist">${L.map((a) => `<button type="button" class="rms-ai" data-k="${esc(a.t + ":" + a.id)}" aria-pressed="${on.has(a.t + ":" + a.id)}">${a.t === "page" ? `<img src="${blobUrl(a.id)}" alt="" loading="lazy">` : `<span class="rms-aic">${ATT_ICON[a.t]}</span>`}<span><b>${esc(a.name)}</b><small class="who">${esc(ATT_KIND[a.t])}</small></span></button>`).join("")}</div>` : `<div class="who">Nothing to attach yet. Make a notebook page, worktop design, scaffold design or door &amp; window survey for ${esc(c.name || "them")} first (on their page, or from ✎ Edit enquiry), then attach it here.</div>`}
+      ${L.length ? `<div class="who">Tap the ones that go with this room.</div><div class="rms-alist">${L.map((a) => `<button type="button" class="rms-ai" data-k="${esc(a.t + ":" + a.id)}" aria-pressed="${on.has(a.t + ":" + a.id)}">${a.t === "page" || a.img ? `<img src="${blobUrl(a.img || a.id)}" alt="" loading="lazy">` : `<span class="rms-aic">${ATT_ICON[a.t]}</span>`}<span><b>${esc(a.name)}</b><small class="who">${esc(ATT_KIND[a.t])}</small></span></button>`).join("")}</div>` : `<div class="who">Nothing to attach yet. Tap ✏️ Draw this room, or make a notebook page, worktop design, scaffold design or door &amp; window survey for ${esc(c.name || "them")} first (on their page, or from ✎ Edit enquiry), then attach it here.</div>`}
       <div class="dimbtns"><button type="button" class="btn rms-ac">Cancel</button>${L.length ? '<button type="button" class="btn primary rms-ok">Attach</button>' : ""}</div></div>`;
     d.querySelector(".rms-ac").onclick = () => d.remove();
     d.querySelectorAll(".rms-ai").forEach(
@@ -221,7 +238,7 @@ const RMS = (() => {
       <div class="who rms-calc">${esc(calcTxt(r))}</div>
       <div class="rms-phs">${phHtml(r)}</div>
       <div class="rms-atts">${attHtml(r)}</div>
-      <div class="rms-btns"><button type="button" class="btn primary rms-cam">📷 Take photos</button><button type="button" class="btn rms-attb">📎 Attach a page or design</button><label class="btn rms-pick">🖼 Choose photos<input type="file" accept="image/*" multiple data-cam="1" aria-label="Choose photos for this room"></label><span class="who rms-up"></span></div>
+      <div class="rms-btns"><button type="button" class="btn primary rms-cam">📷 Take photos</button><button type="button" class="btn rms-drawb">✏️ Draw this room</button><button type="button" class="btn rms-attb">📎 Attach a page or design</button><label class="btn rms-pick">🖼 Choose photos<input type="file" accept="image/*" multiple data-cam="1" aria-label="Choose photos for this room"></label><span class="who rms-up"></span></div>
     </div>`;
   function open(c0) {
     const c = (S.clients || []).find((x) => x.id === c0.id) || c0;
@@ -373,6 +390,28 @@ const RMS = (() => {
           el.querySelector(".rms-atts").innerHTML = attHtml(r);
           attWire();
         });
+      /* draw the room: the drawing is kept in ✏️ Drawings (marked as theirs) and attached to this room straight away */
+      el.querySelector(".rms-drawb").onclick = () => {
+        if (!S.assets) return toast(uploadErr({ code: "not_granted" }));
+        read();
+        openNotePage({
+          title: [r.name || "Room", c.name].filter(Boolean).join(" – "),
+          pro: ownerMode(),
+          canSend: false,
+          site: c.site || "",
+          onSave: async (res) => {
+            const p = await drawSaveNew(res, { quiet: true, extra: { clientId: c.id } });
+            if (!p) return;
+            r.att = (r.att || []).concat([{ t: "dw", id: p.id, name: p.title || "Drawing" }]);
+            el.querySelector(".rms-atts").innerHTML = attHtml(r);
+            attWire();
+            read();
+            try {
+              await save(c, L);
+            } catch (e) {}
+          },
+        });
+      };
       /* photos are saved straight away, with the rooms as they are, so nothing is lost if the form is closed */
       const add = async (files) => {
         if (!files.length) return;
@@ -443,13 +482,14 @@ const RMS = (() => {
     }
     /* the site checklist answers – they can change the price (skip, scaffold, access, asbestos…) */
     const chk = SCHK.lines(c).flatMap((g) => g[1]);
-    return { rooms: out, T, chk };
+    return { rooms: out, T, chk, notes: JBN.textOf(c).trim() };
   }
   function estView(c, L) {
     const E = estText(c, L);
     const txt = [
       "For estimating – " + (c.name || "") + (c.work ? " (" + c.work + ")" : ""),
       "",
+      ...(E.notes ? ["JOB NOTES", E.notes, ""] : []),
       ...E.rooms
         .flatMap((r) => [
           r.name.toUpperCase() + (r.size ? "  " + r.size : ""),
@@ -472,6 +512,7 @@ const RMS = (() => {
     d.className = "dimask rms-estm";
     d.style.zIndex = "160";
     d.innerHTML = `<div class="dimbox rms-estb" role="dialog" aria-labelledby="rms-eh"><b id="rms-eh">🧮 For estimating – ${esc(c.name || "")}</b>
+      ${E.notes ? `<div class="rms-er"><b>🗒️ Job notes</b><div class="rms-ew rms-ejn">${esc(E.notes)}</div></div>` : ""}
       ${E.rooms
         .map(
           (
@@ -559,6 +600,32 @@ const RMS = (() => {
       y,
     );
     y += 9;
+    /* 🗒️ Job notes (clients/job-notes.js), before the rooms */
+    const jn = JBN.textOf(c).trim();
+    if (jn) {
+      room(16);
+      doc.setDrawColor(...RED);
+      doc.setLineWidth(0.4);
+      doc.line(M, y - 4, M + CW, y - 4);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.setTextColor(17, 17, 17);
+      doc.text("Job notes", M, y + 1.5);
+      y += 8;
+      doc.setFontSize(9.5);
+      for (const para of clean(jn).split("\n")) {
+        const head = /^[^:]{2,40}:$/.test(para.trim());
+        doc.setFont("helvetica", head ? "bold" : "normal");
+        doc.setTextColor(...(head ? RED : [17, 17, 17]));
+        const t = para.trim() ? doc.splitTextToSize(para, CW) : [""];
+        for (const ln of t) {
+          room(4.6);
+          doc.text(ln, M, y);
+          y += para.trim() ? 4.6 : 2.4;
+        }
+      }
+      y += 8;
+    }
     const pw = (CW - 6) / 2;
     for (const r of L) {
       const a = areas(r);
@@ -644,9 +711,14 @@ const RMS = (() => {
           doc.text(clean("- " + (ATT_KIND[a.t] || "") + ": " + a.name), M, y);
           y += 4.6;
         }
-        for (const a of at.filter((x) => x.t === "page")) {
+        for (const a of at.filter((x) => x.t === "page" || x.t === "dw")) {
           try {
-            const u = await toData(a.id);
+            const pid =
+              a.t === "dw"
+                ? ((S.mine.photos || []).find((p) => p.id === a.id) || {}).assetId
+                : a.id;
+            if (!pid) continue;
+            const u = await toData(pid);
             const pr = doc.getImageProperties(u);
             const iw = Math.min(CW, 140),
               ih = Math.min(170, (iw * pr.height) / pr.width);

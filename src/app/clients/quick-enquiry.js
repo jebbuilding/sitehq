@@ -18,6 +18,7 @@ import { CL_STAGES, clStage, openClientForm, saveClient } from "./clients.js";
 import { clDocsHtml, wireClDocs } from "./documents.js";
 import { clGdprHtml, wireClGdpr } from "./gdpr-consent.js";
 import { HOV } from "./handover.js";
+import { JBN } from "./job-notes.js";
 import { jtHtml, jtRead, jtWire } from "./job-top.js";
 import { KEY } from "./keys-log.js";
 import { mjEdit } from "./more-jobs.js";
@@ -543,7 +544,7 @@ ${clMediaHtml(c)}
     <div class="cvp-j"${J}><div class="actions" style="margin-top:12px"><button class="btn primary" id="cv-price" type="button">💷 Price this job</button><button class="btn primary" id="cv-jf" type="button">📁 Job file${(() => {
       const j = (S.jobFiles || []).find((x) => x.clientId === c.id);
       return j && (j.items || []).length ? " (" + j.items.length + ")" : "";
-    })()}</button><button class="btn" id="cv-wku" type="button">📰 Weekly update</button><button class="btn" id="cv-qcs" type="button">🧮 Quick costing</button><button class="btn" id="cv-csh" type="button">📊 Costing sheet</button><button class="btn" id="cv-sbs" type="button">◧ Keep beside</button><button class="btn" id="cv-hov" type="button">📦 Handover pack${HOV.statusTxt(c) ? " · " + esc(HOV.statusTxt(c)) : ""}</button>${["won", "onsite", "done"].includes(c.stage) && c.site ? `<button class="btn" id="cv-jrv" type="button">📝 Job review${JRV.statusTxt(c) ? " · " + esc(JRV.statusTxt(c)) : ""}</button>` : ""}<button class="btn" id="cv-card" type="button">✉️ Thank you &amp; card</button><button class="btn" id="cv-rms" type="button">🏠 Room by room${RMS.statusTxt(c) ? " · " + esc(RMS.statusTxt(c)) : ""}</button>${RMS.statusTxt(c) ? `<button class="btn" id="cv-rest" type="button">🧮 For estimating</button>` : ""}<button class="btn" id="cv-schk" type="button">📋 Site checklist${SCHK.statusTxt(c) ? " · " + esc(SCHK.statusTxt(c)) : ""}</button><button class="btn" id="cv-baf" type="button">📸 Before &amp; after${BAF.statusTxt(c) ? " · " + esc(BAF.statusTxt(c)) : ""}</button><button class="btn" id="cv-nbr" type="button">🏘 Neighbours${NBR.statusTxt(c) ? " · " + esc(NBR.statusTxt(c)) : ""}</button><button class="btn" id="cv-pdf" type="button">📄 Make PDF</button><button class="btn" id="cv-edit" type="button">✎ Edit client details</button><button class="btn ${["contact", "done", "lost"].includes(c.stage) ? "primary" : ""}" id="cv-enq" type="button">${["contact", "done", "lost"].includes(c.stage) ? "📝 New enquiry" : "✎ Edit enquiry"}</button><button class="btn" id="cv-visit" type="button">Book a visit in the planner</button></div>
+    })()}</button><button class="btn" id="cv-wku" type="button">📰 Weekly update</button><button class="btn" id="cv-qcs" type="button">🧮 Quick costing</button><button class="btn" id="cv-csh" type="button">📊 Costing sheet</button><button class="btn" id="cv-sbs" type="button">◧ Keep beside</button><button class="btn" id="cv-hov" type="button">📦 Handover pack${HOV.statusTxt(c) ? " · " + esc(HOV.statusTxt(c)) : ""}</button>${["won", "onsite", "done"].includes(c.stage) && c.site ? `<button class="btn" id="cv-jrv" type="button">📝 Job review${JRV.statusTxt(c) ? " · " + esc(JRV.statusTxt(c)) : ""}</button>` : ""}<button class="btn" id="cv-card" type="button">✉️ Thank you &amp; card</button><button class="btn" id="cv-jbn" type="button">🗒️ Job notes${JBN.statusTxt(c) ? " · " + esc(JBN.statusTxt(c)) : ""}</button><button class="btn" id="cv-rms" type="button">🏠 Room by room${RMS.statusTxt(c) ? " · " + esc(RMS.statusTxt(c)) : ""}</button>${RMS.statusTxt(c) ? `<button class="btn" id="cv-rest" type="button">🧮 For estimating</button>` : ""}<button class="btn" id="cv-schk" type="button">📋 Site checklist${SCHK.statusTxt(c) ? " · " + esc(SCHK.statusTxt(c)) : ""}</button><button class="btn" id="cv-baf" type="button">📸 Before &amp; after${BAF.statusTxt(c) ? " · " + esc(BAF.statusTxt(c)) : ""}</button><button class="btn" id="cv-nbr" type="button">🏘 Neighbours${NBR.statusTxt(c) ? " · " + esc(NBR.statusTxt(c)) : ""}</button><button class="btn" id="cv-pdf" type="button">📄 Make PDF</button><button class="btn" id="cv-edit" type="button">✎ Edit client details</button><button class="btn ${["contact", "done", "lost"].includes(c.stage) ? "primary" : ""}" id="cv-enq" type="button">${["contact", "done", "lost"].includes(c.stage) ? "📝 New enquiry" : "✎ Edit enquiry"}</button><button class="btn" id="cv-visit" type="button">Book a visit in the planner</button></div>
     ${clDocsHtml(c)}
     ${(c.recordPdfs || []).length ? `<div class="card" style="margin-top:12px;padding:10px 12px"><b>📄 Client PDFs saved to this job</b>${c.recordPdfs.map((r, i) => `<div class="attrow"><button type="button" class="incrow cv-rpo" data-i="${i}"><span class="attic" aria-hidden="true">📄</span><span><b>${esc(r.name)}</b><br><span class="who">${esc(stamp(r.at))}${r.pages ? " · " + r.pages + " page" + (r.pages === 1 ? "" : "s") : ""}</span></span></button><button type="button" class="iconbtn cv-rpd" data-i="${i}" aria-label="Download" title="Download">⬇</button><button type="button" class="iconbtn cv-rpx" data-i="${i}" aria-label="Delete" title="Delete" style="color:var(--danger)">🗑</button></div>`).join("")}</div>` : ""}
     </div><div class="cvp-p"${P}><div class="actions" style="margin-top:18px;justify-content:flex-end"><button class="btn delbtn" id="cv-delete" type="button">🗑 Delete client</button></div></div>`);
@@ -684,6 +685,11 @@ ${clMediaHtml(c)}
     $("cv-schk").onclick = () => {
       closeViewer();
       SCHK.open(c);
+    };
+  if ($("cv-jbn"))
+    $("cv-jbn").onclick = () => {
+      closeViewer();
+      JBN.open(c, () => viewClient((S.clients || []).find((x) => x.id === c.id) || c));
     };
   if ($("cv-rms"))
     $("cv-rms").onclick = () => {

@@ -27,7 +27,7 @@ import { drawShare } from "../sites/doc-visibility.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { same } from "../sites/project-pages.js";
 import { jobDraft, myName, openJobEditor } from "../survey/door-window-survey.js";
-export { drawOpen, drawView, myDrawings };
+export { drawOpen, drawSaveNew, drawView, myDrawings };
 const myDrawings = () =>
   (S.mine.photos || [])
     .filter((p) => isSketch(p) && p.assetId)
@@ -80,7 +80,9 @@ function drawView() {
         }),
     );
 }
-async function drawSaveNew(r) {
+/* o.extra: more fields for the record (e.g. clientId from 🏠 Room by room); o.quiet: just save and hand back the
+   record, without opening it */
+async function drawSaveNew(r, o = {}) {
   const now = Date.now();
   const id = newId();
   const d = {
@@ -101,6 +103,7 @@ async function drawSaveNew(r) {
     created: now,
     editedAt: now,
   };
+  Object.assign(d, o.extra || {});
   if (r.room) {
     d.pageSrc = "";
     d.roomSrc = r.src;
@@ -109,6 +112,10 @@ async function drawSaveNew(r) {
     await myDoc("photos", id).set(d);
     S.mine.photos = (S.mine.photos || []).concat([Object.assign({ id }, d)]);
     const p = Object.assign({ id }, d);
+    if (o.quiet) {
+      toast("Drawing saved – it's in ✏️ Drawings too");
+      return p;
+    }
     if (r.send && ownerMode()) {
       toast("Drawing saved");
       render();
@@ -122,6 +129,7 @@ async function drawSaveNew(r) {
       render();
       drawOpen(p);
     }
+    return p;
   } catch (e) {
     toast(uploadErr(e));
   }

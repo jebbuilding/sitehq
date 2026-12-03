@@ -204,5 +204,21 @@ const PROP = (() => {
       .querySelectorAll(".pr-card .pr-vimg")
       .forEach((im) => (im.onclick = () => openFile(im.dataset.id, "photo.jpg", "image/jpeg")));
   }
-  return { formHtml, wire, read, viewHtml, wireView };
+  /* [[label, answer]] of what's filled in, for the 🏠 Room by room PDF (through the site checklist) */
+  function lines(c) {
+    const p = (c && c.prop) || {};
+    const out = [];
+    FIELDS.slice(0, 3).forEach(([k, l]) => p[k] && out.push([l, p[k]]));
+    (p.boards || []).forEach((b, i) =>
+      out.push([
+        p.boards.length > 1 ? "Fuse board " + (i + 1) : "Fuse board",
+        [b.where, b.phase].filter(Boolean).join(" – "),
+      ]),
+    );
+    FIELDS.slice(3)
+      .concat(AREAS)
+      .forEach(([k, l]) => p[k] && out.push([l, p[k]]));
+    return out.filter((x) => x[1]);
+  }
+  return { formHtml, wire, read, viewHtml, wireView, lines };
 })();

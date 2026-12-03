@@ -3,8 +3,8 @@ import { initials } from "../chat/chat.js";
 import { apHtml, apRead, apWire } from "./address-parts.js";
 import { docPicker } from "./documents.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
+import { JBN } from "./job-notes.js";
 import { ptCl } from "./portal.js";
-import { PROP } from "./property-info.js";
 import { VISIT_REMIND_MIN, cfVisitBook, cfVisitRead, viewClient } from "./quick-enquiry.js";
 import { clientPdf } from "./record-pdf.js";
 import { RFL } from "./referrals.js";
@@ -362,12 +362,11 @@ function openClientForm(c, mode) {
     <div class="flabel" style="margin-top:4px">🔑 Keys &amp; alarm <span class="who">(only you see these)</span></div>
     <div class="grid2"><label for="cf-keyloc">Where the house key is<input id="cf-keyloc" maxlength="200" value="${esc(c.keyLoc || "")}" placeholder="e.g. Key safe by the back door"></label><label for="cf-keycode">Key safe code<input id="cf-keycode" maxlength="40" value="${esc(c.keyCode || "")}" autocomplete="off" placeholder="e.g. 4821"></label></div>
     <div class="grid2"><label for="cf-alarmloc">Where the alarm panel is<input id="cf-alarmloc" maxlength="200" value="${esc(c.alarmLoc || "")}" placeholder="e.g. Hallway cupboard, left of front door"></label><label for="cf-alarmcode">Alarm code<input id="cf-alarmcode" maxlength="40" value="${esc(c.alarmCode || "")}" autocomplete="off" placeholder="e.g. 1357"></label></div>
-    ${PROP.formHtml(c)}
     </div>
     <div id="cf-enqsec" class="cfsec" ${conOnly ? "hidden" : ""}>
     ${conOnly ? "" : `<div class="flabel" style="margin-top:6px">📝 The enquiry</div>`}
     <label for="cf-desc">What they want done<textarea id="cf-desc" maxlength="3000" style="min-height:100px" placeholder="e.g. Single-storey rear extension, about 4 m × 5 m, open-plan kitchen, roof lights">${esc(c.desc || "")}</textarea></label>
-    ${conOnly ? "" : `<div class="rms-enq"><button type="button" class="btn" id="cf-rms">🏠 Room by room${!fresh && (c.rooms || []).length ? " · " + c.rooms.length : ""}</button><button type="button" class="btn" id="cf-schk">📋 Site checklist${!fresh && SCHK.statusTxt(c) ? " · " + SCHK.statusTxt(c) : ""}</button><span class="who">🏠 For each room: what needs doing, its sizes and photos. 📋 Parking, skip, stopcock, drains, asbestos… Both save the enquiry first.</span></div>`}
+    ${conOnly ? "" : `<div class="rms-enq"><button type="button" class="btn" id="cf-rms">🏠 Room by room${!fresh && (c.rooms || []).length ? " · " + c.rooms.length : ""}</button><button type="button" class="btn" id="cf-schk">📋 Site checklist${!fresh && SCHK.statusTxt(c) ? " · " + SCHK.statusTxt(c) : ""}</button><button type="button" class="btn" id="cf-jbn">🗒️ Job notes${!fresh && JBN.statusTxt(c) ? " · " + JBN.statusTxt(c) : ""}</button><span class="who">🗒️ All your notes about the job. 🏠 For each room: what needs doing, sizes, photos and drawings. 📋 Parking, skip, the property's services, asbestos… Each saves the enquiry first.</span></div>`}
     ${ownerMode() ? `<div class="cf-cols"><span class="who">Colours and samples – pick one to add it here:</span><button type="button" class="pillbtn" id="cf-ral">🎨 RAL colours</button><button type="button" class="pillbtn" id="cf-wood">🪵 Woods</button><button type="button" class="pillbtn" id="cf-glass">🟦 Glass samples</button></div>` : ""}
     <div class="grid2"><label for="cf-budget">Budget (if they said)<input id="cf-budget" maxlength="60" value="${esc(c.budget || "")}" placeholder="e.g. £40–50k"></label><label for="cf-time">When they want it done<input id="cf-time" maxlength="80" value="${esc(c.timescale || "")}" placeholder="e.g. Spring 2027"></label></div>
     <div class="grid2"><label for="cf-src">How they found you<select id="cf-src">${srcpOptions(c.source || "")}</select></label>
@@ -484,7 +483,8 @@ function openClientForm(c, mode) {
         keyCode: $("cf-keycode").value.trim(),
         alarmLoc: $("cf-alarmloc").value.trim(),
         alarmCode: $("cf-alarmcode").value.trim(),
-        prop: PROP.read() || (c && c.prop) || {},
+        /* property services are filled in on the 📋 Site checklist (James, Dec 2026); kept as they are */
+        prop: ((c && (S.clients || []).find((x) => x.id === c.id)) || c || {}).prop || {},
         quick: false,
       });
       const pinV = $("cf-pin").value.trim();
@@ -674,7 +674,7 @@ function openClientForm(c, mode) {
               : ""),
         );
         render();
-        if (wantRms) setTimeout(() => (wantRms === "schk" ? SCHK : RMS).open(rec), 200);
+        if (wantRms) setTimeout(() => (({ schk: SCHK, jbn: JBN })[wantRms] || RMS).open(rec), 200);
         else if (wantWs) setTimeout(() => DWS.open(null, { client: rec }), 200);
         else if (wantScf) setTimeout(() => scfForClient(rec), 200);
         else if (wantWtd) setTimeout(() => wtdForClient(rec), 200);
@@ -744,6 +744,12 @@ function openClientForm(c, mode) {
   if ($("cf-schk"))
     $("cf-schk").onclick = () => {
       goRms = "schk";
+      $("f-save").click();
+      goRms = false;
+    };
+  if ($("cf-jbn"))
+    $("cf-jbn").onclick = () => {
+      goRms = "jbn";
       $("f-save").click();
       goRms = false;
     };
@@ -948,7 +954,6 @@ function openClientForm(c, mode) {
     () => ($("cf-email") ? $("cf-email").value.trim() : ""),
     () => ($("gdf-name") ? $("gdf-name").value.trim() : ""),
   );
-  PROP.wire();
   $("cf-invdiff").onchange = (e) => {
     $("cf-invbox").hidden = !e.target.checked;
   };

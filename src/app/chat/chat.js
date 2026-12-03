@@ -1,5 +1,6 @@
 /* ================= CHAT ================= */
 import { openCallSheet } from "./calls.js";
+import { CHS } from "./chat-seen.js";
 import { contactsHtml, wireChatSearch, wireContactButtons, wireContacts } from "./contacts.js";
 import { vmMsgHtml } from "./video-meet.js";
 import { ptChatMembers } from "../clients/portal-calendar.js";
@@ -44,6 +45,7 @@ export {
   openChat,
   openClientChat,
   openDM,
+  personName,
   renderChatHead,
   siteChatId,
   siteMessages,
@@ -717,6 +719,8 @@ function markRead(id) {
   clearTimeout(CH.readTimer);
   CH.readTimer = setTimeout(() => {
     if (!S.db) return;
+    /* noted on the chat too, so the sender can see it's been seen */
+    CHS.mark(id);
     const r = Object.assign({}, myReads(), { [id]: Date.now() });
     S.myProfile = Object.assign({}, S.myProfile || {}, { reads: r });
     if (S.client) {
@@ -794,13 +798,13 @@ function renderMsgs() {
           const mine = m.by === S.me;
           const canDel = !m.pending && (owner || (mine && !m.deleted));
           const hiddenText = m.deleted && !owner;
-          return `${sep}<div class="msg ${mine ? "me" : ""} ${m.deleted ? "del" : ""}" data-m="${esc(m.id)}">
+          return `${sep}<div class="msg ${mine ? "me" : ""} ${m.deleted ? "del" : ""}" data-m="${esc(m.id)}" data-at="${+m.at || 0}"${m.pending ? ' data-pending="1"' : ""}>
       ${!mine && c.kind !== "dm" ? `<div class="mname">${esc(m.byName || personName(m.by))}</div>` : ""}${m.fromChat ? `<div class="fromchat">Copied from ${esc(m.fromChat)}</div>` : ""}
       ${m.site && !hiddenText ? `<div class="mtag">${esc(m.jobTitle ? m.jobTitle + " · " + siteLabel(m.site) : siteLabel(m.site))}</div>` : ""}
       ${(m.photo || m.photoLocal) && !hiddenText ? `<img class="mimg" src="${m.photoLocal || blobUrl(m.photo)}" alt="Photo" data-id="${esc(m.photo || "")}">` : ""}${(m.video || m.videoLocal) && !hiddenText && m.voice ? `<div class="maud">🎤 ${audTag(m.videoLocal || blobUrl(m.video))}</div>` : (m.video || m.videoLocal) && !hiddenText ? `<video class="mimg mvid" src="${m.videoLocal || blobUrl(m.video)}" controls playsinline preload="metadata"></video>` : ""}
       ${hiddenText ? '<div class="mtext"><i>This message was deleted</i></div>' : m.loc ? `<button type="button" class="maplink msgloc" data-addr="${esc(m.loc.addr || "")}" ${m.loc.lat != null ? `data-lat="${m.loc.lat}" data-lon="${m.loc.lon}"` : ""} data-label="${esc(m.loc.label || "")}">📍 <b>${esc(m.loc.label || "Location")}</b><span>${esc(m.loc.addr && m.loc.addr !== m.loc.label ? m.loc.addr : m.loc.lat != null ? (+m.loc.lat).toFixed(5) + ", " + (+m.loc.lon).toFixed(5) : "")}</span><span class="who">Tap to open in maps</span></button>` : m.text ? `<div class="mtext">${esc(m.text)}</div>` : ""}${!hiddenText ? vmMsgHtml(m) : ""}
       ${m.deleted && owner ? '<div class="mdel">Deleted by the sender. Only you can see this.</div>' : ""}
-      <div class="mtime">${new Date(m.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${m.pending ? " · sending…" : ""}</div>
+      <div class="mtime">${new Date(m.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${m.pending ? " · sending…" : ""}${mine ? '<span class="mtick"></span>' : ""}</div>
       ${CH.sel === m.id && canDel ? `<div class="mact"><button type="button" class="pillbtn m-del">${owner && (m.deleted || !mine) ? "Delete for everyone" : "Delete"}</button></div>` : ""}
     </div>`;
         })
@@ -822,6 +826,8 @@ function renderMsgs() {
         renderMsgs();
       }),
   );
+  /* ✓ sent, ✓✓ seen, "Seen by …" under my last message (chat/chat-seen.js) */
+  CHS.paint();
   if (atBottom || !box.dataset.init) {
     box.scrollTop = box.scrollHeight;
     box.dataset.init = "1";
@@ -1051,6 +1057,10 @@ async function siteMessages(site) {
 /* Runs once when the app starts, called from core/boot.js. Nothing else in this file runs at load. */
 function initChat() {
   $("chat-back").onclick = closeChat;
+  /* back to the app with a chat open: it now counts as seen */
+  document.addEventListener("visibilitychange", () => {
+    if (CH.open && document.visibilityState === "visible") CHS.mark(CH.open);
+  });
   $("chat-gear").onclick = () => {
     const c = S.chats.find((x) => x.id === CH.open);
     if (!c) return;
