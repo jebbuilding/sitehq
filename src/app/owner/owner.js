@@ -29,6 +29,7 @@ import { isSketch, ownerDrawing } from "../drawing/trade-drawings.js";
 import { blobUrl, saveAsset } from "../files/files.js";
 import { newId } from "../files/outbox.js";
 import { backupCard, wireBackup } from "./backup.js";
+import { BIZT } from "./business-type.js";
 import { coData, companyCard, wireCompany } from "./company-details.js";
 import { auditFirst } from "./deletion-record.js";
 import { OFF } from "./if-im-off.js";
@@ -887,10 +888,54 @@ function ownerInvoices() {
     .filter(isInv)
     .sort((a, b) => b.sentAt - a.sentAt);
   const f = S.f.inv;
-  const list = all.filter(
-    (v) =>
-      f === "all" || (f === "open" ? (v.status || "sent") !== "paid" : (v.status || "sent") === f),
-  );
+  /* filter by person, invoice date and amount (James, Dec 2026) */
+  const fWho = S.f.invWho || "",
+    fFrom = S.f.invFrom || "",
+    fTo = S.f.invTo || "",
+    fMin = S.f.invMin || "",
+    fMax = S.f.invMax || "",
+    fSort = S.f.invSort || "new";
+  const invDay = (v) => v.invDate || (v.sentAt ? iso(new Date(v.sentAt)) : "");
+  const filtered = !!(fWho || fFrom || fTo || fMin || fMax);
+  const list = all
+    .filter(
+      (v) =>
+        f === "all" ||
+        (f === "open" ? (v.status || "sent") !== "paid" : (v.status || "sent") === f),
+    )
+    .filter((v) => !fWho || v.who === fWho)
+    .filter((v) => !fFrom || invDay(v) >= fFrom)
+    .filter((v) => !fTo || invDay(v) <= fTo)
+    .filter((v) => fMin === "" || (+v.amount || 0) >= +fMin)
+    .filter((v) => fMax === "" || (+v.amount || 0) <= +fMax)
+    .sort((a, b) =>
+      fSort === "old"
+        ? (a.sentAt || 0) - (b.sentAt || 0)
+        : fSort === "big"
+          ? (+b.amount || 0) - (+a.amount || 0)
+          : fSort === "small"
+            ? (+a.amount || 0) - (+b.amount || 0)
+            : (b.sentAt || 0) - (a.sentAt || 0),
+    );
+  const invPeople = [...new Set(all.map((v) => v.who).concat(fWho ? [fWho] : []))]
+    .filter(Boolean)
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const listTot = list.reduce((a, v) => a + (+v.amount || 0), 0);
+  const filtHtml = `<div class="filters inv-filt">
+      <label for="if-who">Person<select id="if-who"><option value="">Everyone</option>${invPeople.map((id) => `<option value="${esc(id)}"${id === fWho ? " selected" : ""}>${esc(nameOf(id))}</option>`).join("")}</select></label>
+      <label for="if-from">Invoice date from<input id="if-from" type="date" value="${esc(fFrom)}"></label>
+      <label for="if-to">Invoice date to<input id="if-to" type="date" value="${esc(fTo)}"></label>
+      <label for="if-min">Amount from £<input id="if-min" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Any" value="${esc(fMin)}"></label>
+      <label for="if-max">Amount up to £<input id="if-max" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Any" value="${esc(fMax)}"></label>
+      <label for="if-sort">Order<select id="if-sort">${[
+        ["new", "Newest first"],
+        ["old", "Oldest first"],
+        ["big", "Biggest first"],
+        ["small", "Smallest first"],
+      ]
+        .map(([k, l]) => `<option value="${k}"${k === fSort ? " selected" : ""}>${l}</option>`)
+        .join("")}</select></label></div>
+    ${filtered ? `<div class="inv-fsum"><span>Showing ${list.length} invoice${list.length === 1 ? "" : "s"} · ${gbp(listTot)}</span><button type="button" class="pillbtn" id="if-clear">✕ Clear filters</button></div>` : ""}`;
   const unpaid = all.filter((v) => (v.status || "sent") !== "paid");
   const owed = unpaid.reduce((a, v) => a + (+v.amount || 0), 0);
   /* after CIS deductions – what actually goes to them (James, Dec 2026) */
@@ -913,6 +958,7 @@ function ownerInvoices() {
         ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${f === k}">${l}</button>`,
       )
       .join("")}</div>
+    ${filtHtml}
     ${list.length ? `<div class="day">${list.map((v) => invCard(v, true, v.who)).join("")}</div>` : '<div class="empty"><strong>No invoices here</strong>Invoices from self-employed workers appear here with the date and time they were sent.</div>'}`;
   $("if")
     .querySelectorAll("button")
@@ -923,6 +969,25 @@ function ownerInvoices() {
           render();
         }),
     );
+  [
+    ["if-who", "invWho"],
+    ["if-from", "invFrom"],
+    ["if-to", "invTo"],
+    ["if-min", "invMin"],
+    ["if-max", "invMax"],
+    ["if-sort", "invSort"],
+  ].forEach(([id, k]) => {
+    $(id).onchange = () => {
+      S.f[k] = $(id).value;
+      $(id).blur();
+      render();
+    };
+  });
+  if ($("if-clear"))
+    $("if-clear").onclick = () => {
+      ["invWho", "invFrom", "invTo", "invMin", "invMax"].forEach((k) => (S.f[k] = ""));
+      render();
+    };
   wireInvoices(list, true);
 }
 function ownerSetup() {
@@ -977,6 +1042,7 @@ function ownerSetup() {
     <div class="card"><div class="cardbody" style="border:0"><b>📷 Site photos for trades</b><div class="who">Trades see a <b>Site photos</b> tab on each of their sites.</div>
       <div class="seg" id="tp-seg"><button type="button" data-v="all" aria-pressed="${(S.settings || {}).tradePhotos !== "james"}">Everyone's photos for the site</button><button type="button" data-v="james" aria-pressed="${(S.settings || {}).tradePhotos === "james"}">Only my photos (and their own)</button></div></div></div>
     ${qaSetupCard()}
+    ${BIZT.cardHtml()}
     <div class="flabel" style="margin-top:6px">My company details</div><div class="who" style="margin-bottom:6px">Shown to everyone at the top of Policies &amp; insurance.</div>
     ${companyCard()}
     ${lhCard()}
@@ -1006,6 +1072,7 @@ function ownerSetup() {
   if ($("off-reg")) $("off-reg").onclick = () => OFF.open();
   if ($("skl-reg")) $("skl-reg").onclick = () => SKL.open();
   stWire();
+  BIZT.wire();
   wireBackup();
   wireCompany();
   lhWire();

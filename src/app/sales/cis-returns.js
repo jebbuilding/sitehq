@@ -5,6 +5,7 @@ import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { uploadFile } from "../files/files.js";
+import { openBlob } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { allTeam, nameOf, teamIds } from "../owner/owner.js";
@@ -22,6 +23,7 @@ export {
   cisDown,
   cisLab,
   cisMonthOf,
+  cisOwedHmrc,
   cisPayAfter,
   cisPayments,
   cisRange,
@@ -265,6 +267,24 @@ function cisTotals(pays) {
     }),
   );
 }
+/* CIS taken off subbies and not paid to HMRC yet, over the last 13 tax months up to now – money held for HMRC, so it
+   goes in Tax › What to have put aside (James, Dec 2026). A month counts as paid once "Tax paid to HMRC" is recorded. */
+function cisOwedHmrc(today) {
+  const cur = cisMonthOf(today || iso(new Date()));
+  const keys = Array.from({ length: 13 }, (_, i) => {
+    const d = parse(cur + "-05");
+    d.setMonth(d.getMonth() - i);
+    return iso(d).slice(0, 7);
+  });
+  const months = keys
+    .map((key) => {
+      const ded = sdR2(cisTotals(cisPayments(key)).reduce((a, t) => a + t.ded, 0));
+      const paid = +((cisRec(key).hmrcPaid || {}).amt || 0);
+      return { key, ded, owed: sdR2(Math.max(0, ded - paid)) };
+    })
+    .filter((m) => m.owed > 0.005);
+  return { owed: sdR2(months.reduce((a, m) => a + m.owed, 0)), months };
+}
 async function cisSaveMonth(key, patch) {
   const rec = Object.assign({ pays: {}, extra: [] }, cisRec(key), patch, {
     kind: "cismonth",
@@ -381,13 +401,13 @@ function cisMonthView(tabs) {
       ${tots.length ? `<div class="who cis-sent">Statements: ${tots.map((t) => esc(cisSub(t.who).name) + ((rec.stmtSent || {})[t.who] ? " ✓ sent" : " – not sent yet")).join(" · ")}</div>` : ""}
       <div class="cis-acts">
         <a class="btn primary" id="cis-hmrc" href="${CIS_HMRC}" target="_blank" rel="noopener">🔗 Open HMRC CIS online</a>
-        ${tots.length ? `<button type="button" class="btn" id="cis-copy">📋 Copy the figures</button><button type="button" class="btn" id="cis-stm">📄 Statements PDF</button><button type="button" class="btn" id="cis-send">📨 Send statements to subbies</button>` : ""}
+        ${tots.length ? `<button type="button" class="btn" id="cis-copy">📋 Copy the figures</button><button type="button" class="btn" id="cis-stm">👁 See the statements</button><button type="button" class="btn" id="cis-send">📨 Send statements to subbies</button>` : ""}
         <button type="button" class="btn" id="cis-filed">${rec.filedAt ? "Change filed date" : "✔ Mark as filed"}</button>
         <button type="button" class="btn" id="cis-paidhm">${rec.hmrcPaid ? "✓ Tax paid to HMRC" : "💷 Record tax paid to HMRC"}</button>
       </div>
       <div class="who">Sign in with your Government Gateway, choose the return for the month ending ${esc(shortDay(to))}, and type in the figures above. HMRC asks you to confirm the workers are self-employed and verified. <a href="${CIS_GUIDE}" target="_blank" rel="noopener">HMRC's guide</a></div>
     </div></section>
-    <section class="card cis-stmts"><div class="cardbody"><b>📄 CIS statements</b><div class="who">For each subcontractor: this month's statement, or the whole tax year (6 April ${ty} – 5 April ${ty + 1}).</div>
+    <section class="card cis-stmts"><div class="cardbody"><b>📄 CIS statements</b><div class="who">Tap one to see it here – Download and Print are at the top. For each subcontractor: this month's statement, or the whole tax year (6 April ${ty} – 5 April ${ty + 1}).</div>
       ${tots.length ? tots.map((t) => `<div class="cis-srow" data-w="${esc(t.who)}"><span><b>${esc(cisSub(t.who).name)}</b><small>${gbp(t.gross)} paid · ${gbp(t.ded)} tax</small></span><button type="button" class="pillbtn cis-sm">📄 This month</button><button type="button" class="pillbtn cis-sy">📅 Whole year</button></div>`).join("") : '<div class="who">Nobody paid in this month.</div>'}
       <div class="cis-acts">${tots.length ? '<button type="button" class="btn" id="cis-stm2">📄 Everyone – this month</button>' : ""}<button type="button" class="btn" id="cis-yall">📅 Everyone – whole year</button></div>
     </div></section>
@@ -427,10 +447,11 @@ function cisMonthView(tabs) {
       render();
     };
   /* the statements, one subbie or everyone, this month or the tax year */
+  /* shown on screen first – Download and Print are on the viewer (James, Dec 2026: "allow me to see the statements without downloading them") */
   const pdfOut = async (fn, make) => {
     toast("Making the statement…");
     try {
-      await S.dl.save({ filename: fn, data: await make() });
+      await openBlob(await make(), fn);
     } catch (e) {
       toast("Couldn't make the statement. Check your connection.");
     }
@@ -520,10 +541,7 @@ function cisMonthView(tabs) {
     $("cis-stm").onclick = async () => {
       toast("Making the statements…");
       try {
-        await S.dl.save({
-          filename: `CIS statements ${cisLab(key)}.pdf`,
-          data: await cisStmtPdf(key, tots),
-        });
+        await openBlob(await cisStmtPdf(key, tots), `CIS statements ${cisLab(key)}.pdf`);
       } catch (e) {
         toast("Couldn't make the statements. Check your connection.");
       }
@@ -973,7 +991,7 @@ function cisYearView(tabs) {
         .join(
           "",
         )}<div class="cis-tr cis-tr4 cis-tf"><span>Total</span><span>${gbp(sel.t.gross)}</span><span>${gbp(sel.t.mat)}</span><span>${gbp(sel.t.ded)}</span></div></div>
-      <div class="cis-acts"><button type="button" class="btn" id="cis-ypdf">📄 Yearly statement PDF</button><button type="button" class="btn primary" id="cis-ysend">📨 Send yearly statement</button></div>
+      <div class="cis-acts"><button type="button" class="btn" id="cis-ypdf">👁 See the yearly statement</button><button type="button" class="btn primary" id="cis-ysend">📨 Send yearly statement</button></div>
     </div></section>`
         : ""
     }
@@ -998,10 +1016,10 @@ function cisYearView(tabs) {
     $("cis-ypdf").onclick = async () => {
       toast("Making the yearly statement…");
       try {
-        await S.dl.save({
-          filename: `CIS yearly statement ${y}-${String(y + 1).slice(2)} ${sel.s.name}.pdf`,
-          data: await cisYearPdf(y, [sel.s.id]),
-        });
+        await openBlob(
+          await cisYearPdf(y, [sel.s.id]),
+          `CIS yearly statement ${y}-${String(y + 1).slice(2)} ${sel.s.name}.pdf`,
+        );
       } catch (e) {
         toast("Couldn't make it. Check your connection.");
       }

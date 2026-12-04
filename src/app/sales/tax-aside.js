@@ -1,8 +1,9 @@
 /* ================= TAX TO PUT ASIDE: corporation or income tax on the profit so far, the VAT building up, and sole traders' quarterly figures ================= */
 import { $, esc, gbp, iso, toast } from "../core/helpers.js";
-import { render } from "../core/tabs-week.js";
+import { BIZT } from "../owner/business-type.js";
 import { ukDate } from "../safety/rams-maker.js";
-import { acCatKind, acCfg, acSaveCfg, acSums } from "./acct-data.js";
+import { acCatKind, acCfg, acSums } from "./acct-data.js";
+import { cisLab, cisOwedHmrc } from "./cis-returns.js";
 import { sdR2, sdSigned, sdTaxYear } from "./sales-calc.js";
 import { vtBoxes, vtName, vtQuarters } from "./vat-return.js";
 export { txView };
@@ -72,7 +73,8 @@ function txView(tabs) {
       ["Class 4 National Insurance", t.ni],
     ];
   }
-  const aside = sdR2(tax + Math.max(0, vq));
+  const cisH = cisOwedHmrc(today);
+  const aside = sdR2(tax + Math.max(0, vq) + cisH.owed);
   const qs = [
     [`${ty}-04-06`, `${ty}-07-05`],
     [`${ty}-07-06`, `${ty}-10-05`],
@@ -90,15 +92,16 @@ function txView(tabs) {
     return { a, b, inc: x.inc, heads, started: a <= today };
   });
   $("main").innerHTML = `<div class="ac-page">${tabs}
-    <div class="seg tx-type" id="tx-type"><button type="button" data-v="ltd" aria-pressed="${type === "ltd"}">Limited company</button><button type="button" data-v="sole" aria-pressed="${type === "sole"}">Sole trader</button></div>
+    ${type ? `<div class="tx-type"><span>🏢 <b>${esc(BIZT.label(type))}</b></span><button type="button" class="pillbtn" id="tx-setup">Change in Setup ›</button></div>` : ""}
     ${
       !type
-        ? `<div class="notice">Tap whether the business is a limited company or you're a sole trader, and it works out the tax.</div>`
+        ? `<div class="notice">Say whether the business is a limited company or you're a sole trader, in Setup, and it works out the tax.<div class="actions"><button type="button" class="btn primary" id="tx-setup">⚙️ Set it in Setup</button></div></div>`
         : `<div class="sd-boxes"><div class="sd-box ${s.profit >= 0 ? "ok" : "bad"}"><small>Profit so far this tax year</small><b>${sdSigned(s.profit)}</b><span>since 6 April ${ty}</span></div>
-      <div class="sd-box bad"><small>Put aside for tax and VAT</small><b>${gbp(aside)}</b><span>so far</span></div></div>
+      <div class="sd-box bad"><small>Put aside for tax, VAT${cisH.owed ? " and CIS" : ""}</small><b>${gbp(aside)}</b><span>so far</span></div></div>
       <section class="card"><div class="cardbody"><b>💰 What to have put aside</b>
         ${lines.map(([l, v]) => `<div class="drow"><span>${esc(l)}</span><span>${gbp(v)}</span></div>`).join("")}
         <div class="drow"><span>VAT building up this quarter (${esc(vtName(q))})</span><span>${gbp(Math.max(0, vq))}</span></div>
+        ${cisH.owed ? `<div class="drow tx-cis"><span>CIS taken off subbies, not paid to HMRC yet (${cisH.months.map((m) => esc(cisLab(m.key))).join(", ")})</span><span>${gbp(cisH.owed)}</span></div>` : ""}
         <div class="drow sd-due"><span><b>Total to keep aside</b></span><b>${gbp(aside)}</b></div>
         <div class="who">2026/27 rates, on the profit in SiteHQ so far (${s.unsorted ? s.unsorted + " bank payments not sorted yet, so it may change" : "every bank payment sorted"}). ${type === "ltd" ? "Corporation tax is due 9 months and a day after your year end; dividends you take are taxed on you separately." : "Income tax and Class 4 are paid by 31 January and 31 July (payments on account)."} A guide, not tax advice: your accountant has the final figure.</div>
       </div></section>`
@@ -124,19 +127,7 @@ function txView(tabs) {
           .join("")}</div></section>`
         : ""
     }</div>`;
-  $("tx-type")
-    .querySelectorAll("button")
-    .forEach(
-      (b) =>
-        (b.onclick = async () => {
-          try {
-            await acSaveCfg({ bizType: b.dataset.v });
-            render();
-          } catch (e) {
-            toast("Couldn't save");
-          }
-        }),
-    );
+  $("tx-setup").onclick = BIZT.goSetup;
   document.querySelectorAll(".tx-copy").forEach(
     (b) =>
       (b.onclick = async () => {

@@ -9,11 +9,12 @@ import { openFile } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { openDetails } from "./personal-details.js";
+import { isInv } from "../purchasing/materials-receipts.js";
 import { daysTo } from "../safety/expiry-dates.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { shrinkImage } from "../safety/training.js";
 import { empTypeOf } from "../sites/job-details.js";
-export { cmpDueItems, cmpEdit, cmpFirms, cmpPage, cmpPeople };
+export { cmpDueItems, cmpEdit, cmpFirms, cmpPage, cmpPeople, cmpPerson };
 /* 🏢 on the team page. Companies James adds (todos/firm-*, owner-only): name, trades, contact, phone, email, address,
    website, company, VAT and UTR numbers, CIS (gross, 20% or 30%), public and employer's liability insurance with the
    date it runs out, qualifications and schemes, day rate, notes, the insurance certificate and other documents, and
@@ -189,6 +190,9 @@ function cmpPage(kind) {
 }
 let cmpTimer = null;
 /* one self-employed person: their business details, and whether they're working for us now */
+function cmpInvCount(id) {
+  return (((S.data || {}).invoices || {})[id] || []).filter(isInv).length;
+}
 function cmpPerson(p) {
   const d = p.d;
   const row = (l, v) =>
@@ -199,7 +203,7 @@ function cmpPerson(p) {
     <div class="details">${row("Mobile", d.mobile)}${row("Email", d.email)}${row("Company it's under", d.company)}${row("Company number", d.companyNo)}${row("VAT number", d.vatNo)}${row("UTR", d.utr)}${row("Public liability", [d.plInsurer, d.plCover].filter(Boolean).join(", "))}${row("Insurance runs out", d.plExpiry ? ukDate(d.plExpiry) : "")}${row("Qualifications and schemes", d.accred)}${row("Day rate", d.dayRate ? "£" + d.dayRate : "")}${row("CSCS", d.cscs)}</div>
     ${cmpExpTag(d.plExpiry)}
     ${p.onApp ? `<div class="who">${p.now ? `Working for us now – last on site ${esc(shortDay(p.last))}.` : `Not working for us at the moment${p.last ? " – last on site " + esc(shortDay(p.last)) : ""}.`}</div>` : `<label class="inl"><input type="checkbox" id="cmp-now"${p.now ? " checked" : ""}> Working for us now</label>`}
-    <div class="dimbtns"><button type="button" class="btn primary cmp-ed">✎ Fill in or change the details</button><button type="button" class="btn cmp-x">Close</button></div></div>`;
+    <div class="dimbtns">${p.onApp && cmpInvCount(p.id) ? `<button type="button" class="btn cmp-inv">🧾 Their invoices (${cmpInvCount(p.id)})</button>` : ""}<button type="button" class="btn primary cmp-ed">✎ Fill in or change the details</button><button type="button" class="btn cmp-x">Close</button></div></div>`;
   document.body.appendChild(d2);
   d2.querySelector(".cmp-x").onclick = async () => {
     if ($("cmp-now") && !!$("cmp-now").checked !== p.now)
@@ -210,6 +214,15 @@ function cmpPerson(p) {
     d2.remove();
     render();
   };
+  if (d2.querySelector(".cmp-inv"))
+    d2.querySelector(".cmp-inv").onclick = () => {
+      d2.remove();
+      S.otab = "invoices";
+      S.f.inv = "all";
+      S.f.invWho = p.id;
+      render();
+      window.scrollTo(0, 0);
+    };
   d2.querySelector(".cmp-ed").onclick = () => {
     d2.remove();
     openDetails(p.onApp ? { id: p.id } : { off: true, rec: p.rec });

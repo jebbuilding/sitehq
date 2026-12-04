@@ -10,7 +10,8 @@ import { openFile } from "../files/in-app-files.js";
 import { newId, submitJob } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { nameOf } from "../owner/owner.js";
-import { myDetails } from "../people/personal-details.js";
+import { cmpPeople, cmpPerson } from "../people/companies.js";
+import { myDetails, openDetails } from "../people/personal-details.js";
 import { isInv } from "./materials-receipts.js";
 import { shrinkImage } from "../safety/training.js";
 import { cisPayAfter, cisRateOf, cisSubList } from "../sales/cis-returns.js";
@@ -80,7 +81,7 @@ const invRcVat = (v) => sdR2(((+v.amount || 0) - (+v.vat || 0)) * 0.2);
 function invCard(v, owner, who) {
   const st = INV_ST[v.status || "sent"] || INV_ST.sent;
   return `<div class="entry inv" data-i="${esc(v.id)}" data-w="${esc(who || "")}"><div class="main">
-    <div class="job"><span class="tag ${st[1]}">${st[0]}</span>Invoice ${esc(v.number || "")}${owner ? ` <span class="who">· ${esc(nameOf(who))}</span>` : ""}</div>
+    <div class="job"><span class="tag ${st[1]}">${st[0]}</span>Invoice ${esc(v.number || "")}${owner ? ` ${invWhoBtn(who)}` : ""}</div>
     <div class="sub">Sent ${stamp(v.sentAt)}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? ` (arrived ${stamp(v.deliveredAt)}, no signal when sent)` : ""}${v.invDate ? ` · dated ${shortDay(v.invDate)}` : ""}${v.from && v.to ? ` · work ${shortDay(v.from)} – ${shortDay(v.to)}` : ""}${v.site ? ` · ${esc(siteLabel(v.site))}` : ""}</div>
     ${v.status === "paid" && v.paidAt ? `<div class="sub">Paid ${stamp(v.paidAt)}</div>` : ""}
     ${v.notes ? `<div class="sub">${esc(v.notes)}</div>` : ""}
@@ -89,7 +90,27 @@ function invCard(v, owner, who) {
     <div class="filerow"><button type="button" class="pillbtn v-view">View details${owner ? " & stage" : ""} ›</button><button type="button" class="pillbtn v-open">Open ${esc(v.fileName || "file")}</button></div></div>
     ${v.amount ? `<div class="amt">${gbp(v.amount)}</div>` : ""}</div>`;
 }
+/* the trade's name links to their page (James, Dec 2026: "trade invoices should link to their account") */
+function invWhoBtn(who) {
+  return `<button type="button" class="inv-who" data-w="${esc(who || "")}" aria-label="Open ${esc(nameOf(who))}'s page">👤 ${esc(nameOf(who))} ›</button>`;
+}
+function invOpenPerson(who) {
+  const p = cmpPeople().find((x) => x.id === who);
+  if ($("sheet") && !$("sheet").hidden) closeForm();
+  if (p) cmpPerson(p);
+  else openDetails({ id: who });
+}
+function invWireWho(root) {
+  (root || document).querySelectorAll(".inv-who").forEach(
+    (b) =>
+      (b.onclick = (e) => {
+        e.stopPropagation();
+        invOpenPerson(b.dataset.w);
+      }),
+  );
+}
 function wireInvoices(list, owner) {
+  invWireWho($("main"));
   $("main")
     .querySelectorAll(".inv")
     .forEach((row) => {
@@ -120,7 +141,7 @@ function invDetail(v, owner, who) {
   const img = isImg(v.contentType) && v.assetId;
   openSheet(
     `<h3 id="sheettitle">Invoice ${esc(v.number || "")}</h3>
-    <div class="invhead"><div><b>${esc(owner ? nameOf(who) : "Your invoice")}</b><div class="who">${v.site ? esc(siteLabel(v.site)) : "No site given"}</div></div>${v.amount ? `<div class="invamt">${gbp(v.amount)}</div>` : ""}</div>
+    <div class="invhead"><div>${owner ? invWhoBtn(who) : "<b>Your invoice</b>"}<div class="who">${v.site ? esc(siteLabel(v.site)) : "No site given"}</div></div>${v.amount ? `<div class="invamt">${gbp(v.amount)}</div>` : ""}</div>
     ${owner ? invDedHtml(v, who) : ""}
     <div class="flabel">Stage</div>
     <ol class="invsteps">${INV_FLOW.map(([k, l, h], i) => `<li class="${i < idx || (st === "paid" && k === "paid") ? "done" : i === idx ? "cur" : ""}">${owner && k !== "sent" ? `<button type="button" class="invstep" data-s="${k}" aria-pressed="${k === st}">` : `<div class="invstep">`}<span class="dot">${i < idx || st === "paid" ? "✓" : i + 1}</span><b>${l}</b><small>${at[k] ? esc(stamp(at[k])) : esc(h)}</small>${owner && k !== "sent" ? "</button>" : "</div>"}</li>`).join("")}</ol>
@@ -142,6 +163,7 @@ function invDetail(v, owner, who) {
     <div class="formactions"><span></span><span><button type="button" class="btn" id="f-cancel">Close</button></span></div>`,
     null,
   );
+  invWireWho($("sheet"));
   $("iv-file").onclick = () => openFile(v.assetId, v.fileName || "invoice", v.contentType);
   if ($("iv-img"))
     $("iv-img").onclick = () => openFile(v.assetId, v.fileName || "invoice", v.contentType);

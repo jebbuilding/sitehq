@@ -6,6 +6,7 @@ import { render } from "../core/tabs-week.js";
 import { CUT } from "./cut-outs.js";
 import { dofHasClient, dofPage, dofStart } from "./draw-on-file.js";
 import { assetBlob, isWord, loadMammoth, saveAsset } from "./files.js";
+import { newId } from "./outbox.js";
 import { printAsset } from "./print.js";
 import {
   FVM,
@@ -32,6 +33,7 @@ export {
   keepFolder,
   loadPdfJs,
   loadScript,
+  openBlob,
   openFile,
 };
 const FC = { db: null, ids: new Set(), ready: null };
@@ -90,7 +92,16 @@ function fcPut(id, blob) {
     }
   });
 }
+/* a file made in the app (a statement, a report) shown in the viewer without saving it anywhere – openBlob() */
+const FV_MEM = new Map();
+function openBlob(blob, name) {
+  FV_MEM.clear();
+  const id = "mem:" + newId();
+  FV_MEM.set(id, blob);
+  return openFile(id, name, blob.type || "application/pdf");
+}
 async function getFileBlob(id) {
+  if (FV_MEM.has(id)) return FV_MEM.get(id);
   await fcOpen();
   const c = await fcGet(id);
   if (c) return c;
@@ -140,16 +151,19 @@ async function openFile(id, name, type) {
   $("fileview").hidden = false;
   $("fv-title").textContent = FV.name;
   $("fv-zoomlabel").textContent = "Fit";
-  $("fv-save").hidden = !ownerMode();
-  if ($("fv-del")) $("fv-del").hidden = !ownerMode();
-  if ($("fv-send")) $("fv-send").hidden = !ownerMode();
-  if ($("fv-cut")) $("fv-cut").hidden = !ownerMode();
+  const mem = FV_MEM.has(id);
+  $("fv-save").hidden = !ownerMode() && !mem;
+  if ($("fv-del")) $("fv-del").hidden = !ownerMode() || mem;
+  if ($("fv-send")) $("fv-send").hidden = !ownerMode() || mem;
+  if ($("fv-cut")) $("fv-cut").hidden = !ownerMode() || mem;
   if ($("fv-draw")) $("fv-draw").hidden = true;
   if ($("fv-page")) $("fv-page").hidden = true;
   FV.blobType = "";
   fvMsg(
     "Opening…",
-    FC.ids.has(id) ? "" : "This file is being kept in the app so it opens straight away next time.",
+    FC.ids.has(id) || mem
+      ? ""
+      : "This file is being kept in the app so it opens straight away next time.",
   );
   let blob;
   try {
@@ -226,8 +240,8 @@ async function openFile(id, name, type) {
     FV.url = URL.createObjectURL(blob);
     $("fv-body").innerHTML =
       `<div class="fvimgwrap"><span class="fvimgbox"><img id="fv-img" src="${FV.url}" alt="${esc(FV.name)}"></span></div>`;
-    if ($("fv-draw")) $("fv-draw").hidden = false;
-    if ($("fv-page")) $("fv-page").hidden = !dofHasClient();
+    if ($("fv-draw")) $("fv-draw").hidden = mem;
+    if ($("fv-page")) $("fv-page").hidden = mem || !dofHasClient();
     applyZoom();
     return;
   }
@@ -246,8 +260,8 @@ async function openFile(id, name, type) {
         .promise;
       if (gen !== FV.gen) return;
       const n = FV.pdf.numPages;
-      if ($("fv-draw")) $("fv-draw").hidden = false;
-      if ($("fv-page")) $("fv-page").hidden = !dofHasClient();
+      if ($("fv-draw")) $("fv-draw").hidden = mem;
+      if ($("fv-page")) $("fv-page").hidden = mem || !dofHasClient();
       const first = (await FV.pdf.getPage(1)).getViewport({ scale: 1 });
       $("fv-body").innerHTML =
         `<div class="fvpages" id="fv-pages">${Array.from({ length: n }, (_, i) => `<div class="fvpage" data-p="${i + 1}"><canvas class="fvbase"></canvas><canvas class="fvdet" hidden></canvas><span class="fvnum">${i + 1} / ${n}</span></div>`).join("")}</div>`;
@@ -639,7 +653,15 @@ function initInAppFiles() {
     });
     body.addEventListener("scroll", () => fvDetailSoon(), { passive: true });
   })();
-  $("fv-save").onclick = () => {
+  $("fv-save").onclick = async () => {
+    if (FV.id && FV_MEM.has(FV.id)) {
+      try {
+        await S.dl.save({ filename: FV.name, data: FV_MEM.get(FV.id) });
+      } catch (e) {
+        if (!(e && e.code === "declined")) toast("Couldn't download it");
+      }
+      return;
+    }
     if (FV.id) saveAsset(FV.id, FV.name);
   };
   if ($("fv-cut")) $("fv-cut").onclick = () => CUT.start();

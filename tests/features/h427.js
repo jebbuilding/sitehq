@@ -29,9 +29,10 @@ fs.writeFileSync('h427-est.docx',XL.CFB.write(z,{fileType:'zip',type:'buffer'}))
  XL.CFB.utils.cfb_add(z2,'/word/header1.xml',Buffer.from('<w:hdr>'+['Test Builders Ltd','1 Test Street','Exeter','','01234 567890','hello@example.com'].map(W).join('')+'</w:hdr>'));
  XL.CFB.utils.cfb_add(z2,'/word/footer1.xml',Buffer.from('<w:ftr>'+W('Builds | Extensions | Repairs')+W('VAT Number 123456789')+'</w:ftr>'));
  fs.writeFileSync('h427-lh.docx',XL.CFB.write(z2,{fileType:'zip',type:'buffer'}));}
+const seen=async(p,re)=>{const n0=await p.evaluate(()=>(window.__dl||[]).length);ok(await p.isVisible('#fileview')&&re.test(await p.innerText('#fv-title')),'shown on screen first: '+await p.innerText('#fv-title').catch(()=>''));ok(await p.isVisible('#fv-save')&&await p.isHidden('#fv-del'),'with Download (no Delete)');if(/CIS statements/.test(await p.innerText('#fv-title'))){await p.waitForTimeout(1500);await p.screenshot({path:'h783-cis-view.png'});}await p.click('#fv-save');await p.waitForTimeout(800);ok(await p.evaluate(n=>(window.__dl||[]).length===n+1,n0),'Download saves it');await p.click('#fv-close');await p.waitForTimeout(300);};
 const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=window.__dl[window.__dl.length-1];const u=new Uint8Array(await r.data.arrayBuffer());let s='';u.forEach(x=>s+=String.fromCharCode(x));return btoa(s)});fs.writeFileSync(name,Buffer.from(b64,'base64'));};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:1000}});ctx.setDefaultTimeout(8000);const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
- await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();if(u.includes('xlsx'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('xlsxpkg/package/dist/xlsx.full.min.js','utf8')});if(u.includes('jspdf'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8')});r.abort()});
+ await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();if(u.includes('pdf.worker.min'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('pdfjspkg/package/build/pdf.worker.min.js','utf8')});if(u.includes('pdf.min.js'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('pdfjspkg/package/build/pdf.min.js','utf8')});if(u.includes('xlsx'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('xlsxpkg/package/dist/xlsx.full.min.js','utf8')});if(u.includes('jspdf'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8')});r.abort()});
  const lastToast=()=>p.evaluate(()=>{const t=[...document.querySelectorAll('.toast')];return t.length?t[t.length-1].textContent:''});
  const sales=()=>p.evaluate(()=>Object.entries(window.__st).filter(([k,v])=>v&&v.kind==='sale').map(([k,v])=>Object.assign({id:k},v)));
  try{await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
@@ -142,9 +143,9 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  ok(/You pay them £1,060\.00/.test(await p.innerText('.cis-pays')),'you pay them £1,060');
  ok(await p.getAttribute('#cis-hmrc','href')==='https://www.gov.uk/use-construction-industry-scheme-online','link to HMRC CIS online');
  ok(await p.locator('.cis-srow .cis-sm').count()>=1&&await p.locator('.cis-srow .cis-sy').count()>=1,'each subbie has 📄 This month and 📅 Whole year statements');
- await p.click('.cis-srow .cis-sy');await p.waitForTimeout(2500);
+ await p.click('.cis-srow .cis-sy');await p.waitForTimeout(2500);await seen(p,/CIS yearly statement .*Sam Test/);
  ok(await p.evaluate(()=>(window.__dl||[]).some(r=>/CIS yearly statement Sam Test/.test(r.filename))),'📅 Whole year makes a yearly statement for that subbie');
- await p.click('#cis-stm');await p.waitForTimeout(2500);
+ await p.click('#cis-stm');await p.waitForTimeout(2500);await seen(p,/CIS statements/);
  dl=await p.evaluate(()=>(window.__dl||[]).map(r=>[r.filename,r.data.size]));
  ok(/CIS statements/.test(dl[dl.length-1][0]),'payment and deduction statements PDF');
  await savePdf(p,'h427-cis.pdf');
@@ -178,7 +179,7 @@ const savePdf=async(p,name)=>{const b64=await p.evaluate(async()=>{const r=windo
  await p.click('#cis-tabs button[data-v=year]');await p.waitForTimeout(300);
  await p.click('.cis-ysub[data-id=emp1]');await p.waitForTimeout(300);
  ok(/£140\.00/.test(await p.innerText('#main'))&&(await p.$$eval('.cardbody .cis-tr4',x=>x.length))>=13,'Sam\'s year: 12 tax months and a total');
- await p.click('#cis-ypdf');await p.waitForTimeout(2500);
+ await p.click('#cis-ypdf');await p.waitForTimeout(2500);await seen(p,/CIS yearly statement .* Sam Test.pdf/);
  dl=await p.evaluate(()=>(window.__dl||[]).map(r=>r.filename));
  ok(/CIS yearly statement .* Sam Test\.pdf/.test(dl[dl.length-1]),'yearly statement PDF: '+dl[dl.length-1]);
  await savePdf(p,'h427-cis-year.pdf');
