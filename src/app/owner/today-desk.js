@@ -251,44 +251,63 @@ const qaTabs = () =>
     },
   );
 const qaAll = () => QA_ITEMS.concat(qaTabs());
-/* Setup: tick what goes in + Add */
+/* Setup: tick what goes in + Add. James (Dec 2026): "every time i try to untick a box it re ticks itself" – the Setup page is
+   redrawn whenever a live update comes in (settings, the forecast…), which put the boxes back to what was saved. Now what he's
+   ticked is kept through a redraw (qaDraft) and each tick saves itself a moment later. */
+let qaDraft = null;
+let qaSaveT = 0;
 function qaSetupCard() {
-  const on = new Set(qaKeys());
+  const on = new Set(qaDraft || qaKeys());
   const tick = ([k, i, l]) =>
     `<label class="inl"><input type="checkbox" class="qa-tick" value="${esc(k)}"${on.has(k) ? " checked" : ""}> ${i} ${esc(l)}</label>`;
-  return `<div class="card"><div class="cardbody" style="border:0"><b>➕ What's in + Add</b><div class="who">Tick what you want when you tap <b>+ Add</b>.</div>
+  return `<div class="card"><div class="cardbody" style="border:0"><b>➕ What's in + Add</b><div class="who">Tick what you want when you tap <b>+ Add</b>. Each tick saves itself.</div>
     <div class="flabel">Add something</div>
     <div class="qa-set">${QA_ITEMS.map(tick).join("")}</div>
     <div class="flabel">Open a tab</div>
     <div class="qa-set qa-tabs">${qaTabs().map(tick).join("")}</div>
     <div><button class="btn primary" id="qa-save" type="button">Save + Add</button></div></div></div>`;
 }
+async function qaSaveKeys(keys) {
+  try {
+    await S.db.doc("settings/app").update({ qaItems: keys, qaItemsV: 3 });
+  } catch (e) {
+    await S.db
+      .doc("settings/app")
+      .set(Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 3 }));
+  }
+  S.settings = Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 3 });
+  /* saved: the next redraw can show the saved list again, unless he's ticked something else meanwhile */
+  if (qaDraft && qaDraft.join() === keys.join()) qaDraft = null;
+}
 function qaSetupWire() {
   if (!$("qa-save")) return;
-  $("qa-save").onclick = async () => {
-    const keys = [...document.querySelectorAll(".qa-tick:checked")].map((x) => x.value);
+  const now = () => [...document.querySelectorAll(".qa-tick:checked")].map((x) => x.value);
+  const save = async (said) => {
+    clearTimeout(qaSaveT);
+    const keys = qaDraft || now();
     if (!keys.length) {
       toast("Tick at least one");
       return;
     }
-    $("qa-save").disabled = true;
+    if ($("qa-save")) $("qa-save").disabled = true;
     try {
-      await S.db.doc("settings/app").update({ qaItems: keys, qaItemsV: 3 });
-    } catch (e) {
-      try {
-        await S.db
-          .doc("settings/app")
-          .set(Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 3 }));
-      } catch (x) {
-        toast("Couldn't save. Check your connection.");
-        $("qa-save").disabled = false;
-        return;
-      }
+      await qaSaveKeys(keys);
+      if (said) toast("+ Add saved");
+    } catch (x) {
+      toast("Couldn't save. Check your connection.");
     }
-    S.settings = Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 3 });
-    toast("+ Add saved");
-    $("qa-save").disabled = false;
+    if ($("qa-save")) $("qa-save").disabled = false;
   };
+  document.querySelectorAll(".qa-tick").forEach(
+    (t) =>
+      (t.onchange = () => {
+        qaDraft = now();
+        clearTimeout(qaSaveT);
+        if (qaDraft.length) qaSaveT = setTimeout(() => save(true), 700);
+        else toast("Tick at least one");
+      }),
+  );
+  $("qa-save").onclick = () => save(true);
 }
 function qaOpen() {
   const d = document.createElement("div");

@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 367 files, 7374 KB, 167554 lines.
-- 3298 names declared at the top level (the shared scope); 1593 of them are used by a file other than the one that declares them.
+- 367 files, 7376 KB, 167590 lines.
+- 3301 names declared at the top level (the shared scope); 1593 of them are used by a file other than the one that declares them.
 - 3860 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 314 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -1556,7 +1556,7 @@ TODAY CARDS: chat and sites on the Today page
 
 TODAY DESK: This week, Today's jobs, On site now, and the + Add sheet
 
-- 339 lines, 14 KB. Declares 15 names, 7 used elsewhere.
+- 358 lines, 15 KB. Declares 18 names, 7 used elsewhere.
 - **Used elsewhere:** `qaOpen` (1), `qaSetupCard` (1), `qaSetupWire` (1), `tdDeskWire` (1), `tdjCard` (1), `tdoCard` (1), `tdwCard` (1)
 - **Uses names from 21 files:** `core/helpers.js` (7), `owner/owner.js` (3), `clients/clients.js` (2), `core/state.js` (2), `owner/today.js` (2), `sites/job-details.js` (2), `sites/project-pages.js` (2), `clients/quick-enquiry.js` (1), `core/tabs-week.js` (1), `owner/quick-notes.js` (1), `photos/photos.js` (1), `planner/board.js` (1), `planner/time-off.js` (1), `safety/accidents.js` (1), `sales/sales-edit.js` (1), `sales/variations.js` (1), `sites/go-site.js` (1), `sites/roll-call.js` (1), `sites/summary.js` (1), `timesheets/day-work.js` (1), `timesheets/time.js` (1)
 - **Used by 2 files**
@@ -2024,7 +2024,7 @@ PLANNER & TIME OFF
 
 TOOLS REGISTER: every power tool and hand tool with its photos, receipt, serial number and value – who has it, which van – and a PDF for the insurance
 
-- 1075 lines, 45 KB. Declares 2 names, 2 used elsewhere.
+- 1092 lines, 46 KB. Declares 2 names, 2 used elsewhere.
 - **Used elsewhere:** `TLR` (7), `initToolSync` (1)
 - **Uses names from 15 files:** `core/helpers.js` (7), `files/files.js` (5), `files/in-app-files.js` (3), `files/outbox.js` (3), `owner/owner.js` (3), `core/state.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `owner/company-details.js` (1), `owner/deleted-items.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1)
 - **Used by 8 files**

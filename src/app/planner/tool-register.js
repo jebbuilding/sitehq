@@ -134,7 +134,10 @@ const TLR = (() => {
   const heldBy = (id) => all().filter((t) => t.who === id && !GONE.includes(t.status));
   const onVan = (v) => all().filter((t) => t.van === v && !GONE.includes(t.status));
   /* the list */
-  let st = { g: "who", q: "", gone: false, sel: new Set() };
+  /* James (Dec 2026): "i need the power tools list for insurance … tick all the ones i want and a group of them like
+     everything that van or trade had" – 🔌 Power tools only, ☑ Tick all shown and Clear ticks */
+  const POWER = ["battery", "mains", "v110"];
+  let st = { g: "who", q: "", gone: false, pw: false, sel: new Set() };
   function open(opt) {
     if (opt && opt.g) st.g = opt.g;
     draw();
@@ -145,6 +148,7 @@ const TLR = (() => {
     return all().filter(
       (t) =>
         (st.gone || !GONE.includes(t.status)) &&
+        (!st.pw || POWER.includes(t.cat)) &&
         (!f ||
           [
             t.name,
@@ -179,7 +183,8 @@ const TLR = (() => {
       <div class="actions"><button type="button" class="btn primary" id="tlr-add">＋ Add a tool</button><button type="button" class="btn" id="tlr-pdf">📄 PDF${selN ? " of " + selN + " ticked" : " of all shown"}</button><button type="button" class="btn" id="tlr-csv">⬇ CSV</button><button type="button" class="btn" id="tlr-tax">🧾 Bought this tax year</button></div>
       <input id="tlr-q" type="search" placeholder="Find: name, make, serial number, who…" value="${esc(st.q)}" aria-label="Find a tool">
       <div class="seg tlr-gs" role="group" aria-label="Group by">${GROUPS.map(([k, l]) => `<button type="button" class="tlr-g" data-g="${k}" aria-pressed="${st.g === k}">${l}</button>`).join("")}</div>
-      <label class="inl"><input type="checkbox" id="tlr-gone"${st.gone ? " checked" : ""}> Show sold and scrapped ones</label>
+      <label class="inl"><input type="checkbox" id="tlr-pw"${st.pw ? " checked" : ""}> 🔌 Power tools only</label> <label class="inl"><input type="checkbox" id="tlr-gone"${st.gone ? " checked" : ""}> Show sold and scrapped ones</label>
+      <div class="actions tlr-ticks"><button type="button" class="btn" id="tlr-all">☑ Tick all shown</button><button type="button" class="btn" id="tlr-none"${selN ? "" : " disabled"}>Clear ticks</button><span class="who">${selN ? selN + " ticked – 📄 PDF makes one of just those" : "Tick tools, or a whole group with its Tick button, then 📄 PDF"}</span></div>
       ${
         order
           .map(
@@ -217,6 +222,18 @@ const TLR = (() => {
           el.setSelectionRange(el.value.length, el.value.length);
         }
       }, 300);
+    };
+    $("tlr-pw").onchange = (e) => {
+      st.pw = e.target.checked;
+      draw();
+    };
+    $("tlr-all").onclick = () => {
+      L.forEach((t) => st.sel.add(key(t)));
+      draw();
+    };
+    $("tlr-none").onclick = () => {
+      st.sel.clear();
+      draw();
     };
     $("tlr-gone").onchange = (e) => {
       st.gone = e.target.checked;
