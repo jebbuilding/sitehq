@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 367 files, 7376 KB, 167590 lines.
+- 367 files, 7377 KB, 167631 lines.
 - 3301 names declared at the top level (the shared scope); 1593 of them are used by a file other than the one that declares them.
 - 3860 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
@@ -2024,7 +2024,7 @@ PLANNER & TIME OFF
 
 TOOLS REGISTER: every power tool and hand tool with its photos, receipt, serial number and value – who has it, which van – and a PDF for the insurance
 
-- 1092 lines, 46 KB. Declares 2 names, 2 used elsewhere.
+- 1133 lines, 47 KB. Declares 2 names, 2 used elsewhere.
 - **Used elsewhere:** `TLR` (7), `initToolSync` (1)
 - **Uses names from 15 files:** `core/helpers.js` (7), `files/files.js` (5), `files/in-app-files.js` (3), `files/outbox.js` (3), `owner/owner.js` (3), `core/state.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `owner/company-details.js` (1), `owner/deleted-items.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1)
 - **Used by 8 files**
