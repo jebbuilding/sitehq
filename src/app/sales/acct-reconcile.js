@@ -133,6 +133,26 @@ function acJobWhy(t, all) {
       .sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0];
     if (ord)
       return { site: ord.site, why: `order ${ord.number || ""} to ${ord.supName || "them"}` };
+    /* hired-in kit: the hire check (📋 Reports) says which job it went to (James, Dec 2026: hire costs onto jobs) */
+    if (t.cat === "hire" || !t.cat) {
+      const hc = allTeam("checks")
+        .filter((c) => c.kind === "hire" && c.site && live.has(c.site) && c.hireCo)
+        .map((c) =>
+          Object.assign({ d: c.date || (c.created > 1 ? iso(new Date(c.created)) : "") }, c),
+        )
+        .filter((c) => c.d && c.d <= t.date && acrDays(c.d, t.date) <= 45)
+        .filter((c) =>
+          acrKey(c.hireCo)
+            .split(" ")
+            .some((w) => w.length >= 3 && words.includes(w)),
+        )
+        .sort((a, b) => b.d.localeCompare(a.d));
+      if (hc.length && hc.every((c) => c.site === hc[0].site))
+        return {
+          site: hc[0].site,
+          why: `hire check: ${hc[0].asset || "kit"} from ${hc[0].hireCo}`,
+        };
+    }
   }
   if (!["mat", "hire", "tools", "oexp", "", undefined].includes(t.cat)) return null;
   const on = (who) =>
