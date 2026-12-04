@@ -13,7 +13,7 @@ import { shrinkImage } from "../safety/training.js";
 import { lhFinish, lhFrame } from "../sales/letterhead-setup.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
-export { wtdEdit, wtdForClient, wtdForSite, wtdHome };
+export { wtdEdgeFix, wtdEdit, wtdForClient, wtdForSite, wtdHome };
 /* James (Nov 2026): "In drawing tab I need to be able to design worktops to send to manufacturers", then "cut out
    positions, measurements, hole placement and sizes … thickness, types … edges details all on my pdf to send out to the
    clients and manufacture … circles and other shapes … backsplashes and upstands with the details for them, and window
