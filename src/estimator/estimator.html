@@ -585,6 +585,12 @@ function resolve(it){
   return {desc:it.desc||base.desc,unit:base.unit||it.unit||"item",section:it.section||base.section||"Other",trade:base.trade||"NA",
     hrs:+base.hrs||0,mat:matBase+matExtra,matBase,matExtra,plant:+base.plant||0,src:lib?"lib":(it.ai?"ai":"man"),live:lv?(lv.locked?"lock":"live"):""};
 }
+/* PC and provisional sums (James, Dec 2026: "In estimates and estimator i need to be able to say its a PC Sum"): a line's
+   it.al – "pc" a PC (prime cost) sum, "ps" a provisional sum; priced the same, marked on the estimate, the quote and the PDF,
+   with the allowances listed under the total. Same names as SiteHQ's own estimates. */
+const AL_NAMES={pc:"PC sum",ps:"Provisional sum"};
+const AL_NOTE="PC (prime cost) and provisional sums are allowances: the final account uses the actual cost, up or down.";
+function alLines(Q){const out=[];Q.forEach(sec=>sec.lines.forEach(l=>{if(l.al&&AL_NAMES[l.al])out.push(l)}));return out}
 function lineCost(it){
   const r=resolve(it),q=+it.qty||0,f=+S.rates.region||1;
   const rate=(+S.rates.labour[r.trade]||0)*f;
@@ -1444,7 +1450,7 @@ function renderEstimate(){
       <summary><span class="nm">${esc(s)}<small>${bySec[s].length} line${bySec[s].length===1?"":"s"}</small></span><span class="figs"><b>${fmt.format(T.bySec[s]||0)}</b></span></summary>
       <div class="cardbody">${bySec[s].map(([it,c])=>`<button type="button" class="entry ${it.optional?"opt":""}" data-line="${it.id}">
         <span class="main"><span class="job">${esc(c.desc)}</span>
-          <span class="sub"><span class="chip ${c.src}">${c.src==="lib"?esc(it.code):c.src==="ai"?"AI rate":"Custom"}</span>${it.optional?'<span class="chip warn">Optional · not in total</span>':""}${(it.check&&!it.checkOk?`<span class="chip chk" title="${esc(it.check)}">Check</span>`:"")+(c.live==="live"?`<span class="chip live">Live £</span>`:c.live==="lock"?`<span class="chip lock">Locked £</span>`:"")}<span class="num">${nf.format(c.q)} ${esc(c.unit)}</span>${it.mats&&it.mats.length?`<span class="chip live">+${it.mats.length} material${it.mats.length===1?"":"s"}</span>`:""}${c.hrsTot?`<span>· ${nf.format(c.hrsTot)} h ${esc(TRADES[c.trade])}</span>`:""}${it.note?`<span>· ${esc(it.note)}</span>`:""}</span></span>
+          <span class="sub"><span class="chip ${c.src}">${c.src==="lib"?esc(it.code):c.src==="ai"?"AI rate":"Custom"}</span>${it.optional?'<span class="chip warn">Optional · not in total</span>':""}${it.al&&AL_NAMES[it.al]?`<span class="chip warn">${AL_NAMES[it.al]}</span>`:""}${(it.check&&!it.checkOk?`<span class="chip chk" title="${esc(it.check)}">Check</span>`:"")+(c.live==="live"?`<span class="chip live">Live £</span>`:c.live==="lock"?`<span class="chip lock">Locked £</span>`:"")}<span class="num">${nf.format(c.q)} ${esc(c.unit)}</span>${it.mats&&it.mats.length?`<span class="chip live">+${it.mats.length} material${it.mats.length===1?"":"s"}</span>`:""}${c.hrsTot?`<span>· ${nf.format(c.hrsTot)} h ${esc(TRADES[c.trade])}</span>`:""}${it.note?`<span>· ${esc(it.note)}</span>`:""}</span></span>
         <span class="amt">${fmt.format(c.total)}<small>Lab ${fmt.format(c.lab)} · Mat ${fmt.format(c.mat)}${c.plant?` · Plant ${fmt.format(c.plant)}`:""}</small></span></button>`).join("")}</div>
     </details>`).join("")||`<div class="empty"><strong>No lines yet</strong>Upload the job documents on the first tab and Claude builds the take-off, or add lines from your rate library.</div>`}
 
@@ -1560,6 +1566,7 @@ function lineSheet(j,it){
   openSheet(`<h3 id="sheettitle">${esc(c.desc)}</h3>
     <div class="row small muted"><span class="chip ${c.src}">${c.src==="lib"?esc(it.code):c.src==="ai"?"AI rate":"Custom"}</span>${c.live==="live"?`<span class="chip live">Live £</span> materials from the price list`:c.live==="lock"?`<span class="chip lock">Locked £</span> materials locked for this quote`:""}${it.src?`<span>From ${esc(it.src)}</span>`:""}</div>
     <label class="row" style="gap:8px;flex-direction:row;align-items:center;font-weight:600"><input type="checkbox" id="e-inc" ${it.optional?"":"checked"} style="width:20px;height:20px"> Include in the price${it.optional?' <span class="small muted" style="font-weight:400">(optional extra: often done by others or the client)</span>':""}</label>
+    <label>Price is<select id="e-al"><option value="">A fixed price</option><option value="pc" ${it.al==="pc"?"selected":""}>PC sum (prime cost) – adjusted to the actual cost of what's chosen</option><option value="ps" ${it.al==="ps"?"selected":""}>Provisional sum – adjusted to the actual cost</option></select></label>
     ${it.check&&!it.checkOk?`<div class="ck w"><div><b>Check this quantity</b><span class="muted">${esc(it.check)}${it.note?` · Working: ${esc(it.note)}`:""}. Saving the line marks it checked.</span></div></div>`:""}
     <div class="grid2"><label>Quantity<input type="number" id="e-qty" min="0" step="any" inputmode="decimal" value="${it.qty}"></label>
       <label>Unit<input type="text" id="e-unit" value="${esc(c.unit)}"></label></div>
@@ -1576,7 +1583,7 @@ function lineSheet(j,it){
     ${rateLocked?`<p class="small muted" style="margin:0">Changing the unit, trade or rates makes this line custom. The ${esc(it.code)} library rate stays as it is.</p>`:""}
     <div class="formactions"><button type="button" class="linkdanger" id="e-del">Remove line</button><span class="row"><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn primary">Save line</button></span></div>`,
   ()=>{
-    const g=id=>$("#"+id).value;if(it.check)it.checkOk=true;const inc=$("#e-inc");if(inc){if(inc.checked)delete it.optional;else it.optional=true}
+    const g=id=>$("#"+id).value;if(it.check)it.checkOk=true;const al=g("e-al");if(al)it.al=al;else delete it.al;const inc=$("#e-inc");if(inc){if(inc.checked)delete it.optional;else it.optional=true}
     const nu={desc:g("e-desc"),section:g("e-section"),unit:g("e-unit"),trade:g("e-trade"),hrs:+g("e-hrs")||0,mat:+g("e-mat")||0,plant:+g("e-plant")||0};
     const changedRates=nu.unit!==c.unit||nu.trade!==c.trade||nu.hrs!==c.hrs||Math.abs(nu.mat-c.matBase)>0.005||nu.plant!==c.plant;
     it.mats=PEND.filter(x=>x.id&&+x.per>0).map(x=>({id:x.id,per:+x.per}));if(!it.mats.length)delete it.mats;
@@ -1595,7 +1602,7 @@ function lineSheet(j,it){
 /* ---------------- tab 3: quote ---------------- */
 function quoteLines(j,T){
   const bySec={};j.items.forEach(it=>{if(it.optional)return;const c=lineCost(it);(bySec[c.section]=bySec[c.section]||[]).push([it,c])});
-  return SECTIONS.filter(s=>bySec[s]).concat(Object.keys(bySec).filter(s=>!SECTIONS.includes(s))).map(s=>({s,total:(T.bySec[s]||0)*T.uplift,lines:bySec[s].map(([it,c])=>({desc:c.desc,qty:c.q,unit:c.unit,amt:c.total*T.uplift}))}));
+  return SECTIONS.filter(s=>bySec[s]).concat(Object.keys(bySec).filter(s=>!SECTIONS.includes(s))).map(s=>({s,total:(T.bySec[s]||0)*T.uplift,lines:bySec[s].map(([it,c])=>({desc:c.desc,qty:c.q,unit:c.unit,amt:c.total*T.uplift,al:it.al||""}))}));
 }
 function renderQuote(){
   const j=job(),T=totals(j),co=S.co,el=$("#tab-quote"),Q=quoteLines(j,T);
@@ -1635,10 +1642,11 @@ function renderQuote(){
     <table>
       <thead><tr><th>${co.detail==="lines"?"Description":"Section"}</th>${co.detail==="lines"?'<th class="r">Qty</th><th>Unit</th>':""}<th class="r">Amount</th></tr></thead>
       <tbody>${Q.map(sec=>co.detail==="lines"?
-        `<tr class="sect"><td colspan="3">${esc(sec.s)}</td><td class="r num">${fmt2.format(sec.total)}</td></tr>`+sec.lines.map(l=>`<tr><td>${esc(l.desc)}</td><td class="r num">${nf.format(l.qty)}</td><td>${esc(l.unit)}</td><td class="r num">${fmt2.format(l.amt)}</td></tr>`).join("")
+        `<tr class="sect"><td colspan="3">${esc(sec.s)}</td><td class="r num">${fmt2.format(sec.total)}</td></tr>`+sec.lines.map(l=>`<tr><td>${esc(l.desc)}${l.al&&AL_NAMES[l.al]?` <i>(${AL_NAMES[l.al]})</i>`:""}</td><td class="r num">${nf.format(l.qty)}</td><td>${esc(l.unit)}</td><td class="r num">${fmt2.format(l.amt)}</td></tr>`).join("")
         :`<tr><td>${esc(sec.s)}</td><td class="r num">${fmt2.format(sec.total)}</td></tr>`).join("")||`<tr><td colspan="4" style="color:#5a6569">No priced items yet</td></tr>`}</tbody>
     </table>
     ${T.optionalN?`<div style="margin-top:12px"><div class="lbl">Optional extras (not included in the total)</div><table><tbody>${j.items.filter(it=>it.optional).map(it=>{const c=lineCost(it);return `<tr><td>${esc(c.desc)}</td><td class="r num">${fmt2.format(c.total*(T.direct?T.uplift:1))}</td></tr>`}).join("")}</tbody></table></div>`:""}
+    ${alLines(Q).length?`<div style="margin-top:12px"><div class="lbl">Included allowances</div><table><tbody>${alLines(Q).map(l=>`<tr><td>${esc(l.desc)} <i>(${AL_NAMES[l.al]})</i></td><td class="r num">${fmt2.format(l.amt)}</td></tr>`).join("")}</tbody></table><p style="font-size:12.5px;color:#5a6569;margin:6px 0 0">${AL_NOTE}</p></div>`:""}
     <div class="totals">
       <div><span>Subtotal</span><span class="num">${fmt2.format(T.net)}</span></div>
       <div><span>VAT ${j.markup.vatOn?j.markup.vat+"%":"(not applicable)"}</span><span class="num">${fmt2.format(T.vat)}</span></div>
@@ -1689,7 +1697,7 @@ async function downloadPdf(j,T,Q){
     spec.forEach(a=>{const s=doc.splitTextToSize("•  "+a,W-2*M);doc.text(s,M,y);y+=s.length*4.4+0.6});doc.setFontSize(10);y+=3}
   const lines=S.co.detail==="lines";
   const body=[];Q.forEach(sec=>{if(lines){body.push([{content:sec.s,colSpan:3,styles:{fontStyle:"bold",fillColor:[244,233,233]}},{content:gb(sec.total),styles:{fontStyle:"bold",fillColor:[244,233,233],halign:"right"}}]);
-    sec.lines.forEach(l=>body.push([l.desc,{content:nf.format(l.qty),styles:{halign:"right"}},l.unit,{content:gb(l.amt),styles:{halign:"right"}}]))}
+    sec.lines.forEach(l=>body.push([l.desc+(l.al&&AL_NAMES[l.al]?" ("+AL_NAMES[l.al]+")":""),{content:nf.format(l.qty),styles:{halign:"right"}},l.unit,{content:gb(l.amt),styles:{halign:"right"}}]))}
     else body.push([sec.s,{content:gb(sec.total),styles:{halign:"right"}}])});
   doc.autoTable({startY:y,margin:{left:M,right:M},head:[lines?["Description",{content:"Qty",styles:{halign:"right"}},"Unit",{content:"Amount",styles:{halign:"right"}}]:["Section",{content:"Amount",styles:{halign:"right"}}]],body,
     theme:"plain",styles:{fontSize:9,cellPadding:2},headStyles:{fontStyle:"bold",textColor:90,lineWidth:{bottom:.4},lineColor:[27,34,37]},
@@ -1703,6 +1711,9 @@ async function downloadPdf(j,T,Q){
   const block=(title,txt)=>{const arr=(txt||"").split("\n").map(s=>s.trim()).filter(Boolean);if(!arr.length)return;
     if(y>260){doc.addPage();y=20}doc.setFontSize(8);doc.setTextColor(90);doc.text(title.toUpperCase(),M,y);y+=4.5;doc.setTextColor(20);doc.setFontSize(9.5);
     arr.forEach(a=>{const s=doc.splitTextToSize("•  "+a,W-2*M);if(y+s.length*4.4>285){doc.addPage();y=20}doc.text(s,M,y);y+=s.length*4.4+0.6});y+=4};
+  const AL=alLines(Q);if(AL.length){if(y>255){doc.addPage();y=20}doc.setFontSize(8);doc.setTextColor(90);doc.text("INCLUDED ALLOWANCES",M,y);y+=4.5;doc.setTextColor(20);doc.setFontSize(9.5);
+    AL.forEach(l=>{const s=doc.splitTextToSize(l.desc+" ("+AL_NAMES[l.al]+")",W-2*M-40);if(y+s.length*4.4>285){doc.addPage();y=20}doc.text(s,M,y);doc.text(gb(l.amt),W-M,y,{align:"right"});y+=s.length*4.4+0.6});
+    doc.setFontSize(8.5);doc.setTextColor(90);const n=doc.splitTextToSize(AL_NOTE,W-2*M);doc.text(n,M,y+1);y+=n.length*4+5;doc.setTextColor(20)}
   block("Assumptions",j.assumptions);block("Exclusions",j.exclusions);
   const valid=new Date(j.date||today());valid.setDate(valid.getDate()+(+co.validity||30));
   if(y>270){doc.addPage();y=20}

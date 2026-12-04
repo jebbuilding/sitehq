@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 371 files, 7416 KB, 168489 lines.
+- 371 files, 7419 KB, 168489 lines.
 - 3309 names declared at the top level (the shared scope); 1600 of them are used by a file other than the one that declares them.
 - 3901 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
@@ -2636,7 +2636,7 @@ ESTIMATOR PAGE: the Job Pack Estimator inside SiteHQ, as it is, keeping its data
 
 ESTIMATOR SOURCE: the Job Pack Estimator's page as it is, made by the build from src/estimator/estimator.html
 
-- 4 lines, 306 KB. Declares 1 names, 1 used elsewhere.
+- 4 lines, 308 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `EJP_SRC` (1)
 - **Uses names from 0 files:** none
 - **Used by 1 files**
