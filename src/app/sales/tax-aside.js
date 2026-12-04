@@ -1,11 +1,13 @@
 /* ================= TAX TO PUT ASIDE: corporation or income tax on the profit so far, the VAT building up, and sole traders' quarterly figures ================= */
 import { $, esc, gbp, iso, toast } from "../core/helpers.js";
+import { render } from "../core/tabs-week.js";
 import { BIZT } from "../owner/business-type.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { acCatKind, acCfg, acSums } from "./acct-data.js";
 import { cisLab, cisOwedHmrc } from "./cis-returns.js";
 import { sdR2, sdSigned, sdTaxYear } from "./sales-calc.js";
 import { vtBoxes, vtName, vtQuarters } from "./vat-return.js";
+import { YPY } from "./your-pay.js";
 export { txAsideNow, txView };
 /* Accounts › 💰 Tax. James says whether the business is a limited company or he's a sole trader. From the profit so
    far this tax year it works out the tax on it (2026/27 rates: corporation tax 19% to £50,000 rising to 25% at
@@ -130,6 +132,7 @@ function txView(tabs) {
         <div class="who">2026/27 rates, on the profit in SiteHQ so far (${s.unsorted ? s.unsorted + " bank payments not sorted yet, so it may change" : "every bank payment sorted"}). ${type === "ltd" ? "Corporation tax is due 9 months and a day after your year end; dividends you take are taxed on you separately." : "Income tax and Class 4 are paid by 31 January and 31 July (payments on account)."} A guide, not tax advice: your accountant has the final figure.</div>
       </div></section>`
     }
+    ${YPY.cardHtml(type, s.profit, tax, aside)}
     ${
       type === "sole"
         ? `<section class="card"><div class="cardbody"><b>📊 Quarterly figures (Making Tax Digital for Income Tax)</b><div class="who">Your income and costs for each quarter of the tax year, under HMRC's headings – ready to copy into your software, or give to your accountant.</div>
@@ -152,6 +155,7 @@ function txView(tabs) {
         : ""
     }</div>`;
   $("tx-setup").onclick = BIZT.goSetup;
+  YPY.wire(render);
   document.querySelectorAll(".tx-copy").forEach(
     (b) =>
       (b.onclick = async () => {
