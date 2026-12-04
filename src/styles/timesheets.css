@@ -128,3 +128,4 @@
 .tsf .tsf-nadd{min-height:36px;padding:4px 10px;font-size:13px}
 .tsf .tsf-note{display:flex;gap:8px;width:100%;text-align:left;margin:4px 0;padding:10px;min-height:44px;border:1px dashed #c9b98f;border-radius:8px;background:#fff8e1;color:#222;font:inherit;font-size:14px;white-space:pre-wrap;cursor:pointer}
 .tspaper .tsnote{font-size:10px}
+.wgb-paid{color:var(--accent);font-weight:600}

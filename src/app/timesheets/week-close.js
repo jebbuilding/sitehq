@@ -17,12 +17,13 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { nameOf, teamPlusMe, weekEntries } from "../owner/owner.js";
 import { EMP_TYPES } from "../people/employment-types.js";
-import { cisDown, cisRateOf } from "../sales/cis-returns.js";
+import { cisDown, cisRateOf, cisSubList } from "../sales/cis-returns.js";
 import { siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
 import { dwRate } from "./day-work.js";
 import { openPaySummary } from "./pay-summary.js";
 import { sumH } from "./time.js";
+import { WGB } from "./wage-bank.js";
 import { dayFor } from "./working-day.js";
 export { wkcOpen, wkcRec };
 /* James (Nov 2026): "close the week and pay in one go". Timesheets › ✅ Close the week, for the week shown:
@@ -44,7 +45,10 @@ const wkcRateOf = (id) => {
   const h = (toMin(D.e) - toMin(D.s) - (+D.lm || 0)) / 60;
   return +det.dayRate && h > 0 ? Math.round((+det.dayRate / h) * 100) / 100 : 0;
 };
-const wkcIsCis = (id) => ((S.team[id] && S.team[id].details) || {}).empType === "cis";
+/* CIS by their own details or your CIS list in CIS returns, the same as everywhere else (Dec 2026) */
+const wkcIsCis = (id) =>
+  ((S.team[id] && S.team[id].details) || {}).empType === "cis" ||
+  cisSubList().some((x) => x.id === id);
 function wkcData() {
   const ids = teamPlusMe().filter((id) => id !== S.me);
   const people = ids
@@ -107,7 +111,7 @@ function wkcHtml() {
     ${
       people.length
         ? `<div class="tablewrap"><table class="wkc-tbl"><thead><tr><th>Who</th><th class="num">Hours</th><th class="num">£ / hour</th><th class="num">Gross</th><th class="num">CIS off</th><th class="num">To pay</th></tr></thead><tbody>
-      ${people.map((r) => `<tr><td><b>${esc(nameOf(r.id))}</b><div class="who">${r.cis ? "CIS subcontractor · " + r.pc + "%" : esc(EMP_TYPES[((S.team[r.id] || {}).details || {}).empType] || "Employee / not set")}</div></td><td class="num">${hrs(r.hours)}</td><td class="num"><input class="wkc-rate" data-w="${esc(r.id)}" inputmode="decimal" value="${r.rate ? esc(String(r.rate)) : ""}" placeholder="0.00" aria-label="Hourly rate for ${esc(nameOf(r.id))}"></td><td class="num">${gbp(r.gross)}</td><td class="num">${r.cis ? gbp(r.ded) : "–"}</td><td class="num"><b>${r.cis ? gbp(r.net) : gbp(r.gross) + '<div class="who">before tax/NI</div>'}</b></td></tr>`).join("")}
+      ${people.map((r) => `<tr><td><b>${esc(nameOf(r.id))}</b><div class="who">${r.cis ? "CIS subcontractor · " + r.pc + "%" : esc(EMP_TYPES[((S.team[r.id] || {}).details || {}).empType] || "Employee / not set")}</div></td><td class="num">${hrs(r.hours)}</td><td class="num"><input class="wkc-rate" data-w="${esc(r.id)}" inputmode="decimal" value="${r.rate ? esc(String(r.rate)) : ""}" placeholder="0.00" aria-label="Hourly rate for ${esc(nameOf(r.id))}"></td><td class="num">${gbp(r.gross)}</td><td class="num">${r.cis ? gbp(r.ded) : "–"}</td><td class="num"><b>${r.cis ? gbp(r.net) : gbp(r.gross) + '<div class="who">before tax/NI</div>'}</b>${WGB.paidOf(iso(S.week), r.id) ? `<div class="who wgb-paid">✓ paid ${esc(shortDay(WGB.paidOf(iso(S.week), r.id).date))}</div>` : ""}</td></tr>`).join("")}
       <tr class="wkc-tot"><td><b>Total</b></td><td class="num"><b>${hrs(tot("hours"))}</b></td><td></td><td class="num"><b>${gbp(tot("gross"))}</b></td><td class="num"><b>${gbp(tot("ded"))}</b></td><td class="num"><b>${gbp(tot("net"))}</b></td></tr></tbody></table></div>
       <div class="actions"><button type="button" class="btn" id="wkc-copy">📋 Copy the pay list</button><button type="button" class="btn" id="wkc-pdf">📄 Pay summary PDF</button></div>`
         : ""

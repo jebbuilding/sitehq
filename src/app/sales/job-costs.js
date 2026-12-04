@@ -37,6 +37,23 @@ const jcJob = (site) =>
     JC_DEF,
     (S.jobCosts || []).find((j) => same(j.site, site)) || {},
   );
+/* an employee: what they really cost you an hour worked, from their saved wage calculation (Wages, by their name) –
+   pay, employer's NI, pension, van and holiday (James, Dec 2026: wages joined up with job costs) */
+const jcWageRate = (who) => {
+  if (empTypeOf(who) !== "employed") return 0;
+  const nm = String(nameOf(who) || "")
+    .trim()
+    .toLowerCase();
+  const w = (S.wageCalcs || []).find(
+    (x) =>
+      x.who === who ||
+      (nm &&
+        String(x.name || "")
+          .trim()
+          .toLowerCase() === nm),
+  );
+  return w ? sdR2(wcCalc(w).perHour) : 0;
+};
 /* a subbie's rate from their latest subcontractor agreement: an hourly rate, or a day rate over 8 hours */
 const jcAgreeRate = (who) => {
   const a = (S.data && S.data.signoffs ? allTeam("signoffs") : [])
@@ -54,7 +71,7 @@ const jcCostRate = (who) => {
   const s = jcSet(),
     v = s.cost[who];
   if (v != null && v !== "") return +v || 0;
-  return jcAgreeRate(who) || +s.defCost || 0;
+  return jcAgreeRate(who) || jcWageRate(who) || +s.defCost || 0;
 };
 async function jcSave(j) {
   const rec = Object.assign({}, j, { kind: "jobcost", updated: Date.now() });

@@ -58,6 +58,7 @@ import { txView } from "./tax-aside.js";
 import { appView } from "./valuations.js";
 import { vtPeriodAsk, vtView } from "./vat-return.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
+import { WGB } from "../timesheets/wage-bank.js";
 export { acPeriod, accountsView };
 /* Two tabs. Overview: money in, money out and profit for the period, bank balances, month-by-month bars, the profit
    and loss by category, a VAT estimate, what customers owe and what's owed to trades, and an export for the
@@ -611,8 +612,10 @@ async function acImport(acc, file) {
     const rm = await acMatchWaiting();
     const tm = await atpMatchBank();
     const sm = await ASA.run();
+    const wm = await WGB.match();
     toast(
-      (sm.length ? `${sm.length} client payment${sm.length === 1 ? "" : "s"} matched · ` : "") +
+      (wm ? `${wm} wage payment${wm === 1 ? "" : "s"} matched to the timesheets · ` : "") +
+        (sm.length ? `${sm.length} client payment${sm.length === 1 ? "" : "s"} matched · ` : "") +
         (rm ? `${rm} receipt${rm === 1 ? "" : "s"} matched · ` : "") +
         (tm ? `${tm} paid trade invoice${tm === 1 ? "" : "s"} matched · ` : "") +
         `Brought in ${fresh.length} payment${fresh.length === 1 ? "" : "s"}${rows.length > newRows.length ? ` (${rows.length - newRows.length} already there)` : ""}${sorted ? `, ${sorted} sorted by your rules` : ""}${learned ? `, ${learned} sorted the way you did before` : ""}${lockedOut.length ? ` · ${lockedOut.length} left out: their month is locked` : ""}`,
