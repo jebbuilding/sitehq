@@ -598,3 +598,10 @@ html.dual-copy .sbs-open{display:none}
 .ypy-card .ypy-seg button{min-height:44px}
 .ypy-card .ypy-sal{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:8px;margin:8px 0}.ypy-card .ypy-sal input{max-width:120px}
 .ypy-card .ypy-short b{color:var(--danger)}.ypy-card .ypy-ok b{color:var(--accent)}
+.prl .prl-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.prl .prl-t{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--soft)}
+.prl .prl-t small{display:block;color:var(--muted)}.prl .prl-t b{font-size:20px}
+.prl .prl-l{padding:10px 0;border-top:1px solid var(--line)}.prl .prl-bad b{color:var(--danger)}
+.prl .prl-mk{margin:10px 0}
+.prl .prl-job{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}
+.prl .prl-note{padding:6px 0}
