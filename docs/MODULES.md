@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 374 files, 7448 KB, 169114 lines.
-- 3323 names declared at the top level (the shared scope); 1607 of them are used by a file other than the one that declares them.
+- 374 files, 7451 KB, 169204 lines.
+- 3327 names declared at the top level (the shared scope); 1609 of them are used by a file other than the one that declares them.
 - 3928 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 321 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -2438,9 +2438,9 @@ WASTE TRANSFER NOTE (WMC2A layout): sections A–D, signed on the tab, one-page 
 
 ACCOUNTS (owner): bank statements in, every payment sorted, profit and loss, VAT and what's owed
 
-- 766 lines, 35 KB. Declares 9 names, 2 used elsewhere.
+- 795 lines, 36 KB. Declares 9 names, 2 used elsewhere.
 - **Used elsewhere:** `accountsView` (1), `acPeriod` (1)
-- **Uses names from 27 files:** `sales/acct-data.js` (14), `sales/acct-reconcile.js` (14), `core/helpers.js` (8), `sales/sales-calc.js` (6), `core/sheet.js` (4), `sales/acct-receipts.js` (3), `owner/owner.js` (2), `sales/acct-charts.js` (2), `sales/acct-health.js` (2), `sales/acct-review.js` (2), `sales/vat-return.js` (2), `sites/job-details.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `purchasing/materials-receipts.js` (1), `sales/acct-due.js` (1), `sales/acct-export.js` (1), `sales/acct-sale-auto.js` (1), `sales/acct-suppliers.js` (1), `sales/acct-trade-paid.js` (1), `sales/cash-flow.js` (1), `sales/getting-paid.js` (1), `sales/job-costs.js` (1), `sales/sales-sign.js` (1), `sales/tax-aside.js` (1), `sales/valuations.js` (1)
+- **Uses names from 27 files:** `sales/acct-reconcile.js` (16), `sales/acct-data.js` (14), `core/helpers.js` (8), `sales/sales-calc.js` (6), `core/sheet.js` (4), `sales/acct-receipts.js` (3), `owner/owner.js` (2), `sales/acct-charts.js` (2), `sales/acct-health.js` (2), `sales/acct-review.js` (2), `sales/vat-return.js` (2), `sites/job-details.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `purchasing/materials-receipts.js` (1), `sales/acct-due.js` (1), `sales/acct-export.js` (1), `sales/acct-sale-auto.js` (1), `sales/acct-suppliers.js` (1), `sales/acct-trade-paid.js` (1), `sales/cash-flow.js` (1), `sales/getting-paid.js` (1), `sales/job-costs.js` (1), `sales/sales-sign.js` (1), `sales/tax-aside.js` (1), `sales/valuations.js` (1)
 - **Used by 2 files**
 
 ### `sales/acct-charts.js`
@@ -2501,8 +2501,8 @@ ACCOUNTS RECEIPTS: snap a receipt, Claude reads it, it's matched to the bank pay
 
 ACCOUNTS RECONCILE: tick off bank lines, check the statement balance, lock months, split, find and match, sort lots at once, learn, transfers
 
-- 550 lines, 21 KB. Declares 22 names, 14 used elsewhere.
-- **Used elsewhere:** `acLockedRec` (3), `acrSorted` (2), `acTxCatLabel` (2), `acBulkSheet` (1), `acCheckSheet` (1), `acFindSheet` (1), `acJobGuess` (1), `acLearner` (1), `acPicked` (1), `acrAccName` (1), `acSetXfer` (1), `acSplitSheet` (1), `acUnlockAsk` (1), `acXferFor` (1)
+- 611 lines, 24 KB. Declares 26 names, 16 used elsewhere.
+- **Used elsewhere:** `acLockedRec` (3), `acrSorted` (2), `acTxCatLabel` (2), `acBulkSheet` (1), `acCheckSheet` (1), `acFindSheet` (1), `acJobGuess` (1), `acJobWhy` (1), `acLearner` (1), `acNoJob` (1), `acPicked` (1), `acrAccName` (1), `acSetXfer` (1), `acSplitSheet` (1), `acUnlockAsk` (1), `acXferFor` (1)
 - **Uses names from 9 files:** `sales/acct-data.js` (8), `core/helpers.js` (7), `core/sheet.js` (4), `sales/sales-calc.js` (4), `owner/owner.js` (2), `core/state.js` (1), `purchasing/materials-receipts.js` (1), `sales/acct-receipts.js` (1), `sales/cis-returns.js` (1)
 - **Used by 5 files**
 

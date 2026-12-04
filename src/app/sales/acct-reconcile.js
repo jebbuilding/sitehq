@@ -22,8 +22,10 @@ export {
   acCheckSheet,
   acFindSheet,
   acJobGuess,
+  acJobWhy,
   acLearner,
   acLockedRec,
+  acNoJob,
   acPicked,
   acSetXfer,
   acSplitSheet,
@@ -98,18 +100,77 @@ function acLearner() {
     return { cat: e[0][0], n: e[0][1], sure: e[0][1] >= 2 && e[0][1] === tot };
   };
 }
-/* the job a payment out was probably for: the job the last payment to the same place (within 30 days) was booked to */
+/* the job a payment out was probably for (James, Dec 2026: every cost on a job): 1. the job the last payment to the
+   same place (within 30 days) was booked to; 2. an order sent to that merchant for a job in the 30 days before;
+   3. the one job everyone was on that day by the timesheets (yours first) */
 function acJobGuess(t, all) {
-  if (!t || t.amt >= 0 || t.site || t.rcpt || t.cat === "wages" || acCatKind(t.cat) === "move")
-    return "";
-  const k = acrKey(t.desc);
-  if (!k) return "";
-  const live = new Set((S.sites || []).filter((s) => !s.archived).map((s) => s.name));
-  const hit = (all || acAllTx())
-    .filter((x) => x.site && x.id !== t.id && acrKey(x.desc) === k && acrDays(x.date, t.date) <= 30)
-    .sort((a, b) => acrDays(a.date, t.date) - acrDays(b.date, t.date))[0];
-  return hit && live.has(hit.site) ? hit.site : "";
+  return (acJobWhy(t, all) || {}).site || "";
 }
+function acJobWhy(t, all) {
+  if (!t || t.amt >= 0 || t.site || t.rcpt || t.cat === "wages" || acCatKind(t.cat) === "move")
+    return null;
+  const live = new Set((S.sites || []).filter((s) => !s.archived).map((s) => s.name));
+  const k = acrKey(t.desc);
+  if (k) {
+    const hit = (all || acAllTx())
+      .filter(
+        (x) => x.site && x.id !== t.id && acrKey(x.desc) === k && acrDays(x.date, t.date) <= 30,
+      )
+      .sort((a, b) => acrDays(a.date, t.date) - acrDays(b.date, t.date))[0];
+    if (hit && live.has(hit.site))
+      return { site: hit.site, why: "the last payment there was for it" };
+    const words = k.split(" ");
+    const ord = (S.purchaseOrders || [])
+      .filter((o) => o.site && live.has(o.site) && o.sentAt)
+      .filter((o) => {
+        const d = iso(new Date(o.sentAt));
+        return d <= t.date && acrDays(d, t.date) <= 30;
+      })
+      .filter((o) => {
+        const sw = acrKey(o.supName || "").split(" ");
+        return sw.some((w) => w && words.includes(w));
+      })
+      .sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0))[0];
+    if (ord)
+      return { site: ord.site, why: `order ${ord.number || ""} to ${ord.supName || "them"}` };
+  }
+  if (!["mat", "hire", "tools", "oexp", "", undefined].includes(t.cat)) return null;
+  const on = (who) =>
+    acrDayJobs(t.date)
+      .filter((e) => !who || e.who === who)
+      .map((e) => e.job)
+      .filter((s) => live.has(s));
+  const mine = [...new Set(on(S.me))];
+  if (mine.length === 1) return { site: mine[0], why: "you were there that day" };
+  const any = [...new Set(on(""))];
+  if (any.length === 1) return { site: any[0], why: "the only job on the timesheets that day" };
+  return null;
+}
+/* who was on which job each day, from the timesheets – worked out once per change to them */
+const ACR_DAYS = { src: null, by: {} };
+function acrDayJobs(d) {
+  /* the arrays are replaced when they change, so this notices any change */
+  const sig = Object.values(S.data.entries || {}).concat([(S.mine || {}).entries || []]);
+  if (
+    !ACR_DAYS.src ||
+    ACR_DAYS.src.length !== sig.length ||
+    sig.some((x, i) => x !== ACR_DAYS.src[i])
+  ) {
+    ACR_DAYS.src = sig;
+    ACR_DAYS.by = {};
+    allTeam("entries")
+      .filter((e) => e.type === "hours" && e.job && e.date)
+      .forEach((e) => (ACR_DAYS.by[e.date] = ACR_DAYS.by[e.date] || []).push(e));
+  }
+  return ACR_DAYS.by[d] || [];
+}
+/* a cost that belongs on a job but isn't on one */
+const acNoJob = (t) =>
+  t.amt < 0 &&
+  ["mat", "hire", "subs"].includes(t.cat) &&
+  !t.site &&
+  !t.link &&
+  !(t.split && t.split.length);
 /* ---------- transfers between your own accounts ---------- */
 const acrDays = (a, b) => Math.abs((parse(a) - parse(b)) / 864e5);
 const acrAccName = (id) =>

@@ -32,8 +32,10 @@ import {
   acCheckSheet,
   acFindSheet,
   acJobGuess,
+  acJobWhy,
   acLearner,
   acLockedRec,
+  acNoJob,
   acPicked,
   acSetXfer,
   acSplitSheet,
@@ -286,7 +288,15 @@ function acBankView(tabs) {
     .filter(
       (t) =>
         f === "all" ||
-        (f === "sort" ? !acrSorted(t) : f === "tick" ? !t.ok : f === "in" ? t.amt > 0 : t.amt < 0),
+        (f === "sort"
+          ? !acrSorted(t)
+          : f === "tick"
+            ? !t.ok
+            : f === "nojob"
+              ? acNoJob(t)
+              : f === "in"
+                ? t.amt > 0
+                : t.amt < 0),
     )
     .filter((t) => !q || (t.desc + " " + (t.note || "")).toLowerCase().includes(q));
   const shown = list.slice(0, S.f.acn || 100);
@@ -327,6 +337,7 @@ function acBankView(tabs) {
       ["tick", "Not ticked"],
       ["in", "Money in"],
       ["out", "Money out"],
+      ["nojob", `📍 No job (${all.filter(acNoJob).length})`],
     ]
       .map(
         ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${f === k}">${l}</button>`,
@@ -334,6 +345,7 @@ function acBankView(tabs) {
       .join(
         "",
       )}</div><input id="ac-q" type="search" placeholder="Search payments" value="${esc(S.f.acq || "")}" aria-label="Search payments"></div>
+    ${f === "nojob" ? `<div class="notice">Materials, hire and subcontractor payments not booked to a job, so they're missing from that job's costs.${list.filter((t) => acJobGuess(t, everyTx)).length ? ` <button type="button" class="btn primary" id="ac-nojall">📍 Book ${list.filter((t) => acJobGuess(t, everyTx)).length} to the job suggested</button>` : ""}</div>` : ""}
     ${
       shown.length
         ? `<div class="ac-list">${shown
@@ -362,7 +374,7 @@ function acBankView(tabs) {
                 : `<label class="acr-tick" title="${t.ok ? "Ticked off against the statement" : "Tick off when it matches your statement"}"><input type="checkbox" class="acr-okc"${t.ok ? " checked" : ""}${lk ? " disabled" : ""} aria-label="Ticked off against the statement"></label>`;
               return `<div class="ac-tx ${t.amt > 0 ? "in" : "out"}${acrSorted(t) ? "" : " uns"}${t.ok ? " acr-done" : ""}" data-k="${esc(k)}">
             <div class="ac-txh">${box}<small>${esc(shortDay(t.date))}</small><span class="ac-desc">${lk ? `<span title="This month is locked" aria-label="Locked">🔒 </span>` : ""}${esc(t.desc)}</span><b class="ac-amt">${t.amt > 0 ? "+" : "−"}${gbp(Math.abs(t.amt))}</b></div>
-            <div class="ac-txr">${split ? `<button type="button" class="pillbtn acr-splab"${lk ? " disabled" : ""}>✂️ ${esc(acTxCatLabel(t))}</button>` : `<select class="ac-cat" aria-label="Category"${lk ? " disabled" : ""}>${opts(t.cat)}</select>`}${t.vat ? `<span class="who">VAT ${gbp(t.vat)}</span>` : ""}${t.link ? `<span class="tag ok">✓ ${esc(t.link.label || "matched")}</span>` : ""}${t.rcpt ? `<button type="button" class="pillbtn ac-rlink" data-id="${esc(t.rcpt)}">📎 Receipt</button>` : ""}${ln ? `<button type="button" class="pillbtn acr-learn" data-c="${esc(ln.cat)}">💡 ${esc(acCatName(ln.cat))}? <small>(${ln.n} before)</small></button>` : ""}${t.site ? `<span class="tag">📍 ${esc(siteLabel(t.site))}</span>` : ""}${jg ? `<button type="button" class="pillbtn acr-job" data-s="${esc(jg)}">📍 ${esc(jg)}?</button>` : ""}${xf ? `<button type="button" class="pillbtn acr-xf">🔁 ${t.amt < 0 ? "Transfer to" : "Transfer from"} ${esc(acrAccName(xf.acc))}?</button>` : ""}${ms.map((m) => `<button type="button" class="pillbtn ac-match" data-t="${m[0]}" data-id="${esc(m[1])}" data-w="${esc(m[3] || "")}">💡 Pays ${esc(m[2])}?</button>`).join("")}<button type="button" class="iconbtn ac-more" aria-label="More for this payment">⋯</button></div>
+            <div class="ac-txr">${split ? `<button type="button" class="pillbtn acr-splab"${lk ? " disabled" : ""}>✂️ ${esc(acTxCatLabel(t))}</button>` : `<select class="ac-cat" aria-label="Category"${lk ? " disabled" : ""}>${opts(t.cat)}</select>`}${t.vat ? `<span class="who">VAT ${gbp(t.vat)}</span>` : ""}${t.link ? `<span class="tag ok">✓ ${esc(t.link.label || "matched")}</span>` : ""}${t.rcpt ? `<button type="button" class="pillbtn ac-rlink" data-id="${esc(t.rcpt)}">📎 Receipt</button>` : ""}${ln ? `<button type="button" class="pillbtn acr-learn" data-c="${esc(ln.cat)}">💡 ${esc(acCatName(ln.cat))}? <small>(${ln.n} before)</small></button>` : ""}${t.site ? `<span class="tag">📍 ${esc(siteLabel(t.site))}</span>` : ""}${jg ? `<button type="button" class="pillbtn acr-job" data-s="${esc(jg)}" >📍 ${esc(jg)}? <small class="acr-why">${esc((acJobWhy(t, everyTx) || {}).why || "")}</small></button>` : ""}${xf ? `<button type="button" class="pillbtn acr-xf">🔁 ${t.amt < 0 ? "Transfer to" : "Transfer from"} ${esc(acrAccName(xf.acc))}?</button>` : ""}${ms.map((m) => `<button type="button" class="pillbtn ac-match" data-t="${m[0]}" data-id="${esc(m[1])}" data-w="${esc(m[3] || "")}">💡 Pays ${esc(m[2])}?</button>`).join("")}<button type="button" class="iconbtn ac-more" aria-label="More for this payment">⋯</button></div>
           </div>`;
             })
             .join(
@@ -407,6 +419,23 @@ function acBankView(tabs) {
     $("acr-pgo").onclick = () =>
       acPicked.size ? acBulkSheet(all, render) : toast("Tick the payments you want first");
   }
+  if ($("ac-nojall"))
+    $("ac-nojall").onclick = async () => {
+      const ch = {};
+      list
+        .filter((t) => !acLockedRec(t.rec))
+        .forEach((t) => {
+          const s = acJobGuess(t, everyTx);
+          if (s) ch[t.rec + "|" + t.id] = { site: s };
+        });
+      try {
+        await acUpdateTx(ch);
+        toast(`${Object.keys(ch).length} booked to their job`);
+        render();
+      } catch (e) {
+        toast("Couldn't save. Check your connection.");
+      }
+    };
   $("ac-f")
     .querySelectorAll("button")
     .forEach(

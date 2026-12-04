@@ -41,7 +41,7 @@ const SITE='4 Rolle Road, Exmouth';
  l=await label(2);
  ok(/Mon 21 Dec to/.test(l),'stage 3 set to start when the job starts: Mon 21 Dec ('+l+')');
  /* the left end */
- const bar4=p.locator('.pgc .pgc-bar[data-i="4"] .pgc-hs');await bar4.scrollIntoViewIfNeeded();await p.waitForTimeout(200);
+ const bar4=p.locator('.pgc .pgc-bar[data-i="4"] .pgc-hs');await p.waitForTimeout(400);await bar4.scrollIntoViewIfNeeded();await p.waitForTimeout(200);
  const l4=await label(4);const fin4=l4.slice(l4.lastIndexOf(" to ")+4);
  const hb=await bar4.boundingBox();
  await p.mouse.move(hb.x+5,hb.y+hb.height/2);await p.mouse.down();await p.mouse.move(hb.x+30,hb.y+hb.height/2,{steps:4});await p.mouse.move(hb.x+5+56,hb.y+hb.height/2,{steps:4});await p.mouse.up();await p.waitForTimeout(700);
@@ -49,7 +49,7 @@ const SITE='4 Rolle Road, Exmouth';
  ok(l4b!==l4&&l4b.slice(l4b.lastIndexOf(" to ")+4)===fin4,'dragging stage 5\'s left end on: it starts later and still finishes '+fin4+' ('+l4+' → '+l4b+')');
  /* reorder */
  const n0=await names();
- const mv=p.locator('.pgc .pgc-mv[data-i="3"]');await mv.scrollIntoViewIfNeeded();const mb=await mv.boundingBox();
+ const mv=p.locator('.pgc .pgc-mv[data-i="3"]');await p.waitForTimeout(400);await mv.scrollIntoViewIfNeeded();const mb=await mv.boundingBox();
  const rh=await p.evaluate(()=>document.querySelector('.pgc .pgc-row[data-i="3"]').getBoundingClientRect().height);
   await p.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await p.mouse.down();await p.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2+rh/2,{steps:4});await p.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2+rh*1.15,{steps:6});await p.mouse.up();await p.waitForTimeout(700);
  const n1=await names();
@@ -59,7 +59,7 @@ const SITE='4 Rolle Road, Exmouth';
  const n2=await names();
  ok(n2[3]===n0[3]&&n2[4]===n0[4],'↑ Move up in the tap-a-bar box puts it back');
  /* a finger */
- const bar6=p.locator('.pgc .pgc-bar[data-i="6"]');await bar6.scrollIntoViewIfNeeded();await p.waitForTimeout(200);
+ const bar6=p.locator('.pgc .pgc-bar[data-i="6"]');await p.waitForTimeout(400);await bar6.scrollIntoViewIfNeeded();await p.waitForTimeout(200);
  const l6=await label(6);const b6=await bar6.boundingBox();
  const cdp=await ctx.newCDPSession(p);
  const tp=(x)=>[{x:Math.round(x),y:Math.round(b6.y+b6.height/2)}];
