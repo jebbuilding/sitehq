@@ -57,9 +57,9 @@ const SITE='4 Rolle Road, Exmouth';
  await p.click('.pgc .pgc-bar[data-i="8"]');await p.waitForTimeout(400);
  await p.selectOption('#pgc-k','wait');await p.fill('#pgc-nm','Test plaster drying');await p.click('#f-save');await p.waitForTimeout(500);
  ok(await p.locator('.pgc .pgc-bar.pgc-wait[data-i="8"]').count()===1,'a drying stage is hatched');
- await p.$eval('#pg-save2',b=>b.click());await p.waitForTimeout(1500);
+ await p.$eval('#pg-save2',b=>b.click());await p.waitForSelector('.pg-unsaved',{state:'detached',timeout:15000}).catch(()=>{});await p.waitForTimeout(800);
  const st=await dates();
- ok(st&&st[1][3]==='Groundworks'&&st[1][4]==='Test Digger Ltd'&&st[2][2]===2&&st[4][1]>4&&st[6][5]==='mile'&&st[8][5]==='wait','saved: trade and who, 2 delay days, longer stage, the key date and the drying ('+JSON.stringify([st[2],st[4]])+')');
+ ok(st&&st[1][3]==='Groundworks'&&st[1][4]==='Test Digger Ltd'&&st[2][2]>=1&&st[2][2]<=2&&st[4][1]>4&&st[6][5]==='mile'&&st[8][5]==='wait','saved: trade and who, the delay from the drag (1 or 2 working days – a drag across a weekend counts working days), longer stage, the key date and the drying ('+JSON.stringify([st[2],st[4]])+')');
  const plan=await p.evaluate(()=>(window.__S.plan||[]).filter(x=>x.progId&&/rolle/.test(x.progId)).map(x=>x.title));
  ok(plan.length===11&&!plan.some(t=>/drying/.test(t)),'on the planner: every stage but the drying ('+plan.length+')');
  /* by trade */
