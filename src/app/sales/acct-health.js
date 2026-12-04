@@ -85,13 +85,15 @@ function ahcItems() {
   );
   const curM = cisMonthOf(today);
   const prevM = cisMonthOf(iso(addDays(parse(cisRange(curM)[0]), -1)));
-  if (today >= curM + "-06" && !cisRec(prevM).filedAt)
+  /* the tax month that ended last (6th to 5th): its return is due on the 19th after, and stays on the list till filed */
+  const d19 = iso(addDays(parse(cisRange(prevM)[1]), 14));
+  if (cisSubList().length && !cisRec(prevM).filedAt)
     add(
       1,
-      `CIS return for ${cisLab(prevM)} not marked as filed – due by ${shortDay(prevM + "-19")}`,
+      `CIS return for ${cisLab(prevM)} not marked as filed – due by ${shortDay(d19)}`,
       "",
       cisGo("month", prevM),
-      today > prevM + "-19",
+      today > d19,
       true,
     );
   /* VAT */

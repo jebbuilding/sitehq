@@ -588,3 +588,8 @@ html.dual-copy .sbs-open{display:none}
 .sd-hrow .sd-hoptl{white-space:normal;align-items:flex-start;line-height:1.35}
 .asa-box{max-width:520px}.asa-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.asa-row small{display:block;color:var(--muted,inherit);opacity:.8}
 .acr-why{opacity:.75;font-weight:400}
+.mny-card .mny-row{width:100%;min-height:50px;display:flex;align-items:center;gap:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer;padding:6px 2px}
+.mny-card .mny-rl{flex:1}.mny-card .mny-chev{color:var(--muted);font-size:20px}
+.mny-card .mny-bad .mny-rl{color:var(--danger)}
+.mny-card .mny-aside{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 6px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mny-card .mny-aside b{font-size:20px}

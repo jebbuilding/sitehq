@@ -6,7 +6,7 @@ import { acCatKind, acCfg, acSums } from "./acct-data.js";
 import { cisLab, cisOwedHmrc } from "./cis-returns.js";
 import { sdR2, sdSigned, sdTaxYear } from "./sales-calc.js";
 import { vtBoxes, vtName, vtQuarters } from "./vat-return.js";
-export { txView };
+export { txAsideNow, txView };
 /* Accounts › 💰 Tax. James says whether the business is a limited company or he's a sole trader. From the profit so
    far this tax year it works out the tax on it (2026/27 rates: corporation tax 19% to £50,000 rising to 25% at
    £250,000 with marginal relief; or income tax with the personal allowance and Class 4 National Insurance), adds the
@@ -50,6 +50,30 @@ const TX_HEAD = {
   train: "Other allowable business expenses",
   oexp: "Other allowable business expenses",
 };
+/* what to have put aside today: the tax on the profit so far, the VAT building up this quarter and CIS not paid
+   to HMRC yet (also the 💷 Money card on Today) */
+function txAsideNow() {
+  const type = acCfg().bizType || "";
+  const today = iso(new Date());
+  const ty = sdTaxYear(today);
+  const s = acSums(`${ty}-04-06`, today);
+  const q = vtQuarters(1)[0];
+  const vq = vtBoxes(q.from, today < q.to ? today : q.to).B[5];
+  const tax =
+    type === "ltd"
+      ? txCorp(s.profit)
+      : type === "sole"
+        ? (({ it, ni }) => it + ni)(txSole(s.profit))
+        : 0;
+  const cisH = cisOwedHmrc(today);
+  return {
+    type,
+    tax,
+    vat: Math.max(0, vq),
+    cis: cisH.owed,
+    aside: sdR2(tax + Math.max(0, vq) + cisH.owed),
+  };
+}
 function txView(tabs) {
   const cfg = acCfg();
   const type = cfg.bizType || "";

@@ -36,6 +36,7 @@ import { dueSoonCard } from "../safety/expiry-dates.js";
 import { TIPRUN } from "../safety/tip-run.js";
 import { jbTodayCard, jbTodayWire } from "../sales/job-budget.js";
 import { JRV } from "../sales/job-review.js";
+import { MNY } from "../sales/money-today.js";
 import { BCL } from "../sites/bc-checklist.js";
 import { onSiteNow, openRollCall } from "../sites/roll-call.js";
 import { chsCardHtml, chsWire } from "../timesheets/chase-hours.js";
@@ -656,6 +657,7 @@ function todayView() {
     <button type="button" class="nl-search" id="nl-search"><span aria-hidden="true">🔍</span> Search a job, a name, or RAMS, MOT, snags…</button>
     ${ACS.cardHtml("today")}
     ${brfCardHtml()}
+    ${MNY.todayCard()}
     ${
       needs.length
         ? `<div class="nl-tiles nl-needs">${needs
@@ -694,6 +696,7 @@ function todayView() {
   $("nl-search").onclick = () => searchOpen("");
   ACS.wire();
   brfWire();
+  MNY.wireToday();
   tdWire();
   tdDeskWire();
   jbTodayWire();
