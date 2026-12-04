@@ -47,7 +47,7 @@ import { openEditFolders, photoTile, photoViewer, siteRec } from "../photos/phot
 import { kitView } from "../planner/kit-out.js";
 import { eqmView } from "../planner/plant-care.js";
 import { TLR } from "../planner/tool-register.js";
-import { invCard, wireInvoices } from "../purchasing/invoices.js";
+import { invCard, invCisBreak, wireInvoices } from "../purchasing/invoices.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { ckiCardHtml, ckiWire } from "../safety/check-items.js";
 import { KINDS, ck } from "../safety/checklists.js";
@@ -893,9 +893,14 @@ function ownerInvoices() {
   );
   const unpaid = all.filter((v) => (v.status || "sent") !== "paid");
   const owed = unpaid.reduce((a, v) => a + (+v.amount || 0), 0);
+  /* after CIS deductions – what actually goes to them (James, Dec 2026) */
+  const toPay = unpaid.reduce(
+    (a, v) => a + (invCisBreak(v, v.who) ? invCisBreak(v, v.who).pay : +v.amount || 0),
+    0,
+  );
   $("main").innerHTML =
     `<div class="totals"><div class="tot hi"><div class="n">${all.filter((v) => (v.status || "sent") === "sent").length}</div><div class="l">New, not yet received</div></div>
-    <div class="tot"><div class="n">${unpaid.length}</div><div class="l">Not paid yet</div></div>${owed ? `<div class="tot"><div class="n">${gbp(owed)}</div><div class="l">Unpaid total</div></div>` : ""}</div>
+    <div class="tot"><div class="n">${unpaid.length}</div><div class="l">Not paid yet</div></div>${owed ? `<div class="tot"><div class="n">${gbp(owed)}</div><div class="l">Unpaid total</div></div>${Math.abs(toPay - owed) > 0.005 ? `<div class="tot hi"><div class="n">${gbp(toPay)}</div><div class="l">To pay after CIS</div></div>` : ""}` : ""}</div>
     <div class="seg" id="if">${[
       ["open", "Not paid"],
       ["sent", "New"],

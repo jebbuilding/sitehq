@@ -57,3 +57,4 @@
 .bb-list .bb-letter{font-weight:800;color:var(--accent);margin:12px 4px 4px}
 .bb-f{margin:8px 0}
 .bb-f select{min-height:44px}
+.inv-ded .inv-pay{background:var(--soft)}.inv-ded .inv-pay span{color:var(--ink)!important;font-size:16px}

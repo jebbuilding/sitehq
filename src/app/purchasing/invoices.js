@@ -13,10 +13,10 @@ import { nameOf } from "../owner/owner.js";
 import { myDetails } from "../people/personal-details.js";
 import { isInv } from "./materials-receipts.js";
 import { shrinkImage } from "../safety/training.js";
-import { cisPayAfter, cisRateOf } from "../sales/cis-returns.js";
+import { cisPayAfter, cisRateOf, cisSubList } from "../sales/cis-returns.js";
 import { sdR2 } from "../sales/sales-calc.js";
 import { siteLabel } from "../sites/job-details.js";
-export { empInvoices, invCard, invDetail, invRcVat, openInvoice, wireInvoices };
+export { empInvoices, invCard, invCisBreak, invDetail, invRcVat, openInvoice, wireInvoices };
 const INV_ST = {
   sent: ["Sent", "day"],
   received: ["Received", ""],
@@ -34,8 +34,41 @@ const INV_FLOW = [
    (the labour – the invoice less its materials and VAT), and the reverse charge VAT when they're VAT registered – it
    goes on the VAT return by itself (sales/vat-return.js) (James, Dec 2026: "CIS deductions are applied to
    subcontractor invoices automatically, and the domestic VAT reverse charge too") */
+/* James (Dec 2026): "if a trade sends me an invoice and they are cis registered have it under deductions so i know how
+   much to pay them" – an invoice counts as CIS when the trade sent it as CIS or James has them as a CIS subbie
+   (sales/cis-returns.js cisSubList), and the invoice's page has 🏛️ Deductions: the total, less VAT and materials, the
+   labour, the CIS taken off at their rate, and what to pay them. */
+const invIsCis = (v, who) =>
+  !!v && +v.amount > 0 && (!!v.cis || cisSubList().some((x) => x.id === who));
+function invCisBreak(v, who) {
+  if (!invIsCis(v, who)) return null;
+  const amt = +v.amount || 0,
+    vat = +v.vat || 0,
+    mat = +v.mat || 0;
+  const pay = cisPayAfter(who, amt, vat, mat);
+  return {
+    amt,
+    vat,
+    mat,
+    lab: sdR2(Math.max(0, amt - vat - mat)),
+    rate: cisRateOf(who),
+    ded: sdR2(amt - pay),
+    pay,
+  };
+}
+function invDedHtml(v, who) {
+  const b = invCisBreak(v, who);
+  if (!b) return "";
+  const r = (l, x, cls) =>
+    `<div class="drow ${cls || ""}"><span>${esc(l)}</span><span>${x}</span></div>`;
+  return `<div class="flabel">🏛️ Deductions</div><div class="details inv-ded">
+    ${r("Invoice total", gbp(b.amt))}${b.vat ? r("Less VAT", "−" + gbp(b.vat)) : ""}${r("Less materials", b.mat ? "−" + gbp(b.mat) : "£0.00" + (v.cis ? "" : " <span class='who'>(not given – ask them)</span>"))}
+    ${r("Labour", gbp(b.lab))}${r("CIS deduction at " + b.rate + "%", b.ded > 0 ? "−" + gbp(b.ded) : gbp(0))}
+    ${r("Pay them", "<b>" + gbp(b.pay) + "</b>", "inv-pay")}${b.ded > 0 ? r("Keep for HMRC", gbp(b.ded)) : ""}</div>
+    ${b.rate === "30" ? `<div class="notice warn">They're at 30% – not verified with HMRC yet. Verify them in 🏛️ CIS returns to take 20% instead.</div>` : ""}`;
+}
 function invCisLine(v, who) {
-  if (!v || !v.cis || !(+v.amount > 0)) return "";
+  if (!invIsCis(v, who)) return "";
   const pay = cisPayAfter(who, v.amount, v.vat, v.mat);
   const ded = sdR2((+v.amount || 0) - pay);
   const d = (S.team && S.team[who] && S.team[who].details) || {};
@@ -88,6 +121,7 @@ function invDetail(v, owner, who) {
   openSheet(
     `<h3 id="sheettitle">Invoice ${esc(v.number || "")}</h3>
     <div class="invhead"><div><b>${esc(owner ? nameOf(who) : "Your invoice")}</b><div class="who">${v.site ? esc(siteLabel(v.site)) : "No site given"}</div></div>${v.amount ? `<div class="invamt">${gbp(v.amount)}</div>` : ""}</div>
+    ${owner ? invDedHtml(v, who) : ""}
     <div class="flabel">Stage</div>
     <ol class="invsteps">${INV_FLOW.map(([k, l, h], i) => `<li class="${i < idx || (st === "paid" && k === "paid") ? "done" : i === idx ? "cur" : ""}">${owner && k !== "sent" ? `<button type="button" class="invstep" data-s="${k}" aria-pressed="${k === st}">` : `<div class="invstep">`}<span class="dot">${i < idx || st === "paid" ? "✓" : i + 1}</span><b>${l}</b><small>${at[k] ? esc(stamp(at[k])) : esc(h)}</small>${owner && k !== "sent" ? "</button>" : "</div>"}</li>`).join("")}</ol>
     ${st === "query" ? `<div class="notice warn"><b>On query.</b> ${esc(v.query || "")}${v.queryAt ? ` <span class="who">(${esc(stamp(v.queryAt))})</span>` : ""}</div>` : ""}
@@ -188,13 +222,20 @@ function invDetail(v, owner, who) {
 }
 /* a trade paid under CIS (My details › CIS, or set as CIS): the materials and the VAT in the invoice, and the reverse
    charge reminder when they are VAT registered (HMRC: the invoice must say the reverse charge applies and show no VAT) */
+/* James (Dec 2026): "the trade invoice might be labour and materials. make sure that can be input on their side" – every
+   trade's invoice has the materials and VAT in it (labour is the rest, shown as they type), CIS or not; it's marked CIS
+   (data.cis) when their details say so */
+const invMyCis = () => {
+  const d = myDetails() || {};
+  return d.empType === "cis" || (!!d.cisStatus && d.cisStatus !== "no");
+};
 function invCisHtml() {
   const d = myDetails() || {};
-  const cis = d.empType === "cis" || (!!d.cisStatus && d.cisStatus !== "no");
-  if (!cis) return "";
-  return `<div class="flabel">CIS</div>
-    <div class="grid2"><label for="i-mat">Materials in it £ (no CIS tax on materials)<input id="i-mat" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+  const cis = invMyCis();
+  return `<div class="flabel">Labour and materials</div>
+    <div class="grid2"><label for="i-mat">Materials in it £${cis ? " (no CIS tax on materials)" : ""}<input id="i-mat" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
     <label for="i-vat">VAT on it £<input id="i-vat" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label></div>
+    <div class="who" id="i-lab">Put the invoice total above, and the materials here – the rest is labour.</div>
     ${d.vatNo ? `<div class="notice">You're VAT registered, so work for ${esc(coData().name || bossFirst())} is under the <b>reverse charge</b>: don't add VAT, and put this on your invoice: <b>“Reverse charge: VAT Act 1994 Section 55A applies”</b>. Leave VAT on it at 0.</div>` : ""}`;
 }
 function empInvoices() {
@@ -232,6 +273,17 @@ function openInvoice() {
     saveInvoice,
     "i-num",
   );
+  const labTxt = () => {
+    const a = +$("i-amt").value || 0,
+      m = +$("i-mat").value || 0,
+      v = +$("i-vat").value || 0;
+    $("i-lab").textContent = a
+      ? `Labour ${gbp(Math.max(0, a - m - v))} + materials ${gbp(m)}${v ? " + VAT " + gbp(v) : ""} = ${gbp(a)}${m + v > a + 0.005 ? " – materials and VAT come to more than the total" : ""}`
+      : "Put the invoice total above, and the materials here – the rest is labour.";
+  };
+  ["i-amt", "i-mat", "i-vat"].forEach((id) => {
+    if ($(id)) $(id).oninput = labTxt;
+  });
 }
 async function saveInvoice() {
   let f = $("i-file").files[0];
@@ -268,7 +320,7 @@ async function saveInvoice() {
   if ($("i-mat")) {
     data.mat = $("i-mat").value ? Math.round(+$("i-mat").value * 100) / 100 : 0;
     data.vat = $("i-vat").value ? Math.round(+$("i-vat").value * 100) / 100 : 0;
-    data.cis = true;
+    if (invMyCis()) data.cis = true;
   }
   if (!data.number) {
     showErr("Add the invoice number.");
