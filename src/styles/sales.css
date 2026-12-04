@@ -586,3 +586,4 @@ html.dual-copy .sbs-open{display:none}
 .sd-hhelp{font-size:13px;margin:2px 0 6px}
 .sd-hrow .sd-haddl{margin-top:8px;min-height:44px}
 .sd-hrow .sd-hoptl{white-space:normal;align-items:flex-start;line-height:1.35}
+.asa-box{max-width:520px}.asa-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.asa-row small{display:block;color:var(--muted,inherit);opacity:.8}

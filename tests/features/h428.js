@@ -33,6 +33,9 @@ fs.writeFileSync('h428-bank.csv',csv);
  await p.click('#ac-newacc');await p.waitForTimeout(200);await p.fill('#aa-n','Business account');await p.fill('#aa-b','Test Bank');await p.fill('#aa-l','1234');await p.click('#f-save');await p.waitForTimeout(400);
  await p.setInputFiles('#main .ac-file','h428-bank.csv');await p.waitForTimeout(800);
  ok(/Brought in 5 payments/.test(await lastToast()),'statement brought in: '+await lastToast());
+ /* Mrs Test's £1,200 with "INV 7" in the words is matched to invoice 7 by itself (h785) */
+ ok(/1 client payment matched/.test(await lastToast())&&await p.isVisible('.asa-box')&&/INV-7 · Mrs Test[\s\S]*now paid/.test(await p.innerText('.asa-box')),'Mrs Test\'s payment matched to invoice 7 by itself, with its receipt a tap away');
+ await p.click('#asa-x');await p.waitForTimeout(200);
  await p.setInputFiles('#main .ac-file','h428-bank.csv');await p.waitForTimeout(800);
  ok(/Brought in 0 payments \(5 already there\)/.test(await lastToast()),'the same statement again adds nothing: '+await lastToast());
  await p.click('#ac-f button[data-v=all]');await p.waitForTimeout(200);
@@ -59,9 +62,6 @@ fs.writeFileSync('h428-bank.csv',csv);
  await p.click('#ac-tabs button[data-v=bank]');await p.waitForTimeout(300);await p.click('#ac-f button[data-v=all]');await p.waitForTimeout(200);
  ok((await p.$$('.ac-rlink')).length===1,'📎 Receipt shown on the bank payment');
  /* match money in to the invoice, money out to Sam's invoice */
- await (await row('MRS TEST')).locator('.ac-match').click();await p.waitForTimeout(700);
- /* matching a payment in opens the receipt ready to send: close it */
- await p.evaluate(()=>{const c=document.getElementById('f-cancel');if(c&&c.offsetParent)c.click();const v=document.getElementById('viewer');if(v)v.hidden=true;});await p.waitForTimeout(300);
  const inv=(await st())['todos/sd-a'];
  ok(inv.payments.length===1&&inv.payments[0].amt===1200,'£1,200 recorded on invoice 7 (now paid)');
  await (await row('SAM TEST 0042')).locator('.ac-match').click();await p.waitForTimeout(500);

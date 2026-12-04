@@ -44,6 +44,7 @@ import {
   acrSorted,
 } from "./acct-reconcile.js";
 import { acRcptSheet, acRcptView } from "./acct-review.js";
+import { ASA } from "./acct-sale-auto.js";
 import { acSupView } from "./acct-suppliers.js";
 import { atpMatchBank } from "./acct-trade-paid.js";
 import { csfView } from "./cash-flow.js";
@@ -580,13 +581,16 @@ async function acImport(acc, file) {
     }
     const rm = await acMatchWaiting();
     const tm = await atpMatchBank();
+    const sm = await ASA.run();
     toast(
-      (rm ? `${rm} receipt${rm === 1 ? "" : "s"} matched · ` : "") +
+      (sm.length ? `${sm.length} client payment${sm.length === 1 ? "" : "s"} matched · ` : "") +
+        (rm ? `${rm} receipt${rm === 1 ? "" : "s"} matched · ` : "") +
         (tm ? `${tm} paid trade invoice${tm === 1 ? "" : "s"} matched · ` : "") +
         `Brought in ${fresh.length} payment${fresh.length === 1 ? "" : "s"}${rows.length > newRows.length ? ` (${rows.length - newRows.length} already there)` : ""}${sorted ? `, ${sorted} sorted by your rules` : ""}${learned ? `, ${learned} sorted the way you did before` : ""}${lockedOut.length ? ` · ${lockedOut.length} left out: their month is locked` : ""}`,
     );
     S.f.acf = fresh.length - sorted - learned ? "sort" : "all";
     render();
+    ASA.show(sm);
   } catch (e) {
     toast("Couldn't save. Check your connection.");
   }

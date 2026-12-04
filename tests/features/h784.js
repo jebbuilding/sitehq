@@ -18,7 +18,7 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  try{
   const ctx=await b.newContext({viewport:{width:1000,height:1200}});ctx.setDefaultTimeout(8000);await ctx.route(/^https?:\/\//,r=>r.abort());
   const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
-  await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
+  await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2200);await p.keyboard.press('Escape');if(await p.isVisible('#nl-tog'))await p.click('#nl-tog');await p.waitForTimeout(300);
   await p.evaluate(async()=>{const S=window.__S;
    await S.db.doc('sheets/emp1').update({name:'Sam Test',details:Object.assign({},(S.team.emp1||{}).details||{},{empType:'selfemp',fullName:'Sam Test'})});
    await S.db.doc('sheets/sub784').set({name:'Pat Test',details:{empType:'selfemp',fullName:'Pat Test'}});
