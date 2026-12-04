@@ -7,12 +7,13 @@ import { coData } from "../owner/company-details.js";
 import { nameOf } from "../owner/owner.js";
 import { meInfo, myDetails } from "../people/personal-details.js";
 import { siteRec } from "../photos/photos.js";
+import { SOSLOG } from "./sos-log.js";
 import { vacOpen } from "./van-accident.js";
 import { siteLabel } from "../sites/job-details.js";
 import { onSiteNow } from "../sites/roll-call.js";
 import { EMG_HOSP, emgHosp, emgKm } from "../sites/site-emergency.js";
 import { W3W } from "../sites/w3w.js";
-export { SOS_GEO, initSos, sosAlertSync, sosShow };
+export { SOS_ACTS, SOS_GEO, initSos, sosAlertSync, sosShow };
 /* James (Dec 2026): "at the top of the page on the whole app and emergency sos button that brings up my details,
    emergency number and directions and there location". 🆘 SOS (top right, on every page, for James and the trades)
    opens a red screen:
@@ -26,7 +27,7 @@ export { SOS_GEO, initSos, sosAlertSync, sosShow };
    When a trade opens it, James gets a red alert at the top of his screen, wherever he is in the app: who, when,
    where, and what they tapped (Ring 999, directions to A&E, next of kin…), updating as they tap (James: "notifies me
    if they go onto it and for what for like call 999"). It's kept on their own record (sheets/{uid}.sos), and goes
-   when they have signal. James opening SOS himself records nothing. */
+   when they have signal. James opening SOS himself is kept in the SOS log only (no alert). */
 let SOS_GEO = null;
 let SOS_REC = null;
 const SOS_ACTS = {
@@ -42,6 +43,8 @@ const SOS_ACTS = {
   power: "Rang 105 (power)",
   111: "Rang 111",
   vac: "Started a van accident report",
+  w3w: "Opened what3words",
+  log: "Opened the SOS log",
   water: "Rang the water company",
 };
 /* the numbers for a leak, or a pipe or cable that's been hit (James, Dec 2026: "have the number for water, gas and
@@ -86,14 +89,28 @@ function sosUtilEdit(d) {
   };
 }
 /* a trade's SOS goes to their own record, so James sees it at once (with no signal: as soon as there is) */
+/* James (Dec 2026): "can we keep a log of sos somewhere when they click on where, who and what they did on it". Every
+   time SOS is opened it's kept in a log (safety/sos-log.js): a trade's on their own record as sosLog { id: record }
+   (the newest 40), James's own in todos/sos-{id} (kind "soslog") – so he isn't alerted about himself. */
 function sosSend() {
   if (!SOS_REC || !S.db || !S.me) return;
-  saveOrKeep(
-    "sheets/" + S.me,
-    "update",
-    { sos: Object.assign({}, SOS_REC, { acts: SOS_REC.acts.slice() }) },
-    "🆘 SOS alert",
-  ).catch(() => {});
+  const rec = Object.assign({}, SOS_REC, { acts: SOS_REC.acts.slice() });
+  if (ownerMode()) {
+    S.db
+      .doc("todos/sos-" + rec.id)
+      .set(Object.assign({ kind: "soslog", who: S.me }, rec))
+      .catch(() => {});
+    return;
+  }
+  const log = Object.assign({}, (S.myProfile || {}).sosLog || {});
+  log[rec.id] = rec;
+  const keep = Object.keys(log)
+    .sort((a, b) => (log[b].at || 0) - (log[a].at || 0))
+    .slice(0, 40);
+  const sosLog = {};
+  keep.forEach((k) => (sosLog[k] = log[k]));
+  S.myProfile = Object.assign({}, S.myProfile || {}, { sosLog });
+  saveOrKeep("sheets/" + S.me, "update", { sos: rec, sosLog }, "🆘 SOS alert").catch(() => {});
 }
 function sosAct(k) {
   if (!SOS_REC) return;
@@ -139,7 +156,7 @@ function sosOpen() {
   const d = document.createElement("div");
   d.className = "dimask sos-mask";
   document.body.appendChild(d);
-  if (!ownerMode() && !S.client && S.me) {
+  if (!S.client && S.me) {
     SOS_REC = {
       id: newId(),
       at: Date.now(),
@@ -219,7 +236,7 @@ function sosDraw(d) {
   ].filter(([, t]) => t);
   const row = (l, v) =>
     v ? `<div class="sos-kv"><span>${esc(l)}</span><span>${v}</span></div>` : "";
-  d.innerHTML = `<div class="dimbox sos-box" role="dialog" aria-label="Emergency"><div class="sos-head"><b>🆘 Emergency</b><button type="button" class="iconbtn sos-x" aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="dimbox sos-box" role="dialog" aria-label="Emergency"><div class="sos-head"><b>🆘 Emergency</b>${ownerMode() ? `<button type="button" class="pillbtn sos-logb" id="sos-logb">📋 SOS log${SOSLOG.count() ? " (" + SOSLOG.count() + ")" : ""}</button>` : ""}<button type="button" class="iconbtn sos-x" aria-label="Close">✕</button></div>
     <a data-sos="999" class="sos-999" href="tel:999">📞 Ring 999</a>
     <button type="button" data-sos="vac" class="btn sos-vac">🚐 Van accident – what to do and the report</button>
     <div class="who sos-c">Ambulance, fire, police, coastguard. Say which service, then where you are.</div>
@@ -236,7 +253,7 @@ function sosDraw(d) {
             ? `<div class="who">Finding where you are…</div>`
             : `<div class="who">The phone's location isn't available${SOS_GEO && SOS_GEO.err ? " (location is turned off for the app)" : ""}.${site ? " Use the site address above." : ""}</div>`
       }
-      <div class="actions sos-w3wrow">${W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w") || `<a class="btn sos-w3w w3w-l" href="https://map.what3words.com/" target="_blank" rel="noopener">/// what3words – find your 3 words</a>`}${sr.w3w && g ? W3W.link("", g.lat, g.lon, "btn sos-w3w").replace("show the 3 words", "where I am now") : ""}</div>
+      <div class="actions sos-w3wrow">${(W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w") || `<a class="btn sos-w3w w3w-l" href="https://map.what3words.com/" target="_blank" rel="noopener">/// what3words – find your 3 words</a>`).replace("<a ", '<a data-sos="w3w" ')}${sr.w3w && g ? W3W.link("", g.lat, g.lon, "btn sos-w3w").replace("show the 3 words", "where I am now").replace("<a ", '<a data-sos="w3w" ') : ""}</div>
       <div class="who">Read the 3 words to 999 – they find you to within 3 metres.</div>
       ${say ? `<div class="sos-say"><span class="who">Read this to them:</span><br>${esc(say)}</div>` : ""}
     </section>
@@ -283,6 +300,11 @@ ${
     <div class="sos-small">${row("Non-emergency medical", `<a data-sos="111" href="tel:111">111</a>`)}${row("Police, not an emergency", `<a href="tel:101">101</a>`)}</div>
   </div>`;
   d.querySelector(".sos-x").onclick = () => d.remove();
+  if (d.querySelector("#sos-logb"))
+    d.querySelector("#sos-logb").onclick = () => {
+      d.remove();
+      SOSLOG.open();
+    };
   d.querySelector(".sos-vac").onclick = () => vacOpen();
   if (d.querySelector(".sos-uedit")) d.querySelector(".sos-uedit").onclick = () => sosUtilEdit(d);
 }

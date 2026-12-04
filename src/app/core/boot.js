@@ -230,6 +230,7 @@ initOpening();
         S.winSurveys = all.filter((t) => t.kind === "winsurvey");
         S.wsDesigns = all.filter((t) => t.kind === "wsdesign");
         S.worktops = all.filter((t) => t.kind === "worktop");
+        S.sosOwn = all.filter((t) => t.kind === "soslog");
         S.testReps = all.filter((t) => t.kind === "testrep");
         S.wtns = all.filter((t) => t.kind === "wtn");
         S.glassOrders = all.filter((t) => t.kind === "glassorder");

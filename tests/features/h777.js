@@ -3,7 +3,7 @@
 // share it"). Made-up site 5 Test Close: James's drawing "Test kitchen layout" gets type 🍳 Kitchen and the site; the
 // site's 📐 Plans & drawings then shows "✏️ Your drawings for this job" (only he sees it) with it under Kitchen, and the
 // site's worktop design under Worktop; a drawing already shared with the trades isn't listed twice; 👁 Who can see
-// offers the folder Drawings › Kitchen. Nothing is written to the shared docs until he shares it.
+// offers the folder Drawings › Kitchen; ⬇ Save as PDF saves it as a PDF ("drawings should save as pdf's"). Nothing is written to the shared docs until he shares it.
 const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
@@ -14,14 +14,15 @@ eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=aw
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 let page_src=fs.readFileSync('timesheets.html','utf8');
 ok(page_src.includes('const S = {\n  db: null')&&page_src.includes('function render() {'),'test hooks found');
-page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;window.__T=()=>({drawOpen,closeViewer});function render() {');
+page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;window.__T=()=>({drawOpen,closeViewer,drawPdfFile});function render() {').replace('const blobUrl = (id) => "/_blob/" + id;','const blobUrl=id=>window.__blobs[id]?URL.createObjectURL(window.__blobs[id]):"/_blob/"+id;');
 (async()=>{const b=await chromium.launch();
  try{
  const ctx=await b.newContext({viewport:{width:1000,height:1000}});ctx.setDefaultTimeout(8000);
- await ctx.route(/^https?:\/\//,r=>r.abort());
+ await ctx.route(/^https?:\/\//,r=>{if(r.request().url().includes('jspdf'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8')});r.abort()});
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2200);await p.keyboard.press('Escape');
- await p.evaluate(async()=>{
+ await p.evaluate(async()=>{const W=(a,b)=>({t:'shape',k:'wall',a,b,w:6});
+   window.__blobs.src1=new Blob([JSON.stringify({v:2,size:"A3",orient:"land",scale:50,w:2100,h:1485,paper:"plain",objs:[W([0,0],[400,0]),W([400,0],[400,300]),W([400,300],[0,300]),W([0,300],[0,0])]})],{type:'application/json'});
    await window.__S.db.doc('sheets/owner/photos/dw1').set({kind:'sketch',assetId:'pv1',pageSrc:'src1',title:'Test kitchen layout',created:Date.now()});
    await window.__S.db.doc('sheets/owner/photos/dw2').set({kind:'sketch',assetId:'pv2',pageSrc:'src2',title:'Test shared plan',site:'5 Test Close, Exmouth',siteDoc:'d-x',created:Date.now()});});
  await p.waitForTimeout(800);
@@ -46,6 +47,11 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  await p.screenshot({path:'h777-plans.png'});
  await p.click('.dwt-d');await p.waitForTimeout(500);
  ok(await p.isVisible('#dw-vis'),'tapping it opens the drawing');
+ ok(/Save as PDF/.test(await p.innerText('#dw-dl')),'the save button is ⬇ Save as PDF');
+ await p.click('#dw-dl');await p.waitForTimeout(4000);
+ const dl=await p.evaluate(()=>{const r=(window.__dl||[]).slice(-1)[0];return r?{fn:r.filename,t:r.data&&r.data.type}:null});
+ ok(dl&&/.pdf$/.test(dl.fn)&&dl.t==='application/pdf','⬇ Save as PDF saves a PDF ('+JSON.stringify(dl)+')');
+ await p.evaluate(()=>{const v=document.querySelector('.dimask');if(v&&/Print/.test(v.innerText))v.remove();});
  await p.click('#dw-vis');await p.waitForTimeout(500);
  ok(/Kitchen/.test(await p.evaluate(()=>{const b=document.getElementById('dv-fbox');return b?b.innerText+' '+[...b.querySelectorAll('input,select')].map(x=>x.value).join(' '):''})),'👁 Who can see offers the folder Drawings › Kitchen');
  }catch(e){console.log('FAIL',e.message);bad++;}

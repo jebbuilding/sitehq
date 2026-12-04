@@ -915,6 +915,20 @@ function plannerView() {
     : [];
   let html = pbHeader(owner, mode);
   const today = iso(new Date());
+  /* James (Dec 2026): "the app notifies me something is in the calendar i need to deal with but when i go on i don't know
+     what it is" – the 📅 Calendar number is time-off requests waiting for an answer; say so at the top of every view
+     (the board has its own line), who and which dates, and whether the dates have already gone by */
+  if (owner && pending.length && mode !== "board")
+    html += `<button type="button" class="pb-reqline" id="pb-reqline">⚠ ${pending.length} time-off request${pending.length === 1 ? "" : "s"} to answer: ${pending
+      .map(
+        (l) =>
+          esc(nameOf(l.who)) +
+          " " +
+          esc(shortDay(l.from)) +
+          (l.to && l.to !== l.from ? "–" + esc(shortDay(l.to)) : "") +
+          ((l.to || l.from) < today ? " (dates gone by)" : ""),
+      )
+      .join(", ")} ›</button>`;
   if (!owner) html += pbDaySheet(shown);
   if (mode === "hol") {
     html += htHtml(entries);

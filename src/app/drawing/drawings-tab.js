@@ -192,7 +192,7 @@ function drawOpen(p) {
             })()
           : ""
     }
-    <div class="actions" style="margin-top:10px">${p.pageSrc || p.roomSrc ? `<button type="button" class="btn primary" id="dw-edit">✎ Open and keep drawing</button>` : ""}${own ? `<button type="button" class="btn primary" id="dw-vis">👁 Who can see${p.siteDoc ? ((p.seeWho || []).length ? " · 👤 " + p.seeWho.length + " trade" + (p.seeWho.length === 1 ? "" : "s") : " · 👷 trades") : ""}${p.clientDoc ? " · 🏡 client" : ""}${!p.siteDoc && !p.clientDoc ? " · 🔒 only me" : ""}</button><button type="button" class="btn primary" id="dw-ssheet">✍️ Client go-ahead / sign-off</button><button type="button" class="btn" id="dw-sign">✍️ Quick approval (trade / client)</button><button type="button" class="btn" id="dw-sheet">📋 Add to a client sign-off sheet</button><button type="button" class="btn" id="dw-job">🔨 Add to a job sheet</button>` : ""}<button type="button" class="btn" id="dw-dl">⬇ Save to my phone</button>
+    <div class="actions" style="margin-top:10px">${p.pageSrc || p.roomSrc ? `<button type="button" class="btn primary" id="dw-edit">✎ Open and keep drawing</button>` : ""}${own ? `<button type="button" class="btn primary" id="dw-vis">👁 Who can see${p.siteDoc ? ((p.seeWho || []).length ? " · 👤 " + p.seeWho.length + " trade" + (p.seeWho.length === 1 ? "" : "s") : " · 👷 trades") : ""}${p.clientDoc ? " · 🏡 client" : ""}${!p.siteDoc && !p.clientDoc ? " · 🔒 only me" : ""}</button><button type="button" class="btn primary" id="dw-ssheet">✍️ Client go-ahead / sign-off</button><button type="button" class="btn" id="dw-sign">✍️ Quick approval (trade / client)</button><button type="button" class="btn" id="dw-sheet">📋 Add to a client sign-off sheet</button><button type="button" class="btn" id="dw-job">🔨 Add to a job sheet</button>` : ""}<button type="button" class="btn" id="dw-dl">⬇ Save as PDF</button><button type="button" class="btn" id="dw-dlj">🖼 Save as a picture</button>
       ${own ? `<button type="button" class="btn" id="dw-send">📤 Send to a trade</button>` : `<button type="button" class="btn" id="dw-send">📤 ${p.check === "open" ? `Sent to ${bossFirst()} ✓` : `Send to ${bossFirst()} to check`}</button>`}
       <button type="button" class="btn" id="dw-saveinfo">Save name, site and type</button><button type="button" class="linkdanger" id="dw-del">Delete</button></div>`);
   const upd = async (patch) => {
@@ -216,7 +216,18 @@ function drawOpen(p) {
     $("dw-sheetopen").onclick = () =>
       openFile(p.sheetAsset, "Sign-off sheet.pdf", "application/pdf");
   $("dw-big").onclick = () => openFile(p.assetId, (p.title || "drawing") + ".jpg", "image/jpeg");
-  $("dw-dl").onclick = () =>
+  /* James (Dec 2026): "drawings should save as pdf's" – at their paper size and scale, so they print and measure true;
+     the picture is still there as 🖼 Save as a picture */
+  $("dw-dl").onclick = async () => {
+    toast("Making the PDF…");
+    try {
+      const f = await drawPdfFile(p);
+      await S.dl.save({ filename: f.name, data: f });
+    } catch (e) {
+      toast("Couldn't make the PDF");
+    }
+  };
+  $("dw-dlj").onclick = () =>
     saveAsset(p.assetId, (p.title || "Drawing").replace(/[^\w\s-]/g, "").trim() + ".jpg");
   $("dw-saveinfo").onclick = async () => {
     try {
