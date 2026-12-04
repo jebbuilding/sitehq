@@ -27,7 +27,7 @@ import {
 } from "./sales-calc.js";
 import { sdLetterheadAsk } from "./sales-settings.js";
 import { tmsPick } from "./terms-setup.js";
-export { sdHeadLines, sdImgData, sdLongDate, sdPdf, sdSavePdf };
+export { sdHeadLines, sdImgData, sdLongDate, sdPdf, sdSavePdf, sdVatNo };
 /* Set out like James's own Word estimate: the logo top left and the company's address and contacts top right in the
    brand colour, a full-width line under them; at the foot a line, the job and reference in grey, the trades line,
    the VAT number and "Page | n", all centred. The estimate: client address, estimate number, the date, Re:, Dear…,
@@ -87,6 +87,7 @@ function sdHeadLines() {
     .concat([co.phone || co.mobile, co.email, co.website].filter(Boolean));
 }
 const sdVatNo = () => sdSet().vatNo || coData().vatNo || "";
+const sdVatShown = (set) => !!sdVatNo() && (set || sdSet()).vatReg !== false;
 async function sdPdf(d) {
   await loadJsPdf();
   const { jsPDF } = window.jspdf;
@@ -357,8 +358,10 @@ async function sdPdf(d) {
       "Estimate Number: " +
         (d.number || "") +
         ((+d.ver || 1) > 1 ? " (version " + d.ver + ")" : ""),
-      { gap: 4.4 },
+      { gap: sdVatShown(set) ? 2.2 : 4.4 },
     );
+    /* James (Dec 2026): "invoices and estimates should show my vat number" – under the number, not only in the foot */
+    if (sdVatShown(set)) para("VAT Registration Number: " + sdVatNo(), { gap: 4.4 });
     dateLine(d.date);
     y += 19;
     if (d.title) para("Re: " + d.title, { st: "bold", gap: 4.4 });
@@ -617,6 +620,7 @@ async function sdPdf(d) {
       gap: 3,
     });
     para((pf ? "Pro forma number: " : "Invoice Number: ") + (d.number || ""), { gap: 2.2 });
+    if (sdVatShown(set)) para("VAT Registration Number: " + sdVatNo(), { gap: 2.2 });
     dateLine(d.date);
     y += 5.4;
     para("Payment due: " + sdLongDate(sdDueDate(d)), { gap: 2.2 });

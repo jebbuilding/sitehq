@@ -47,7 +47,7 @@ import {
   sdVc,
 } from "./sales-calc.js";
 import { sdEmail } from "./sales-email.js";
-import { sdSavePdf } from "./sales-pdf.js";
+import { sdSavePdf, sdVatNo } from "./sales-pdf.js";
 import { sdAskSign, sdEstSign, sdReceipt } from "./sales-sign.js";
 import { tmsPick, tmsSets } from "./terms-setup.js";
 export { sdEdit, sdPayment, sdToInvoice };
@@ -211,6 +211,7 @@ function sdEdit(d0) {
     ${sdJobHtml(d)}
     ${est && d.id ? pplHtml(d) : ""}
     ${edcHtml(d)}
+    ${sdSet().vatReg !== false && !sdVatNo() ? `<div class="notice warn">Your VAT number isn't saved, so it won't be on this ${est ? "estimate" : "invoice"}. Add it in Setup › Company details (✎ Edit company details › VAT number).</div>` : ""}
     <div class="grid2">
       <label for="sd-no">${est ? "Estimate" : "Invoice"} number<input id="sd-no" maxlength="20" value="${esc(d.number)}"></label>
       <label for="sd-date">Date<input id="sd-date" type="date" value="${esc(d.date)}"></label>
