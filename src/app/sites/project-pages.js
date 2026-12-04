@@ -48,6 +48,7 @@ import { rfiHtml, rfiNoticeHtml, rfiWire } from "./rfi.js";
 import { sodHtml, sodWire } from "./signoff-due.js";
 import { sdiHtml, sdiWire } from "./site-diary.js";
 import { emgHtml, emgWire } from "./site-emergency.js";
+import { SEI } from "./site-enquiry-info.js";
 import { jhCardHtml, jhWire } from "./site-health.js";
 import { shrsHtml, shrsWire } from "./site-hours.js";
 import { sqMap, sqOpen } from "./snag-quick.js";
@@ -465,6 +466,7 @@ function ownerProjects() {
   if ($("sq-new2")) $("sq-new2").onclick = () => sqOpen(site);
   if ($("sq-map")) $("sq-map").onclick = () => sqMap(site);
   if ($("sj-edit")) $("sj-edit").onclick = () => editSiteJob(site);
+  SEI.wire(site);
   if ($("sj-perm")) $("sj-perm").onclick = () => editSiteVis(site);
   if ($("pj-site"))
     $("pj-site").onchange = (e) => {

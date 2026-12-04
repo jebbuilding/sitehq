@@ -15,6 +15,7 @@ import { siteRec } from "../photos/photos.js";
 import { shrinkImage } from "../safety/training.js";
 import { gmapDir } from "./maps-pins.js";
 import { same } from "./project-pages.js";
+import { SEI } from "./site-enquiry-info.js";
 import { siteClient } from "./summary.js";
 export {
   clientJobCard,
@@ -454,7 +455,7 @@ function siteJobCard(site, owner, embed) {
           : ""
       }
       ${!b.has ? `<div class="who">Add the scope, access, parking, site contact and hazards so everyone has it in one place.</div>` : ""}
-      ${b.html}${media.length ? `<div class="who" style="margin-top:8px">📷 ${media.length} photo${media.length === 1 ? "" : "s"}/sketch${media.length === 1 ? "" : "es"} from ${esc(c.name)}'s record: ${esc(m ? sjGroupWho(m, "photos") : "Same as the site")}</div>` : ""}</div>`;
+      ${b.html}${media.length ? `<div class="who" style="margin-top:8px">📷 ${media.length} photo${media.length === 1 ? "" : "s"}/sketch${media.length === 1 ? "" : "es"} from ${esc(c.name)}'s record: ${esc(m ? sjGroupWho(m, "photos") : "Same as the site")}</div>` : ""}${SEI.html(site)}</div>`;
   }
   const cp = sjCopy(site);
   if (!cp || cp.hidden) return "";
