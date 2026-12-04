@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 367 files, 7377 KB, 167631 lines.
-- 3301 names declared at the top level (the shared scope); 1593 of them are used by a file other than the one that declares them.
-- 3860 file-to-file dependencies (file A uses at least one name from file B).
+- 367 files, 7379 KB, 167687 lines.
+- 3302 names declared at the top level (the shared scope); 1593 of them are used by a file other than the one that declares them.
+- 3861 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 314 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -42,9 +42,9 @@ The de facto shared API: names used by the most files.
 | `bossFirst` | `core/company-names.js` | 66 files |
 | `parse` | `core/helpers.js` | 66 files |
 | `addDays` | `core/helpers.js` | 60 files |
+| `same` | `sites/project-pages.js` | 59 files |
 | `uploadErr` | `files/files.js` | 59 files |
 | `loadJsPdf` | `safety/site-inductions.js` | 58 files |
-| `same` | `sites/project-pages.js` | 58 files |
 | `BRGB` | `photos/photos.js` | 55 files |
 | `teamIds` | `owner/owner.js` | 55 files |
 | `allTeam` | `owner/owner.js` | 54 files |
@@ -2636,7 +2636,7 @@ JOB BUDGET: live profit per job – the quote against what's been spent, and a w
 
 JOB COSTS: what each job costs, what's been charged and the profit; cost-plus jobs invoiced from their costs
 
-- 890 lines, 37 KB. Declares 17 names, 5 used elsewhere.
+- 923 lines, 39 KB. Declares 17 names, 5 used elsewhere.
 - **Used elsewhere:** `jcData` (6), `jcJob` (4), `jcSave` (4), `jcSites` (1), `jcView` (1)
 - **Uses names from 21 files:** `core/helpers.js` (7), `sales/sales-calc.js` (7), `core/sheet.js` (4), `sales/job-budget.js` (4), `owner/owner.js` (3), `sales/acct-data.js` (3), `sales/acct-receipts.js` (3), `sites/job-details.js` (3), `sales/cost-plus-statement.js` (2), `clients/stages-planner.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `people/employment-types.js` (1), `people/wage-calc.js` (1), `sales/acct-review.js` (1), `sales/sales-edit.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1), `timesheets/day-work-xlsx.js` (1), `timesheets/day-work.js` (1)
 - **Used by 8 files**
@@ -2997,9 +2997,9 @@ PLANS & SPECS
 OWNER: SITE PROJECT PAGES
 
 - 696 lines, 31 KB. Declares 7 names, 3 used elsewhere.
-- **Used elsewhere:** `same` (58), `projectSites` (10), `ownerProjects` (1)
+- **Used elsewhere:** `same` (59), `projectSites` (10), `ownerProjects` (1)
 - **Uses names from 42 files:** `core/helpers.js` (10), `sites/job-details.js` (9), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `owner/jobs-desk.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/qr-sign-in.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
-- **Used by 61 files**
+- **Used by 62 files**
 
 ### `sites/qr-sign-in.js`
 
@@ -3266,9 +3266,9 @@ Day work spreadsheet (.xlsx, falls back to .csv)
 
 DAY WORK (chargeable hours you bill to clients)
 
-- 815 lines, 34 KB. Declares 12 names, 5 used elsewhere.
+- 838 lines, 35 KB. Declares 13 names, 5 used elsewhere.
 - **Used elsewhere:** `dwRate` (3), `pickPersonFor` (2), `dayworkView` (1), `dwTradeSheet` (1), `myDayworkView` (1)
-- **Uses names from 28 files:** `core/helpers.js` (8), `timesheets/filters.js` (5), `core/sheet.js` (4), `owner/owner.js` (4), `photos/photos.js` (3), `sites/job-details.js` (3), `core/company-names.js` (2), `core/state.js` (2), `people/personal-details.js` (2), `sales/letterhead-setup.js` (2), `timesheets/my-time.js` (2), `timesheets/time.js` (2), `clients/portal.js` (1), `clients/stages-planner.js` (1), `core/dictation.js` (1), `core/tabs-week.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `owner/deletion-record.js` (1), `people/employment-types.js` (1), `people/profile-photos.js` (1), `safety/site-inductions.js` (1), `sites/summary.js` (1), `survey/door-window-survey.js` (1), `timesheets/day-work-xlsx.js` (1), `timesheets/monthly-sheet.js` (1)
+- **Uses names from 29 files:** `core/helpers.js` (8), `timesheets/filters.js` (5), `core/sheet.js` (4), `owner/owner.js` (4), `photos/photos.js` (3), `sites/job-details.js` (3), `core/company-names.js` (2), `core/state.js` (2), `people/personal-details.js` (2), `sales/letterhead-setup.js` (2), `timesheets/my-time.js` (2), `timesheets/time.js` (2), `clients/portal.js` (1), `clients/stages-planner.js` (1), `core/dictation.js` (1), `core/tabs-week.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `owner/deletion-record.js` (1), `people/employment-types.js` (1), `people/profile-photos.js` (1), `safety/site-inductions.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1), `survey/door-window-survey.js` (1), `timesheets/day-work-xlsx.js` (1), `timesheets/monthly-sheet.js` (1)
 - **Used by 7 files**
 
 ### `timesheets/filters.js`

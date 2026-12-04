@@ -20,6 +20,7 @@ import { BRGB, pdfLogo, siteRec } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhFinish, lhFrame } from "../sales/letterhead-setup.js";
 import { empTypeOf, siteFull, siteLabel } from "../sites/job-details.js";
+import { same } from "../sites/project-pages.js";
 import { siteClient } from "../sites/summary.js";
 import { myName } from "../survey/door-window-survey.js";
 import { dwXlsPick } from "./day-work-xlsx.js";
@@ -60,12 +61,34 @@ function dwTradeSheet(ym, ents) {
       .map(([k, v]) => `<div><span>${esc(siteLabel(k))}</span><b>${hrs(v)}</b></div>`)
       .join("")}</div></div>`;
 }
+/* day work on a cost-plus job that's been invoiced from 💷 Job costs or a cost plus statement shows as billed here,
+   so it can't go on a day work sheet as well (James, Dec 2026) */
+const dwCpBilled = (who, e) => {
+  const site = e.job || e.site;
+  const j = (S.jobCosts || []).find((x) => same(x.site, site));
+  if (!j || j.mode !== "costplus") return false;
+  const inv = j.invoiced || {};
+  if (inv["d|" + who + "|" + e.id]) return true;
+  /* on a day with timesheet hours on that job, the time was charged with those hours */
+  return personEntries(who).some(
+    (h) =>
+      h.type === "hours" && h.date === e.date && same(h.job, site) && inv["h|" + who + "|" + h.id],
+  );
+};
 function dwAll() {
   const out = [];
   teamPlusMe().forEach((id) =>
     personEntries(id)
       .filter(isDW)
-      .forEach((e) => out.push(Object.assign({ who: id }, e))),
+      .forEach((e) =>
+        out.push(
+          Object.assign(
+            { who: id },
+            e,
+            dwCpBilled(id, e) ? { billed: e.billed || "cost plus" } : {},
+          ),
+        ),
+      ),
   );
   (S.dwLines || []).forEach((l) =>
     out.push(Object.assign({ who: "", line: true, type: "line" }, l)),

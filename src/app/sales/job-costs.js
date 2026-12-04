@@ -99,6 +99,39 @@ function jcData(site) {
         note: viaInv ? "cost on their invoice" : "",
       });
     });
+  /* James (Dec 2026): day work logged on a cost-plus job goes onto its costs too – counted once: not for a person and
+     day that already has timesheet hours on this job (those hours are the same time), and day work already billed on a
+     day work sheet counts as invoiced */
+  if (cp) {
+    const tsDay = new Set(items.map((i) => i.who + "|" + i.date));
+    allTeam("entries")
+      .filter(
+        (e) =>
+          e.type === "job" && e.kind === "extra" && same(e.job || e.site, site) && +e.hours > 0,
+      )
+      .forEach((e) => {
+        const who = e.who;
+        if (tsDay.has(who + "|" + e.date)) return;
+        const h = +e.hours;
+        const cr = jcCostRate(who);
+        const cost = sdR2(h * cr);
+        const chR = j.labMode === "rates" ? dwRate(who) : 0;
+        items.push({
+          key: "d|" + who + "|" + e.id,
+          kind: "lab",
+          date: e.date,
+          who,
+          desc: nameOf(who),
+          hours: h,
+          costRate: cr,
+          cost,
+          chargeRate: chR,
+          charge: j.labMode === "rates" ? sdR2(h * chR) : sdR2(cost * (1 + (+j.labPct || 0) / 100)),
+          note: "day work",
+          dwBilled: !!e.billed,
+        });
+      });
+  }
   /* receipts and bills booked to the site */
   acReceipts()
     .filter((r) => r.status === "done")
@@ -214,7 +247,7 @@ function jcData(site) {
       xid: x.id,
     });
   });
-  items.forEach((it) => (it.inv = j.invoiced[it.key] || ""));
+  items.forEach((it) => (it.inv = j.invoiced[it.key] || (it.dwBilled ? "day work sheet" : "")));
   items.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   /* what the client's been invoiced, and the estimate */
   const cl = siteClient(site);
