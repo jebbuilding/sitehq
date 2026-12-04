@@ -1,5 +1,6 @@
 /* ================= ACCOUNTS TRADE PAID: trades' invoices marked paid count in the accounts by themselves ================= */
 import { addDays, iso, parse } from "../core/helpers.js";
+import { S } from "../core/state.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { acAllTx, acUpdateTx } from "./acct-data.js";
@@ -87,6 +88,38 @@ async function atpMatchBank() {
       };
       n++;
     });
+  /* in a pay run, not marked paid yet: the bank payment marks it paid (James, Dec 2026) */
+  const paidNow = [];
+  allTeam("invoices")
+    .filter(isInv)
+    .filter((v) => (v.status || "sent") === "approved" && v.payRun && +v.amount > 0)
+    .forEach((v) => {
+      const t = atpFind(Object.assign({}, v, { paidOn: v.payRun }), all, used);
+      if (!t) return;
+      const k = t.rec + "|" + t.id;
+      used.add(k);
+      if (acLockedRec(t.rec)) return;
+      changes[k] = {
+        cat: "subs",
+        link: {
+          t: "trade",
+          id: v.id,
+          who: v.who,
+          label: `${nameOf(v.who)} invoice ${v.number || ""}`,
+        },
+      };
+      paidNow.push([v, t]);
+      n++;
+    });
   if (n) await acUpdateTx(changes);
+  const now = Date.now();
+  for (const [v, t] of paidNow)
+    await S.db.doc("sheets/" + v.who + "/invoices/" + v.id).update({
+      status: "paid",
+      paidAt: now,
+      paidOn: t.date,
+      paidRef: "Bank " + t.date,
+      paidHow: "bank",
+    });
   return n;
 }

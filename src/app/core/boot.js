@@ -261,6 +261,7 @@ initOpening();
         S.sales = all.filter((t) => t.kind === "sale");
         S.salesSet = all.find((t) => t.kind === "salesset") || null;
         S.cisSubs = all.find((t) => t.kind === "cissubs") || null;
+        S.payBank = all.find((t) => t.kind === "paybank") || null;
         S.cisMonths = all.filter((t) => t.kind === "cismonth");
         S.acct = all.find((t) => t.kind === "acct") || null;
         S.acctx = all.filter((t) => t.kind === "acctx");

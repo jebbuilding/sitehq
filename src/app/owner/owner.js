@@ -50,6 +50,7 @@ import { eqmView } from "../planner/plant-care.js";
 import { TLR } from "../planner/tool-register.js";
 import { invCard, invCisBreak, wireInvoices } from "../purchasing/invoices.js";
 import { isInv } from "../purchasing/materials-receipts.js";
+import { PAYRUN } from "../purchasing/pay-run.js";
 import { ckiCardHtml, ckiWire } from "../safety/check-items.js";
 import { KINDS, ck } from "../safety/checklists.js";
 import { EQ_DATES, dueSoonCard, eqWarn, openEqDates } from "../safety/expiry-dates.js";
@@ -946,6 +947,7 @@ function ownerInvoices() {
   $("main").innerHTML =
     `<div class="totals"><div class="tot hi"><div class="n">${all.filter((v) => (v.status || "sent") === "sent").length}</div><div class="l">New, not yet received</div></div>
     <div class="tot"><div class="n">${unpaid.length}</div><div class="l">Not paid yet</div></div>${owed ? `<div class="tot"><div class="n">${gbp(owed)}</div><div class="l">Unpaid total</div></div>${Math.abs(toPay - owed) > 0.005 ? `<div class="tot hi"><div class="n">${gbp(toPay)}</div><div class="l">To pay after CIS</div></div>` : ""}` : ""}</div>
+    ${PAYRUN.count() ? `<div class="actions"><button type="button" class="btn primary" id="inv-payrun">💷 Pay run – ${PAYRUN.count()} approved, ${gbp(PAYRUN.total())} to pay</button></div>` : ""}
     <div class="seg" id="if">${[
       ["open", "Not paid"],
       ["sent", "New"],
@@ -983,6 +985,7 @@ function ownerInvoices() {
       render();
     };
   });
+  if ($("inv-payrun")) $("inv-payrun").onclick = () => PAYRUN.open();
   if ($("if-clear"))
     $("if-clear").onclick = () => {
       ["invWho", "invFrom", "invTo", "invMin", "invMax"].forEach((k) => (S.f[k] = ""));

@@ -83,7 +83,7 @@ function invCard(v, owner, who) {
   return `<div class="entry inv" data-i="${esc(v.id)}" data-w="${esc(who || "")}"><div class="main">
     <div class="job"><span class="tag ${st[1]}">${st[0]}</span>Invoice ${esc(v.number || "")}${owner ? ` ${invWhoBtn(who)}` : ""}</div>
     <div class="sub">Sent ${stamp(v.sentAt)}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? ` (arrived ${stamp(v.deliveredAt)}, no signal when sent)` : ""}${v.invDate ? ` · dated ${shortDay(v.invDate)}` : ""}${v.from && v.to ? ` · work ${shortDay(v.from)} – ${shortDay(v.to)}` : ""}${v.site ? ` · ${esc(siteLabel(v.site))}` : ""}</div>
-    ${v.status === "paid" && v.paidAt ? `<div class="sub">Paid ${stamp(v.paidAt)}</div>` : ""}
+    ${v.status === "paid" && v.paidAt ? `<div class="sub">Paid ${stamp(v.paidAt)}</div>` : ""}${v.status !== "paid" && v.payRun ? `<div class="sub">💷 In the pay run for ${esc(shortDay(v.payRun))}</div>` : ""}
     ${v.notes ? `<div class="sub">${esc(v.notes)}</div>` : ""}
     ${owner ? invCisLine(v, who) : ""}
     ${v.status === "query" && v.query ? `<div class="sub" style="color:var(--danger)">Query: ${esc(v.query)}</div>` : ""}
