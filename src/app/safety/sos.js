@@ -200,6 +200,8 @@ function sosDraw(d) {
   const dir = h
     ? `https://www.google.com/maps/dir/?api=1${from ? "&origin=" + encodeURIComponent(from) : ""}&destination=${encodeURIComponent(h.name + ", " + (h.addr || ""))}&travelmode=driving`
     : "";
+  /* "sos should have 3 words in it also" (James, Dec 2026): the /// what3words button below is always shown – with no
+     GPS yet and no site pin it opens what3words' own map, which finds the spot and shows the 3 words. */
   const say = [
     siteAddr ? "I'm at " + siteAddr + "." : "",
     sr.w3w ? "what3words: " + sr.w3w + "." : "",
@@ -234,7 +236,8 @@ function sosDraw(d) {
             ? `<div class="who">Finding where you are…</div>`
             : `<div class="who">The phone's location isn't available${SOS_GEO && SOS_GEO.err ? " (location is turned off for the app)" : ""}.${site ? " Use the site address above." : ""}</div>`
       }
-      ${W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w") ? `<div class="actions">${W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w")}${sr.w3w && g ? W3W.link("", g.lat, g.lon, "btn sos-w3w").replace("show the 3 words", "where I am now") : ""}</div>` : ""}
+      <div class="actions sos-w3wrow">${W3W.link(sr.w3w, g ? g.lat : sr.lat, g ? g.lon : sr.lon, "btn sos-w3w") || `<a class="btn sos-w3w w3w-l" href="https://map.what3words.com/" target="_blank" rel="noopener">/// what3words – find your 3 words</a>`}${sr.w3w && g ? W3W.link("", g.lat, g.lon, "btn sos-w3w").replace("show the 3 words", "where I am now") : ""}</div>
+      <div class="who">Read the 3 words to 999 – they find you to within 3 metres.</div>
       ${say ? `<div class="sos-say"><span class="who">Read this to them:</span><br>${esc(say)}</div>` : ""}
     </section>
     <section class="sos-sec"><h4>🏥 Nearest A&amp;E</h4>

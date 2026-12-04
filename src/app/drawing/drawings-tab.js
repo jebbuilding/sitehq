@@ -9,6 +9,7 @@ import { closeForm, formFoot, myDoc, openSheet, showErr } from "../core/sheet.js
 import { S, clActive, ownerMode, siteNames } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
+import { DWTYPE } from "./drawing-types.js";
 import { openNotePage } from "./paving.js";
 import { openRoomSketch } from "./room-sketch.js";
 import { SIGNSHEET } from "./sign-off-sheet.js";
@@ -43,7 +44,7 @@ function drawView() {
         ? `<div class="flabel">My drawings (${list.length})</div><div class="drawgrid">${list
             .map(
               (p) =>
-                `<button type="button" class="drawtile" data-id="${esc(p.id)}"><img src="${blobUrl(p.assetId)}" alt="" loading="lazy"><span class="dtt"><b>${esc(p.title || "Drawing")}</b><span class="who">${esc(stamp(p.editedAt || p.created))}${p.site ? " · " + esc(siteLabel(p.site)) : ""}</span>${p.check === "open" ? `<span class="tag day">Sent to ${esc(bossFirst())}</span>` : p.check === "ok" ? `<span class="tag ok">${esc(bossFirst())}: right ✓</span>` : p.check === "change" ? '<span class="tag bad">Needs changing</span>' : ""}${p.signReq === "open" ? '<span class="tag bad">✍ Please check &amp; sign</span>' : p.signReq === "ok" ? '<span class="tag ok">✓ You approved</span>' : p.signReq === "change" ? '<span class="tag day">You asked for changes</span>' : ""}${
+                `<button type="button" class="drawtile" data-id="${esc(p.id)}"><img src="${blobUrl(p.assetId)}" alt="" loading="lazy"><span class="dtt"><b>${esc(p.title || "Drawing")}</b><span class="who">${p.dtype && DWTYPE.label(p.dtype) ? esc(DWTYPE.label(p.dtype)) + " · " : ""}${esc(stamp(p.editedAt || p.created))}${p.site ? " · " + esc(siteLabel(p.site)) : ""}</span>${p.check === "open" ? `<span class="tag day">Sent to ${esc(bossFirst())}</span>` : p.check === "ok" ? `<span class="tag ok">${esc(bossFirst())}: right ✓</span>` : p.check === "change" ? '<span class="tag bad">Needs changing</span>' : ""}${p.signReq === "open" ? '<span class="tag bad">✍ Please check &amp; sign</span>' : p.signReq === "ok" ? '<span class="tag ok">✓ You approved</span>' : p.signReq === "change" ? '<span class="tag day">You asked for changes</span>' : ""}${
                   own && p.signSent
                     ? (() => {
                         const st = dwSignStatus(p);
@@ -166,6 +167,8 @@ function drawOpen(p) {
     <button type="button" class="invimg" id="dw-big" style="margin:10px 0"><img src="${blobUrl(p.assetId)}" alt="${esc(p.title || "Drawing")}"></button>
     <label for="dw-title">Name<input id="dw-title" maxlength="80" value="${esc(p.title || "")}"></label>
     ${pickField("dw-site", "Site (optional)", siteNames(), p.site || "", "e.g. 12 High Street", false)}
+    ${DWTYPE.selectHtml("dw-type", p.dtype || "")}
+    ${own ? `<div class="who">Put it to a job (Site) and it shows on that site's 📐 Plans & drawings – only you see it there until you share it with 👁 Who can see.</div>` : ""}
     ${
       !own && p.signReq
         ? `<div class="notice ${p.signReq === "open" ? "warn" : ""}" style="margin-top:10px">${
@@ -191,7 +194,7 @@ function drawOpen(p) {
     }
     <div class="actions" style="margin-top:10px">${p.pageSrc || p.roomSrc ? `<button type="button" class="btn primary" id="dw-edit">✎ Open and keep drawing</button>` : ""}${own ? `<button type="button" class="btn primary" id="dw-vis">👁 Who can see${p.siteDoc ? ((p.seeWho || []).length ? " · 👤 " + p.seeWho.length + " trade" + (p.seeWho.length === 1 ? "" : "s") : " · 👷 trades") : ""}${p.clientDoc ? " · 🏡 client" : ""}${!p.siteDoc && !p.clientDoc ? " · 🔒 only me" : ""}</button><button type="button" class="btn primary" id="dw-ssheet">✍️ Client go-ahead / sign-off</button><button type="button" class="btn" id="dw-sign">✍️ Quick approval (trade / client)</button><button type="button" class="btn" id="dw-sheet">📋 Add to a client sign-off sheet</button><button type="button" class="btn" id="dw-job">🔨 Add to a job sheet</button>` : ""}<button type="button" class="btn" id="dw-dl">⬇ Save to my phone</button>
       ${own ? `<button type="button" class="btn" id="dw-send">📤 Send to a trade</button>` : `<button type="button" class="btn" id="dw-send">📤 ${p.check === "open" ? `Sent to ${bossFirst()} ✓` : `Send to ${bossFirst()} to check`}</button>`}
-      <button type="button" class="btn" id="dw-saveinfo">Save name</button><button type="button" class="linkdanger" id="dw-del">Delete</button></div>`);
+      <button type="button" class="btn" id="dw-saveinfo">Save name, site and type</button><button type="button" class="linkdanger" id="dw-del">Delete</button></div>`);
   const upd = async (patch) => {
     await myDoc("photos", p.id).update(patch);
     Object.assign(p, patch);
@@ -217,8 +220,13 @@ function drawOpen(p) {
     saveAsset(p.assetId, (p.title || "Drawing").replace(/[^\w\s-]/g, "").trim() + ".jpg");
   $("dw-saveinfo").onclick = async () => {
     try {
-      await upd({ title: $("dw-title").value.trim() || p.title, site: pickVal("dw-site") || "" });
-      toast("Saved");
+      const site = pickVal("dw-site") || "";
+      await upd({ title: $("dw-title").value.trim() || p.title, site, dtype: $("dw-type").value });
+      toast(
+        site && ownerMode() && !p.siteDoc
+          ? "Saved – it's in " + siteLabel(site) + "'s Plans & drawings (only you see it)"
+          : "Saved",
+      );
       render();
     } catch (e) {
       toast("Couldn't save");

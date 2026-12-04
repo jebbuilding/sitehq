@@ -2,7 +2,7 @@
 // it should come up with all the information of the job job details and the information that is filled out in job site
 // checklist". Her record has what she wants done, budget, timescale, who owns it, the house, job notes and three checklist
 // answers; Sites › 3 Test Lane shows them all inside 📋 Job details, and the buttons open the checklist and the client.
-// The trades' view of the site doesn't show it.
+// The trades' view of the site doesn't show it. It sits near the top, above the QR codes box (James missed it lower down).
 const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
@@ -23,6 +23,7 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  try{await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
  await p.evaluate(s=>{const S=window.__S;S.otab='projects';S.f.projList=false;S.f.proj=s;S.f.pjSite=s;S.f.pjtab='overview';window.render()},J);await p.waitForTimeout(600);
  ok(await p.locator('.sei').count()===1,'the site page has 📝 From the enquiry');
+ ok(await p.evaluate(()=>{const e=document.querySelector('.sei'),q=[...document.querySelectorAll('#main *')].find(x=>x.children.length<3&&/QR codes for this site/.test(x.textContent));return !!q&&e.getBoundingClientRect().top<q.getBoundingClientRect().top;}),'it is near the top of the site page, above the QR codes and emergency boxes');
  const t=await p.innerText('.sei');
  ok(/Knock through to the dining room/.test(t)&&/£40k/.test(t)&&/Spring/.test(t)&&/Kitchen extension/.test(t),'the job: what she wants done, budget, timescale, the work');
  ok(/They own it/.test(t)&&/1919–1945/.test(t)&&/Children/.test(t),'who owns it and the house');

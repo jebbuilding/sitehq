@@ -6,6 +6,7 @@ import { $, esc, iso, stamp, store, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S, clActive, docRef, liveSite, siteNames } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
+import { DWTYPE } from "../drawing/drawing-types.js";
 import { drawPdfFile } from "../files/attachment-picker.js";
 import { uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
@@ -250,7 +251,7 @@ function drawShare(p, upd) {
     `<h3 id="sheettitle">👁 Who can see "${esc(p.title || "Drawing")}"</h3>
     ${pickField("dv-site", "Site", siteNames(), p.site || "", "e.g. 12 High Street", false)}
     ${audienceHtml({ all: !!p.siteDoc && !(p.seeWho || []).length, who: p.seeWho || [], client: !!p.clientDoc, clientId: p.clientId }, p.site)}
-    <div class="flabel">Folder in the site's Plans & drawings</div><div id="dv-fbox">${folderPick("dv-fold", p.site, "plans", sd ? sd.path || "" : p.sitePath != null ? p.sitePath : "Drawings")}</div>
+    <div class="flabel">Folder in the site's Plans & drawings</div><div id="dv-fbox">${folderPick("dv-fold", p.site, "plans", sd ? sd.path || "" : p.sitePath != null ? p.sitePath : DWTYPE.folder(p.dtype))}</div>
     <div class="who">Trades see it as a PDF at its scale, so they can measure it. When you change the drawing, their copy updates. To send it to one trade's own Drawings instead, use 📤 Send to a trade.</div><div class="who" id="dv-prog"></div>
     ${formFoot(false, "Save")}`,
     async () => {

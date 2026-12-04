@@ -332,3 +332,7 @@ body>.dimask.cb3-sg{z-index:320}
 .scf-home .scf-hopen{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:44px}
 .scf-home .scf-hdel{min-width:48px;min-height:44px;padding:0 8px;white-space:nowrap}
 .scf-home .scf-hmore{align-self:flex-start}
+.dwt-site{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.dwt-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dwt-g{margin:6px 0 0}
+.dwt-wi{display:grid;place-items:center;font-size:40px;aspect-ratio:4/3;background:var(--soft)}

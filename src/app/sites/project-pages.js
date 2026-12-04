@@ -3,6 +3,7 @@ import { chatTitle, ensureSiteChat, openChat, siteMessages } from "../chat/chat.
 import { $, addDays, esc, gbp, hrs, iso, monday, shortDay, stamp, toast } from "../core/helpers.js";
 import { S, isArchivedSite, ownerMode, siteNames, siteOnHold } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
+import { DWTYPE } from "../drawing/drawing-types.js";
 import { blobUrl, csvSave } from "../files/files.js";
 import { deleteSiteFlow } from "../owner/delete-client-site.js";
 import { jbJobHtml, jbWireJob } from "../owner/jobs-desk.js";
@@ -280,6 +281,7 @@ function ownerProjects() {
   })();
   P.plans =
     `<div class="actions"><button type="button" class="btn" id="dcm-open">🔍 Compare two drawings</button></div>` +
+    DWTYPE.siteHtml(site) +
     dSec(
       "plans",
       "Plans & drawings",
@@ -398,7 +400,7 @@ function ownerProjects() {
   if (!T.some((t) => t[0] === tab)) tab = "overview";
   const sr0 = siteRec(site) || {};
   /* the job at a glance (stages, money, photos, who is on it, paperwork, ✍️ sign-off sheet) tops the one site page */
-  P.overview = `${jbJobHtml(site, true)}${sodHtml(site)}${rfiNoticeHtml(site)}${QRSITE.cardHtml(site)}${emgHtml(site, true)}${siteSumHtml(site, false, siteJobCard(site, true, true))}${jhCardHtml(site)}
+  P.overview = `${jbJobHtml(site, true)}${SEI.html(site)}${sodHtml(site)}${rfiNoticeHtml(site)}${QRSITE.cardHtml(site)}${emgHtml(site, true)}${siteSumHtml(site, false, siteJobCard(site, true, true))}${jhCardHtml(site)}
     ${shrsHtml(ts, extra, people)}${cfmSiteHtml(site)}
     ${nextKd ? `<div class="notice"><b>Next key date:</b> ${esc(nextKd.title)} · ${esc(shortDay(nextKd.from))}</div>` : ""}
     <div class="folders">${T.slice(1)
@@ -587,6 +589,7 @@ function ownerProjects() {
   if (tab === "stages") stgWire(site);
   if (tab === "programme") pgWire(site);
   if ($("dcm-open")) $("dcm-open").onclick = () => dcmOpen(site);
+  DWTYPE.wireSite(site);
   wireInduction();
   wireReceipts(rcs, true);
   $("main")
