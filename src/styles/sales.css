@@ -652,3 +652,7 @@ html.dual-copy .sbs-open{display:none}
 .rts-tbl small{display:block;color:var(--muted);font-size:12px}
 .rts-tbl input{width:90px;min-height:44px;text-align:right}
 .rts-tbl .rts-neg{color:var(--danger);font-weight:700}
+.coa-tbl .coa-b{width:1%;white-space:nowrap;text-align:right}
+.coa-tbl .coa-b .pillbtn{min-width:44px;min-height:44px}
+.coa-tbl tr.coa-gone td{color:var(--muted)}
+.rts-tbl .rts-calc{display:block;margin:4px 0 0 auto;min-height:44px;white-space:nowrap}

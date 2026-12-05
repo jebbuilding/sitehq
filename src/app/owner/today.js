@@ -86,7 +86,7 @@ const NL_SECTIONS = [
   [
     "people",
     "People",
-    ["people", "firms", "selfemp", "inductions", "wages", "time", "training", "chat"],
+    ["people", "firms", "selfemp", "inductions", "wages", "pcost", "time", "training", "chat"],
   ],
   /* 🙋 My page is the Me button at the top now, not in Paperwork (James, Nov 2026) */
   ["paper", "Paperwork", ["jobs", "hs", "policies", "checks", "accidents", "suppliers"]],
@@ -95,7 +95,7 @@ const NL_SECTIONS = [
      holds the estimates (the Estimates & invoices page opened on Estimates) and the estimating tool; the invoices are
      in Accounts (the same page opened on Invoices) – see NL_TAB_AS */
   ["estim", "Estimating", ["sales", "estim"]],
-  ["money", "Accounts", ["accounts", "sales", "invoices", "cis", "costs", "wages"]],
+  ["money", "Accounts", ["accounts", "sales", "invoices", "cis", "costs", "wages", "pcost"]],
   ["setup", "Setup", ["setup"]],
 ];
 const NL_ICON = {
@@ -150,10 +150,10 @@ const NL_GROUPS = {
   ],
   people: [
     ["Your team", ["people", "firms", "selfemp", "inductions", "training", "chat"]],
-    ["Time and pay", ["time", "wages"]],
+    ["Time and pay", ["time", "wages", "pcost"]],
   ],
   money: [
-    ["Bank and accounts", ["accounts", "costs", "wages"], true],
+    ["Bank and accounts", ["accounts", "costs", "wages", "pcost"], true],
     ["Invoices and CIS", ["sales", "invoices", "cis"], true],
   ],
   paper: [

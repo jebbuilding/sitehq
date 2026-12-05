@@ -11,6 +11,8 @@ export {
   acBalance,
   acCatKind,
   acCatName,
+  acCatsAll,
+  acCatsRefresh,
   acCfg,
   acCsvRows,
   acMonths,
@@ -27,7 +29,11 @@ export {
    time per account: todos/atx-{account}-{YYYY-MM} (kind "acctx"): { acc, month, tx: [{ id, date, desc, amt (+ in,
    − out), bal, cat, vat (VAT in it, £), note, link: { t: "sale"|"trade", id, who } }] }. Statements come in as the
    CSV file every UK bank lets you download; a live bank feed needs our own server (see the note for Jasper). */
-const AC_CATS = [
+/* the built-in headings; James can rename, renumber, delete and add to them in Accounts › 📒 Chart of accounts
+   (todos/coa, kind "coa": { heads: { key: { name, num, gone } }, added: [{ k, name, kind, grp, num, gone }] }).
+   AC_CATS is the live list for the pick lists (deleted ones left out), refreshed in place by acCatsRefresh();
+   a deleted heading still names and counts the lines already sorted into it. */
+const AC_CATS_BASE = [
   ["sales", "Sales (customers paying)", "in"],
   ["oinc", "Other income", "in"],
   ["refund", "Refunds and tax repaid", "in"],
@@ -50,8 +56,29 @@ const AC_CATS = [
   ["loan", "Loans and finance repayments", "move"],
   ["xfer", "Transfer between your accounts", "move"],
 ];
-const acCatName = (k) => (AC_CATS.find((c) => c[0] === k) || [k, k ? k : "To sort"])[1];
-const acCatKind = (k) => (AC_CATS.find((c) => c[0] === k) || [])[2] || "";
+/* every heading, deleted ones too: [key, name, kind, gone] */
+function acCatsAll() {
+  const c = S.coa || {},
+    h = c.heads || {};
+  return AC_CATS_BASE.map(([k, l, kd]) => [
+    k,
+    (h[k] && h[k].name) || l,
+    kd,
+    !!(h[k] && h[k].gone),
+  ]).concat((c.added || []).map((a) => [a.k, a.name, a.kind, !!a.gone]));
+}
+const AC_CATS = AC_CATS_BASE.map((c) => c.slice());
+function acCatsRefresh() {
+  AC_CATS.splice(
+    0,
+    AC_CATS.length,
+    ...acCatsAll()
+      .filter((c) => !c[3])
+      .map((c) => c.slice(0, 3)),
+  );
+}
+const acCatName = (k) => (acCatsAll().find((c) => c[0] === k) || [k, k ? k : "To sort"])[1];
+const acCatKind = (k) => (acCatsAll().find((c) => c[0] === k) || [])[2] || "";
 const acCfg = () => Object.assign({ accounts: [], rules: [] }, S.acct || {});
 const acMonths = () => S.acctx || [];
 /* every transaction, newest first, each with its account and record */

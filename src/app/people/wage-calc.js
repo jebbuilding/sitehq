@@ -5,7 +5,7 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { newId } from "../files/outbox.js";
 import { wcPdf } from "./wage-pdf.js";
-export { WC_RATES, wagesView, wcCalc, wcMoney };
+export { WC_RATES, wagesView, wcCalc, wcMoney, wcOpen };
 /* One saved calculation per person or role (owner-private todos record, kind "wagecalc"). The sums follow James's
    own spreadsheet (UK 2026/27: income tax with the allowance taper, employee and employer Class 1 NI, pensions, a
    company van as a taxable benefit with Class 1A NI, or taken from pay), with one fix: days actually worked are the
@@ -192,7 +192,7 @@ ${num("wc-rate", "Hourly rate (£ an hour)", r.rate || (rec ? wcStartRate(r) : 1
     </div>
     <details class="wc-rates"><summary>Tax and NI figures (2026/27 – check gov.uk each April)</summary><div class="wc-grid">${WC_RATE_LABELS.map(([k, l]) => num("wc-r-" + k, l, r.rates[k])).join("")}</div><div class="who">Scottish income tax bands are different; these are the rest-of-UK rates.</div></details>
     <div id="wc-out"></div>
-    <div class="actions"><button type="button" class="btn primary" id="wc-save">Save</button><button type="button" class="btn" id="wc-pdf">📄 PDF</button>${rec ? `<button type="button" class="linkdanger" id="wc-del">Delete</button>` : ""}</div>
+    <div class="actions"><button type="button" class="btn primary" id="wc-save">Save</button><button type="button" class="btn" id="wc-pdf">📄 PDF</button>${rec && rec.id ? `<button type="button" class="linkdanger" id="wc-del">Delete</button>` : ""}</div>
   </div>`);
   const read = () => {
     const v = (id) => parseFloat($(id).value) || 0;
@@ -278,7 +278,9 @@ ${num("wc-rate", "Hourly rate (£ an hour)", r.rate || (rec ? wcStartRate(r) : 1
     try {
       await S.db
         .doc("todos/" + id)
-        .set(Object.assign({ kind: "wagecalc", updated: Date.now() }, o));
+        .set(
+          Object.assign({ kind: "wagecalc", updated: Date.now() }, o, r.uid ? { uid: r.uid } : {}),
+        );
       toast("Saved");
       closeViewer();
       render();

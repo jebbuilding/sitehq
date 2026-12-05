@@ -80,6 +80,7 @@ import { empIndTodo, indFor } from "../safety/site-inductions.js";
 import { sosShow } from "../safety/sos.js";
 import { expiryState, myTalkTodo, trainingView } from "../safety/training.js";
 import { accountsView } from "../sales/accounts.js";
+import { RTS } from "../sales/acct-rates.js";
 import { acTradeRcpts } from "../sales/acct-receipts.js";
 import { cisView } from "../sales/cis-returns.js";
 import { estView } from "../sales/estimating.js";
@@ -146,6 +147,7 @@ const OWN_TABS = [
   ["firms", "🏢 Companies"],
   ["selfemp", "🧑‍🔧 Self-employed trades"],
   ["wages", "💷 Wage calculator"],
+  ["pcost", "💷 Cost per hour"],
   ["inductions", "🦺 Site inductions"],
   ["costs", "📊 Business costings"],
   ["sales", "💰 Estimates & invoices"],
@@ -415,71 +417,73 @@ function render() {
         ? "Today"
         : t === "wages"
           ? "Wage calculator"
-          : t === "inductions"
-            ? "Site inductions"
-            : t === "costs"
-              ? "Business costings"
-              : t === "sales"
-                ? S.f.svLock === "est" && ["est", "var"].includes(S.f.sv)
-                  ? "Estimates"
-                  : S.f.svLock === "inv" && (S.f.sv || "inv") === "inv"
-                    ? "Invoices"
-                    : "Estimates & invoices"
-                : t === "cis"
-                  ? "CIS returns"
-                  : t === "accounts"
-                    ? "Accounts"
-                    : /^sec-/.test(t)
-                      ? nlName(t.slice(4))
-                      : t === "daywork"
-                        ? "Day work (chargeable hours)"
-                        : t === "draw"
-                          ? "Drawings"
-                          : t === "portal"
-                            ? "Client portal"
-                            : t === "leads"
-                              ? "Planning leads"
-                              : t === "samples"
-                                ? "Samples"
-                                : t === "signin"
-                                  ? "Site sign-in book"
-                                  : t === "signoffs"
-                                    ? "Forms · sign-offs"
-                                    : t === "clients"
-                                      ? "Clients"
-                                      : t === "projects"
-                                        ? "Sites"
-                                        : t === "suppliers"
-                                          ? "Merchants"
-                                          : t === "policies"
-                                            ? "Policies & insurance"
-                                            : t === "hs"
-                                              ? "Health & safety"
-                                              : t === "checks"
-                                                ? "Reports"
-                                                : t === "accidents"
-                                                  ? "Accident book"
-                                                  : t === "jobs"
-                                                    ? "Forms"
-                                                    : t === "training"
-                                                      ? "Training"
-                                                      : t === "chat"
-                                                        ? "Chat"
-                                                        : t === "planner"
-                                                          ? "Planner"
-                                                          : t === "materials"
-                                                            ? "Materials & tools"
-                                                            : t === "receipts"
-                                                              ? "Receipts"
-                                                              : t === "people"
-                                                                ? "Employees"
-                                                                : t === "todo"
-                                                                  ? "To do"
-                                                                  : t === "estim"
-                                                                    ? "Estimator"
-                                                                    : t === "calc"
-                                                                      ? "Calculator"
-                                                                      : "Team";
+          : t === "pcost"
+            ? "Cost per hour"
+            : t === "inductions"
+              ? "Site inductions"
+              : t === "costs"
+                ? "Business costings"
+                : t === "sales"
+                  ? S.f.svLock === "est" && ["est", "var"].includes(S.f.sv)
+                    ? "Estimates"
+                    : S.f.svLock === "inv" && (S.f.sv || "inv") === "inv"
+                      ? "Invoices"
+                      : "Estimates & invoices"
+                  : t === "cis"
+                    ? "CIS returns"
+                    : t === "accounts"
+                      ? "Accounts"
+                      : /^sec-/.test(t)
+                        ? nlName(t.slice(4))
+                        : t === "daywork"
+                          ? "Day work (chargeable hours)"
+                          : t === "draw"
+                            ? "Drawings"
+                            : t === "portal"
+                              ? "Client portal"
+                              : t === "leads"
+                                ? "Planning leads"
+                                : t === "samples"
+                                  ? "Samples"
+                                  : t === "signin"
+                                    ? "Site sign-in book"
+                                    : t === "signoffs"
+                                      ? "Forms · sign-offs"
+                                      : t === "clients"
+                                        ? "Clients"
+                                        : t === "projects"
+                                          ? "Sites"
+                                          : t === "suppliers"
+                                            ? "Merchants"
+                                            : t === "policies"
+                                              ? "Policies & insurance"
+                                              : t === "hs"
+                                                ? "Health & safety"
+                                                : t === "checks"
+                                                  ? "Reports"
+                                                  : t === "accidents"
+                                                    ? "Accident book"
+                                                    : t === "jobs"
+                                                      ? "Forms"
+                                                      : t === "training"
+                                                        ? "Training"
+                                                        : t === "chat"
+                                                          ? "Chat"
+                                                          : t === "planner"
+                                                            ? "Planner"
+                                                            : t === "materials"
+                                                              ? "Materials & tools"
+                                                              : t === "receipts"
+                                                                ? "Receipts"
+                                                                : t === "people"
+                                                                  ? "Employees"
+                                                                  : t === "todo"
+                                                                    ? "To do"
+                                                                    : t === "estim"
+                                                                      ? "Estimator"
+                                                                      : t === "calc"
+                                                                        ? "Calculator"
+                                                                        : "Team";
     $("who").textContent = "Owner view · you see everyone";
     dualBtnShow();
     hmBtnShow();
@@ -500,6 +504,7 @@ function render() {
       ({
         today: todayView,
         wages: wagesView,
+        pcost: () => RTS.view(""),
         inductions: inductionsView,
         costs: costsView,
         sales: salesView,
