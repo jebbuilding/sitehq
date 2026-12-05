@@ -9,20 +9,13 @@ import { personPhotoDlg, personPhotoSet } from "../files/cut-outs.js";
 import { blobUrl, csvSave, uploadErr, uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
 import { companyOf, nameOf, roleOf, roleTag, startPreview, teamIds } from "../owner/owner.js";
+import { EMF } from "./employee-folder.js";
 import { EMP_TYPES } from "./employment-types.js";
 import { canInvite } from "./invite.js";
 import { accessNotice, leaversBlock, openLeaver, wireLeavers } from "./leavers.js";
 import { lghCanUse, lghOpen } from "./login-help.js";
 import { DET_SECTIONS, detailsDone, myDetails, openDetails } from "./personal-details.js";
-import {
-  PDOC_TYPES,
-  myPdocsBlock,
-  openPdoc,
-  pdocRow,
-  pdocsOf,
-  wireMyPdocs,
-  wirePdocs,
-} from "./personal-documents.js";
+import { PDOC_TYPES, myPdocsBlock, openPdoc, pdocsOf, wireMyPdocs } from "./personal-documents.js";
 import { openPromptSender, remindersPanel, wireReminders } from "./reminders.js";
 import { SUBAG } from "./subcontractor-agreement.js";
 import { tmpOpen } from "./team-map.js";
@@ -400,17 +393,14 @@ function peopleView() {
             };
         }
       }
+      /* their documents, letters to make and what should be on file: in their 📁 folder, so the card stays clear */
+      const miss = EMF.checklist(id, list).filter((c) => !c[2]).length;
       dt.querySelector(".cardbody").insertAdjacentHTML(
         "beforeend",
-        `<div class="flabel" style="margin:6px 0 0">Personal documents (${list.length})</div>
-      ${det.driving === "Yes" && !list.some((x) => x.kind === "licence") ? '<div class="sub" style="color:var(--danger)">Says they drive, but no driving licence added.</div>' : ""}
-      <div class="pdbox">${list.map((x) => pdocRow(x, true)).join("") || '<div class="nothing">No documents yet.</div>'}</div>
-      <div class="actions"><button type="button" class="pillbtn pd-ask" data-w="${esc(id)}">Ask for a document</button><button type="button" class="pillbtn pd-up" data-w="${esc(id)}">Upload one for them</button></div>`,
+        `<div class="actions emf-row">${EMF.btnHtml(id, list.length)}${miss ? `<span class="who emf-missn">${miss} thing${miss === 1 ? "" : "s"} missing from it</span>` : ""}</div>
+      ${det.driving === "Yes" && !list.some((x) => x.kind === "licence") ? '<div class="sub" style="color:var(--danger)">Says they drive, but no driving licence added.</div>' : ""}`,
       );
-      wirePdocs(dt.querySelector(".pdbox"), list, id, true);
-      dt.querySelector(".pd-ask").onclick = () =>
-        openPromptSender([id], { form: "persdoc", ref: "licence" });
-      dt.querySelector(".pd-up").onclick = () => openPdoc("licence", id);
+      dt.querySelector(".emf-open").onclick = () => EMF.open(id);
     });
   $("main")
     .querySelectorAll(".pp-role")

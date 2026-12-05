@@ -40,7 +40,7 @@ eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=aw
  rec=await saved();
  ok(rec.length===1&&/14 sheets/.test(rec[0].text)&&/14 sheets/.test(await t.innerText('#main .tsf')),'changed and saved');
  /* a weekend day with just a note */
- const sat=await t.evaluate(()=>{const d=new Date();d.setDate(1);while(d.getDay()!==6)d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+ const sat=await t.evaluate(()=>{const d=new Date();d.setDate(1);const t0=new Date().toDateString();while(d.getDay()!==6||d.toDateString()===t0)d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
  await t.evaluate(d=>{window.__S.mine.signoffs.push({id:'dn-'+d,type:'daynote',date:d,text:'Test weekend note'});window.render()},sat);await t.waitForTimeout(300);
  ok(/Test weekend note/.test(await t.innerText('#main .tsf')),'a weekend day with only a note still shows');
  /* calendar view */

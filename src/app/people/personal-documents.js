@@ -23,6 +23,11 @@ const PDOC_TYPES = {
   ni: "National Insurance letter or card",
   medical: "Medical note or fit note",
   cis: "CIS payment and deduction statement",
+  p45: "P45",
+  p60: "P60 (end of the tax year)",
+  payslip: "Payslip",
+  reference: "Reference letter",
+  letter: "Letter",
   other: "Other personal document",
 };
 const pdocsOf = (list) =>
@@ -36,7 +41,8 @@ function pdocRow(x, owner) {
     ${x.note ? `<div class="sub">${esc(x.note)}</div>` : ""}
     <div class="filerow">${(x.photos || []).map((id, i) => `<button type="button" class="pillbtn pd-open" data-i="${i}">Open${(x.photos || []).length > 1 ? " " + (i + 1) : ""}</button>`).join("")}${owner ? `<button type="button" class="pillbtn pd-save">Download</button>` : ""}<button type="button" class="linkdanger pd-del">Remove</button></div></div></div>`;
 }
-function wirePdocs(root, list, who, owner) {
+/* after: what to redraw instead of the page (the 📁 folder) */
+function wirePdocs(root, list, who, owner, after) {
   root.querySelectorAll(".pdoc").forEach((el) => {
     const x = list.find((y) => y.id === el.dataset.p);
     if (!x) return;
@@ -73,14 +79,14 @@ function wirePdocs(root, list, who, owner) {
         await S.db.doc("sheets/" + who + "/signoffs/" + x.id).delete();
         (x.photos || []).forEach((id) => S.assets && S.assets.delete(id).catch(() => {}));
         toast("Removed");
-        render();
+        after ? after() : render();
       } catch (e) {
         toast("Couldn't remove");
       }
     };
   });
 }
-function openPdoc(kind, forWho) {
+function openPdoc(kind, forWho, after) {
   const owner = !!forWho;
   setFormType("pdoc");
   setEditing(null);
@@ -149,7 +155,7 @@ function openPdoc(kind, forWho) {
         } else r = await submitJob({ coll: "signoffs", docId: "pd-" + newId(), data, files: up });
         closeForm();
         toast(r === "queued" ? "Kept on this phone. It will send when you have signal." : "Saved");
-        render();
+        after ? after() : render();
       } catch (e) {
         showErr(
           e && e.message === "decode"
