@@ -13,7 +13,7 @@ import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhFrame } from "../sales/letterhead-setup.js";
 import { siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
-export { pgcHtml, pgcPdf, pgcWire };
+export { pgcColour, pgcHtml, pgcPdf, pgcTrade, pgcWire };
 /* James (Dec 2026, after seeing an architect's Gantt programme app): "I like it and simple, could we do something
    similar for the sites scheduling". On a site's 📊 Programme, 📊 Chart shows the same stages as the table as bars on
    a calendar – weeks across the top, weekends and bank holidays shaded, today's line – each bar the colour of its trade.

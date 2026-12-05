@@ -1,6 +1,7 @@
 /* ================= TAX TO PUT ASIDE: corporation or income tax on the profit so far, the VAT building up, and sole traders' quarterly figures ================= */
 import { $, esc, gbp, iso, toast } from "../core/helpers.js";
 import { render } from "../core/tabs-week.js";
+import { csvSave } from "../files/files.js";
 import { BIZT } from "../owner/business-type.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { acCatKind, acCfg, acSums } from "./acct-data.js";
@@ -140,7 +141,7 @@ function txView(tabs) {
     ${type ? MLG.cardHtml(type) : ""}
     ${
       type === "sole"
-        ? `<section class="card"><div class="cardbody"><b>📊 Quarterly figures (Making Tax Digital for Income Tax)</b><div class="who">Your income and costs for each quarter of the tax year, under HMRC's headings – ready to copy into your software, or give to your accountant.</div>
+        ? `<section class="card"><div class="cardbody"><b>📊 Quarterly figures (Making Tax Digital for Income Tax)</b><div class="who">Your income and costs for each quarter of the tax year, under HMRC's headings – ready to copy into your software, or give to your accountant.</div><div class="actions"><button type="button" class="pillbtn" id="tx-qcsv">⬇ All four quarters as a spreadsheet</button></div>
         ${qFig
           .map(
             (f) =>
@@ -162,6 +163,20 @@ function txView(tabs) {
   $("tx-setup").onclick = BIZT.goSetup;
   YPY.wire(render);
   MLG.wire(render);
+  if ($("tx-qcsv"))
+    $("tx-qcsv").onclick = () => {
+      const heads = [...new Set(qFig.flatMap((f) => Object.keys(f.heads)))];
+      csvSave(`MTD quarterly figures ${qFig[0].a} to ${qFig[qFig.length - 1].b}.csv`, [
+        ["Quarter", "From", "To", "Turnover (income)", ...heads],
+        ...qFig.map((f, i) => [
+          "Q" + (i + 1),
+          f.a,
+          f.b,
+          f.inc.toFixed(2),
+          ...heads.map((h) => (f.heads[h] || 0).toFixed(2)),
+        ]),
+      ]);
+    };
   document.querySelectorAll(".tx-copy").forEach(
     (b) =>
       (b.onclick = async () => {

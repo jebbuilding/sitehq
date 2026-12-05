@@ -5,7 +5,7 @@ import { render } from "../core/tabs-week.js";
 import { closeViewer, openViewer } from "../core/viewer.js";
 import { newId } from "../files/outbox.js";
 import { wcPdf } from "./wage-pdf.js";
-export { wagesView, wcCalc, wcMoney };
+export { WC_RATES, wagesView, wcCalc, wcMoney };
 /* One saved calculation per person or role (owner-private todos record, kind "wagecalc"). The sums follow James's
    own spreadsheet (UK 2026/27: income tax with the allowance taper, employee and employer Class 1 NI, pensions, a
    company van as a taxable benefit with Class 1A NI, or taken from pay), with one fix: days actually worked are the

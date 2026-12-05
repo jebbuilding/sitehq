@@ -48,6 +48,17 @@ import {
 } from "./planner-extras.js";
 import { eqmPlannerCard, eqmWireCard } from "./plant-care.js";
 import {
+  pgxClashes,
+  pgxKeyHtml,
+  pgxListHtml,
+  pgxPick,
+  pgxPickHtml,
+  pgxRowsHtml,
+  pgxStyle,
+  pgxTrade,
+  pgxWirePick,
+} from "./programme-clash.js";
+import {
   LEAVE_TYPES,
   PTYPES,
   VIS,
@@ -624,16 +635,20 @@ function pbStagesHtml(shown) {
       parse(p.to || p.from) >= start &&
       parse(p.from) < end,
   );
-  const sites = [...new Set(list.map(pbSiteOf))].sort();
+  const allSites = [...new Set(list.map(pbSiteOf))].sort();
+  const sites = pgxPick(allSites);
+  const picked = list.filter((p) => sites.includes(pbSiteOf(p)));
   const colW = 22;
+  const cl = pgxClashes(picked, start, days);
   const dx = (d) => Math.max(0, Math.round((parse(d) - start) / 864e5));
   const wkHead = Array.from({ length: weeks }, (_, i) => {
     const d = addDays(start, i * 7);
     return `<div class="pbs-wh" style="left:${i * 7 * colW}px;width:${7 * colW}px">${esc(d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</div>`;
   }).join("");
   return `<div class="who" style="margin-bottom:6px">Each job with its stages under it – tap a job to fold it away. Hold and drag a bar to move it; you'll be asked whether to move the later stages with it. <button type="button" class="linkbtn" id="pbs-add">📌 Add key dates / stages</button></div>
+  ${pgxPickHtml(allSites)}${pgxKeyHtml(picked)}${sites.length ? pgxListHtml(cl) : ""}
   <div class="pb-wrap"><div class="pbs" style="width:${150 + days * colW}px"><div class="pbs-head"><div class="pbs-corner">Site</div><div class="pbs-weeks" style="width:${days * colW}px">${wkHead}</div></div>
-  ${
+  ${sites.length ? pgxRowsHtml(cl, shown, start, days, colW) : ""}${
     /* one job = a heading line (tap to fold its stages away) and one line per stage or booking under it, the full name
        on the left and its bar across the weeks (James, Nov 2026: the Jobs view "is too crowded") */
     sites
@@ -656,8 +671,13 @@ function pbStagesHtml(shown) {
             .map((p) => {
               const x0 = dx(p.from),
                 x1 = Math.min(days, dx(p.to || p.from) + 1);
-              const who = (p.people || []).map((id) => nameOf(id).split(" ")[0]).join(", ");
-              return `<div class="pbs-row pbs-stage"><div class="pbs-name" title="${esc(p.title)}"><span class="pbs-sn">${esc(pbStageName(p.title, s))}</span>${who ? `<small>${esc(who)}</small>` : ""}</div><div class="pbs-lane" style="width:${days * colW}px" data-site="${esc(s)}">${deco}<button type="button" class="pbs-bar t-${esc(p.type)} drag" data-p="${esc(p.id)}" style="left:${x0 * colW}px;width:${Math.max(colW, (x1 - x0) * colW - 2)}px;top:4px;${pbChipStyle(p)}" title="${esc(p.title)}">${x1 - x0 > 3 ? `${x1 - x0} days` : x1 - x0 > 1 ? `${x1 - x0}d` : ""}</button></div></div>`;
+              const who = [
+                pgxTrade(p),
+                (p.people || []).map((id) => nameOf(id).split(" ")[0]).join(", "),
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return `<div class="pbs-row pbs-stage"><div class="pbs-name" title="${esc(p.title)}"><span class="pbs-sn">${esc(pbStageName(p.title, s))}</span>${who ? `<small>${esc(who)}</small>` : ""}</div><div class="pbs-lane" style="width:${days * colW}px" data-site="${esc(s)}">${deco}<button type="button" class="pbs-bar t-${esc(p.type)} drag" data-p="${esc(p.id)}" style="left:${x0 * colW}px;width:${Math.max(colW, (x1 - x0) * colW - 2)}px;top:4px;${pbChipStyle(p)}${pgxStyle(p)}" title="${esc(p.title + (pgxTrade(p) ? " · " + pgxTrade(p) : ""))}">${x1 - x0 > 3 ? `${x1 - x0} days` : x1 - x0 > 1 ? `${x1 - x0}d` : ""}</button></div></div>`;
             })
             .join("")
         );
@@ -682,6 +702,7 @@ function pbWireStages(shown) {
     );
   const add = $("pbs-add");
   if (add) add.onclick = () => openKeyDates("", "");
+  pgxWirePick(render);
   const colW = 22;
   let st = null;
   $("main")

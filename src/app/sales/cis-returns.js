@@ -575,7 +575,7 @@ function cisMonthView(tabs) {
     openSheet(
       `<h3 id="sheettitle">💷 CIS tax paid to HMRC</h3>
       <div class="grid2"><label for="ch-d">Date paid<input id="ch-d" type="date" value="${esc((rec.hmrcPaid || {}).date || today)}"></label><label for="ch-a">Amount £<input id="ch-a" type="number" inputmode="decimal" step="0.01" value="${esc((rec.hmrcPaid || {}).amt != null ? rec.hmrcPaid.amt : sum("ded").toFixed(2))}"></label></div>
-      <div class="who">Pay with your Accounts Office reference${cisCfg().aoRef ? " (" + esc(cisCfg().aoRef) + ")" : ""}. It's usually paid along with any PAYE.</div>
+      <div class="who">Pay with your Accounts Office reference${cisCfg().aoRef ? " (" + esc(cisCfg().aoRef) + ")" : ""}.</div>
       ${formFoot(false, "Save")}`,
       async () => {
         try {
@@ -746,8 +746,7 @@ function cisSubsView(tabs) {
         : "";
     })()}
     <section class="card"><div class="cardbody"><b>Your contractor details</b>
-      <div class="grid2"><label for="cis-eref">Employer (PAYE) reference<input id="cis-eref" maxlength="20" value="${esc(cfg.empRef || "")}" placeholder="e.g. 123/AB45678"></label><label for="cis-aoref">Accounts Office reference<input id="cis-aoref" maxlength="20" value="${esc(cfg.aoRef || "")}" placeholder="e.g. 123PA00045678"></label></div>
-      <label for="cis-cutr">Your UTR<input id="cis-cutr" maxlength="12" value="${esc(cfg.utr || "")}"></label>
+      <div class="grid2"><label for="cis-aoref">Accounts Office reference<input id="cis-aoref" maxlength="20" value="${esc(cfg.aoRef || "")}" placeholder="e.g. 123PA00045678"></label><label for="cis-cutr">Your UTR<input id="cis-cutr" maxlength="12" value="${esc(cfg.utr || "")}"></label></div>
       <div class="who">These go on the statements you give your subbies. Saved as you change them.</div>
     </div></section>
   </div>`;
@@ -805,7 +804,6 @@ function cisSubsView(tabs) {
   const saveRefs = async () => {
     try {
       await cisSaveCfg({
-        empRef: $("cis-eref").value.trim(),
         aoRef: $("cis-aoref").value.trim(),
         utr: $("cis-cutr").value.trim(),
       });
@@ -814,7 +812,7 @@ function cisSubsView(tabs) {
       toast("Couldn't save. Check your connection.");
     }
   };
-  ["cis-eref", "cis-aoref", "cis-cutr"].forEach((id) => ($(id).onchange = saveRefs));
+  ["cis-aoref", "cis-cutr"].forEach((id) => ($(id).onchange = saveRefs));
 }
 function cisEditSub(s0) {
   const s = Object.assign({ type: "sole", rate: "20" }, s0 || {});
@@ -1125,7 +1123,6 @@ async function cisPdfStart() {
     [
       ["Contractor", co.name],
       ["Contractor's address", addr],
-      ["Employer's (PAYE) reference", cfg.empRef],
       ["Subcontractor", s.name + (s.trading ? " t/a " + s.trading : "")],
       ["Subcontractor's UTR", s.utr],
       ["Verification number", s.vno || (String(s.rate) === "30" ? "needed" : "–")],

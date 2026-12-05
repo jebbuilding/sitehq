@@ -31,7 +31,7 @@ const NUM = (() => {
     ["tax", "niMe", "Your National Insurance number", "e.g. QQ 12 34 56 C"],
     ["tax", "paye", "Employer PAYE reference", "e.g. 123/AB45678"],
     ["tax", "aor", "Accounts office reference", "e.g. 123PA00045678"],
-    ["tax", "cisRef", "CIS contractor reference", "usually your PAYE reference"],
+    ["tax", "cisRef", "CIS contractor reference", "from HMRC's CIS letter"],
     ["tax", "vatQ", "VAT quarters", "e.g. Mar, Jun, Sep, Dec"],
     ["tax", "accountant", "Accountant", "name and phone"],
     ["ins", "insBroker", "Insurance broker", "name and phone"],

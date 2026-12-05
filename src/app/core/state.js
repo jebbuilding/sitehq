@@ -48,6 +48,8 @@ const S = {
   todos: [],
   offapp: [],
   cands: [],
+  payRuns: [],
+  fixedAssets: [],
   promptsShown: new Set(),
   visitInds: [],
   talks: [],

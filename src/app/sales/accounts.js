@@ -7,6 +7,7 @@ import { newId } from "../files/outbox.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { acgHtml, acgWire } from "./acct-charts.js";
+import { coaView } from "./acct-coa.js";
 import {
   AC_CATS,
   acAllTx,
@@ -26,6 +27,7 @@ import {
 import { adView } from "./acct-due.js";
 import { acExportSheet } from "./acct-export.js";
 import { ahcCardHtml, ahcWire } from "./acct-health.js";
+import { RTS } from "./acct-rates.js";
 import { acLinkRcpt, acMatchWaiting, acReceipts } from "./acct-receipts.js";
 import {
   acBulkSheet,
@@ -50,8 +52,10 @@ import { ASA } from "./acct-sale-auto.js";
 import { acSupView } from "./acct-suppliers.js";
 import { atpMatchBank } from "./acct-trade-paid.js";
 import { csfView } from "./cash-flow.js";
+import { FXA } from "./fixed-assets.js";
 import { gpView } from "./getting-paid.js";
 import { jcView } from "./job-costs.js";
+import { PYR } from "./payroll.js";
 import { sdCalc, sdR2, sdSales, sdSaveRec, sdStatus, sdTaxYear } from "./sales-calc.js";
 import { sdReceipt } from "./sales-sign.js";
 import { txView } from "./tax-aside.js";
@@ -91,6 +95,10 @@ function accountsView() {
     ["jobs", "💷 Job costs"],
     ["vat", "🧾 VAT return"],
     ["tx", "💰 Tax"],
+    ["pay", "👛 Payroll"],
+    ["rates", "👥 Rates"],
+    ["fa", "🚜 Fixed assets"],
+    ["coa", "📒 Chart of accounts"],
   ]
     .map(
       ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`,
@@ -108,6 +116,10 @@ function accountsView() {
   else if (tab === "jobs") jcView(tabs);
   else if (tab === "vat") vtView(tabs);
   else if (tab === "tx") txView(tabs);
+  else if (tab === "pay") PYR.view(tabs);
+  else if (tab === "rates") RTS.view(tabs);
+  else if (tab === "fa") FXA.view(tabs);
+  else if (tab === "coa") coaView(tabs);
   else acOverView(tabs);
   if ($("ac-csv")) $("ac-csv").onclick = acExportSheet;
   if ($("ac-yep")) $("ac-yep").onclick = () => YEP.open();

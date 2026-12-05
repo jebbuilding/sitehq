@@ -340,3 +340,9 @@ body.nl-on input,body.nl-on select,body.nl-on textarea{border-radius:12px}
 .jb-h3 .jb-mhide{min-height:44px;padding:6px 14px}
 .jb-msec .jb-mshow{align-self:flex-start;min-height:44px}
 .jb-msec{display:flex;flex-direction:column;min-width:0}
+/* 🔕 quieten a "waiting for you" tile on Today (owner/today.js) */
+.nl-qw{position:relative;display:grid}
+.nl-qw>.nl-tile{width:100%;padding-right:48px}
+.nl-qb{position:absolute;top:2px;right:2px;min-width:44px;min-height:44px;border:0;background:transparent;font-size:16px;opacity:.55;cursor:pointer;border-radius:12px}
+.nl-qb:hover,.nl-qb:focus-visible{opacity:1;background:var(--soft)}
+.nl-qshow{margin:4px 0 8px}

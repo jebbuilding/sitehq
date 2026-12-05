@@ -650,9 +650,21 @@ function nlCrumbForms() {
   }
 }
 /* Today: who's on site, what needs James, what's coming up */
+/* 🔕 a "waiting for you" tile on Today can be quietened (James, Dec 2026: "i need to silence / cancel notification
+   for things i need to do on the front page"): it stays hidden until its number goes up (something new), on this
+   device; "Show the quietened ones" brings them all back. */
+let nlQuietMem = {};
+const nlQuiet = () => store.get("jeb.tdQuiet", null) || nlQuietMem;
+function nlQuietSet(q) {
+  nlQuietMem = q;
+  store.set("jeb.tdQuiet", q);
+}
 function todayView() {
   const badge = S.badgeNow || {};
-  const needs = NL_NEEDS.filter(([k]) => badge[k] > 0);
+  const q = nlQuiet();
+  const all = NL_NEEDS.filter(([k]) => badge[k] > 0);
+  const needs = all.filter(([k]) => !(q[k] >= badge[k]));
+  const hushed = all.length - needs.length;
   $("main").innerHTML = `<div class="nl-today">
     <button type="button" class="nl-search" id="nl-search"><span aria-hidden="true">🔍</span> Search a job, a name, or RAMS, MOT, snags…</button>
     ${ACS.cardHtml("today")}
@@ -663,10 +675,12 @@ function todayView() {
         ? `<div class="nl-tiles nl-needs">${needs
             .map(
               ([k, l]) =>
-                `<button type="button" class="nl-tile" data-t="${k}"><span class="nl-n">${badge[k]}</span><span>${esc(l)}</span></button>`,
+                `<div class="nl-qw"><button type="button" class="nl-tile" data-t="${k}"><span class="nl-n">${badge[k]}</span><span>${esc(l)}</span></button><button type="button" class="nl-qb" data-q="${k}" aria-label="Quieten ${esc(l)} until something new" title="Quieten until something new">🔕</button></div>`,
             )
-            .join("")}</div>`
-        : '<div class="nl-card who">Nothing waiting for you. 👍</div>'
+            .join(
+              "",
+            )}</div>${hushed ? `<button type="button" class="linkbtn nl-qshow" id="nl-qshow">🔔 Show the quietened ones (${hushed})</button>` : ""}`
+        : `<div class="nl-card who">Nothing waiting for you. 👍${hushed ? ` <button type="button" class="linkbtn nl-qshow" id="nl-qshow">🔔 Show the quietened ones (${hushed})</button>` : ""}</div>`
     }
     ${LWK.todayCard()}
     ${tdwCard()}
@@ -694,6 +708,22 @@ function todayView() {
     ${webEnqNew().length ? `<button type="button" class="nl-card nl-web" id="nl-web"><b>🌐 ${webEnqNew().length} new enquir${webEnqNew().length === 1 ? "y" : "ies"} from your website</b><span class="who">Tap to see and make quick enquiries</span></button>` : ""}
   </div>`;
   $("nl-search").onclick = () => searchOpen("");
+  $("main")
+    .querySelectorAll(".nl-qb")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          const q2 = nlQuiet();
+          q2[b.dataset.q] = badge[b.dataset.q] || 0;
+          nlQuietSet(q2);
+          render();
+        }),
+    );
+  if ($("nl-qshow"))
+    $("nl-qshow").onclick = () => {
+      nlQuietSet({});
+      render();
+    };
   ACS.wire();
   brfWire();
   MNY.wireToday();

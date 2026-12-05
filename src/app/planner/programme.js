@@ -4,8 +4,10 @@ import { closeForm, formFoot, openSheet } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId } from "../files/outbox.js";
+import { nlGo } from "../owner/today.js";
 import { LLD } from "./long-lead.js";
-import { pgcHtml, pgcPdf, pgcWire } from "./programme-chart.js";
+import { pgcColour, pgcHtml, pgcPdf, pgcTrade, pgcWire } from "./programme-chart.js";
+import { pgxStageKeyHtml } from "./programme-clash.js";
 import { STH } from "./stage-history.js";
 import { siteLabel } from "../sites/job-details.js";
 import { sdiSlug } from "../sites/site-diary.js";
@@ -176,13 +178,14 @@ function pgHtml(site) {
   return `<div class="pg">${unsaved ? `<div class="pg-unsaved" role="status"><b>Changes not saved yet</b><span class="who">Tap Save to keep them and move the planner.</span><span class="actions"><button type="button" class="btn primary" id="pg-save2">💾 Save</button><button type="button" class="btn" id="pg-undo">Undo changes</button></span></div>` : ""}<div class="pg-top"><label for="pg-start">Job starts<input id="pg-start" type="date" value="${esc(pr.start || "")}"></label><span class="who">Finishes <b>${esc(shortDay(hi))}</b> · ${pgWorkBetween(lo, hi) + 1} working days${st.some(late) ? ` · <span class="pg-late">${Math.max(...st.map(late))} days later than first planned</span>` : ""}</span></div>
     <label class="inl pg-bhw"><input type="checkbox" id="pg-bh"${pr.bh ? " checked" : ""}> Skip bank holidays (England & Wales) – they aren't counted as working days</label>
     <div class="seg pg-view" style="margin:8px 0"><button type="button" data-v="tbl" aria-pressed="${!pgChart()}">📋 Table</button><button type="button" data-v="chart" aria-pressed="${pgChart()}">📊 Chart</button></div>
+    <div class="pgx-ptop">${pgxStageKeyHtml(st)}<button type="button" class="pillbtn" id="pgx-others">🧩 With the other jobs</button></div>
     ${pgChart() ? pgcHtml(site, pr, dt) : ""}
     <div class="pg-tblw"${pgChart() ? " hidden" : ""}>
     <div class="tablewrap"><table class="pg-tbl"><thead><tr><th>#</th><th>Stage</th><th>Days</th><th>Can't start until</th><th>Delay</th><th>Dates</th><th>Done</th><th>Client sees</th><th></th></tr></thead><tbody>${st
       .map((s, i) => {
         const d = dt[s.id];
         const lt = late(s);
-        return `<tr data-i="${i}"${s.done ? ' class="pg-done"' : ""}><td>${i + 1}</td>
+        return `<tr data-i="${i}" class="pgx-tr${s.done ? " pg-done" : ""}" style="--pgx:${pgcColour(pgcTrade(s))}" title="${esc(pgcTrade(s) || "No trade set")}"><td>${i + 1}</td>
         <td><input class="pg-name" maxlength="80" value="${esc(s.name || "")}" aria-label="Stage ${i + 1}">${s.done ? "" : STH.hintHtml(s.name, s.days, site)}</td>
         <td><input class="pg-days" type="number" inputmode="numeric" min="1" max="200" value="${esc(s.days || 1)}" aria-label="Working days for stage ${i + 1}"></td>
         <td><select class="pg-after" aria-label="Stage ${i + 1} can't start until"><option value="">The job starts</option>${st
@@ -208,7 +211,7 @@ function pgHtml(site) {
         const d = dt[s.id];
         const l = pos(d.from),
           w = Math.max(1.2, pos(iso(addDays(parse(d.to), 1))) - l);
-        return `<div class="pg-grow"><span class="pg-gl">${i + 1}. ${esc(s.name || "")}</span><span class="pg-gt"><span class="pg-bar${s.done ? " done" : late(s) ? " late" : ""}" style="left:${l}%;width:${w}%"></span>${today >= lo && today <= hi ? `<span class="pg-today" style="left:${pos(today)}%"></span>` : ""}</span></div>`;
+        return `<div class="pg-grow"><span class="pg-gl">${i + 1}. ${esc(s.name || "")}</span><span class="pg-gt"><span class="pg-bar${s.done ? " done" : late(s) ? " late" : " pgx-bar"}" style="left:${l}%;width:${w}%;--pc:${pgcColour(pgcTrade(s))}"></span>${today >= lo && today <= hi ? `<span class="pg-today" style="left:${pos(today)}%"></span>` : ""}</span></div>`;
       })
       .join("")}</div>
     <label class="inl"><input type="checkbox" id="pg-client"${pr.toClient ? " checked" : ""}${c && c.portalUid ? "" : " disabled"}> ${c ? `${esc(c.name)} can see the programme in their portal` : "No client linked to this site"}${c && !c.portalUid ? " (once they join the portal)" : ""} – only the stages ticked "Client sees"; untick one to keep it to you and the trades</label>
@@ -376,6 +379,15 @@ function pgWire(site) {
     pgDrafts[pgId(site)] = p2;
     render();
   };
+  if ($("pgx-others"))
+    $("pgx-others").onclick = () => {
+      const pr = pgCur(site) || {};
+      const today = iso(new Date());
+      S.f.pmode = "stages";
+      S.f.pbsOnly = [];
+      S.week = parse(pr.start && pr.start > today ? pr.start : today);
+      nlGo("planner");
+    };
   if ($("pg-add"))
     $("pg-add").onclick = () =>
       redo((p) => {
