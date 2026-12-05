@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 385 files, 7544 KB, 171188 lines.
-- 3358 names declared at the top level (the shared scope); 1625 of them are used by a file other than the one that declares them.
+- 385 files, 7545 KB, 171220 lines.
+- 3359 names declared at the top level (the shared scope); 1625 of them are used by a file other than the one that declares them.
 - 4034 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 332 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -494,7 +494,7 @@ ASK BEFORE THE VISIT: a ready-written message asking the client for photos and d
 
 PROPERTY INFO: a client's services and access – stop cock, meters, fuse boards, boiler, parking, skip
 
-- 224 lines, 10 KB. Declares 1 names, 1 used elsewhere.
+- 225 lines, 11 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `PROP` (2)
 - **Uses names from 4 files:** `core/helpers.js` (3), `files/files.js` (3), `files/in-app-files.js` (1), `safety/training.js` (1)
 - **Used by 2 files**
@@ -819,7 +819,7 @@ SPELL CHECK on every typing box (phone's own UK English checker)
 STATE
 
 - 131 lines, 4.3 KB. Declares 17 names, 15 used elsewhere.
-- **Used elsewhere:** `S` (306), `ownerMode` (100), `siteNames` (45), `isArchivedSite` (12), `liveSite` (8), `inWeek` (7), `clActive` (6), `docRef` (5), `equipOf` (5), `RAW` (5), `applyGone` (3), `archivedSites` (3), `siteGone` (3), `weekDays` (3), `siteOnHold` (1)
+- **Used elsewhere:** `S` (306), `ownerMode` (100), `siteNames` (45), `isArchivedSite` (13), `liveSite` (8), `inWeek` (7), `clActive` (6), `docRef` (5), `equipOf` (5), `RAW` (5), `applyGone` (3), `archivedSites` (3), `siteGone` (3), `weekDays` (3), `siteOnHold` (1)
 - **Uses names from 4 files:** `core/helpers.js` (4), `people/access.js` (1), `safety/policies-insurance.js` (1), `sites/project-pages.js` (1)
 - **Used by 309 files**
 
@@ -3077,9 +3077,9 @@ H&S QR: a QR poster per site that opens its health and safety page – emergency
 
 JOB DETAILS FOR TRADES (kept on the site record, which trades can read)
 
-- 1015 lines, 40 KB. Declares 51 names, 25 used elsewhere.
+- 1046 lines, 42 KB. Declares 52 names, 25 used elsewhere.
 - **Used elsewhere:** `siteLabel` (115), `siteFull` (46), `empTypeOf` (14), `jobNameOf` (8), `sjMaster` (5), `syncSiteJobs` (4), `siteHeadHtml` (3), `editSiteJob` (2), `siteJobCard` (2), `wireSjPhotos` (2), `clientJobCard` (1), `editSiteVis` (1), `ensureSiteRec` (1), `siteFromClient` (1), `siteFront` (1), `siteHead` (1), `siteNameBar` (1), `siteNameSheet` (1), `siteSumHtml` (1), `sjClientOK` (1), `sjCopy` (1), `sjEffective` (1), `sjPayload` (1), `wireSiteNameBar` (1), `wireSiteSum` (1)
-- **Uses names from 17 files:** `core/helpers.js` (5), `clients/clients.js` (4), `core/sheet.js` (4), `clients/address-book.js` (3), `files/files.js` (3), `owner/owner.js` (3), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `safety/training.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
+- **Uses names from 17 files:** `core/helpers.js` (5), `clients/clients.js` (4), `core/sheet.js` (4), `clients/address-book.js` (3), `files/files.js` (3), `owner/owner.js` (3), `core/state.js` (2), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `safety/training.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
 - **Used by 137 files**
 
 ### `sites/job-pack.js`

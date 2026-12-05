@@ -5,7 +5,7 @@ import { viewClient } from "../clients/quick-enquiry.js";
 import { clAddr } from "../clients/stages-planner.js";
 import { $, esc, gbp, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
-import { S } from "../core/state.js";
+import { S, isArchivedSite } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
@@ -232,6 +232,12 @@ function sjEffective(m) {
     set("otherContacts", clOtherText(c));
   }
   if (c && c.timescale) set("notes", "Timescale: " + c.timescale);
+  /* parking, skips and hazards from the client's 🏠 Property info (James, Dec 2026: the trades couldn't see them) –
+     the keys, alarm, meters and the rest of it stay with you */
+  const pp = (c && c.prop) || {};
+  set("access", pp.parking ? "Parking: " + pp.parking : "");
+  set("waste", pp.skip);
+  set("safety", pp.hazards);
   return j;
 }
 function sjPayload(m, who) {
@@ -266,10 +272,31 @@ function syncSiteJobs(onlyId) {
   );
   return run;
 }
+/* every job's details: the ones written in Job details, and for a live job with a client but none written yet, what
+   the client's record gives (the same as James sees on the site page) – so the trades have it before he opens Edit */
+function sjAll() {
+  const auto = (S.sites || [])
+    .filter(
+      (sr) =>
+        sr.id && sr.name && !isArchivedSite(sr.name) && !sjMaster(sr.name) && siteClient(sr.name),
+    )
+    .map((sr) => ({
+      id: "sj-" + sr.id,
+      site: sr.name,
+      siteId: sr.id,
+      job: {},
+      vis: "all",
+      people: [],
+      toClient: true,
+      perms: {},
+      updated: 0,
+    }));
+  return (S.sitejobs || []).concat(auto);
+}
 async function sjSyncNow(onlyId) {
   let nt = 0,
     nc = 0;
-  for (const m of S.sitejobs || []) {
+  for (const m of sjAll()) {
     if (onlyId && m.id !== onlyId) continue;
     const key = "sj-" + String(m.id).replace(/^sj-/, "");
     const u = m.updated || 0;
@@ -808,6 +835,10 @@ async function editSiteJob(site) {
       set("contactName", c.name);
       set("contactPhone", c.phone);
       set("otherContacts", clOtherText(c));
+      const pp = c.prop || {};
+      set("access", pp.parking ? "Parking: " + pp.parking : "");
+      set("waste", pp.skip);
+      set("safety", pp.hazards);
       toast("Filled in the empty boxes from " + c.name);
     };
 }

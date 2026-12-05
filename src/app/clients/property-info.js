@@ -7,7 +7,8 @@ export { PROP };
 /* James, Nov 2026: "in new client details i need to be able to fill in after key and alarm: water stop cock position,
    water meter position, gas shut off and meter, electric fuse board (allow for extra ones … single or 3 phase),
    electric meter, boiler type and location, water tank location, parking arrangements, skip/grab material location
-   that client is happy with, hazards to be aware of, other notes". Kept on the client record as prop { …, boards:
+   that client is happy with, hazards to be aware of, other notes". Parking, skips and hazards also go into the
+   job details the trades see (sites/job-details.js › sjEffective). Kept on the client record as prop { …, boards:
    [{ where, phase, ph }], ph: { key: [photo ids] } }; like the keys and alarm, only the owner sees it.
    Each item has a small 📷 button for a photo or two (James: "a photo for each section with a small photo button"). */
 const PROP = (() => {
@@ -69,7 +70,7 @@ const PROP = (() => {
           /(<textarea id="pr-\w+"[^>]*>)<\/textarea>/,
           (m, a) => a + esc(p[k] || "") + "</textarea>",
         );
-    return `<div class="flabel" style="margin-top:6px">🏠 Property – services and access <span class="who">(only you see these · 📷 adds a photo)</span></div>
+    return `<div class="flabel" style="margin-top:6px">🏠 Property – services and access <span class="who">(only you see these – except parking, skips and hazards, which go to the trades in the job details · 📷 adds a photo)</span></div>
     <div class="grid2">${FIELDS.slice(0, 3)
       .map((f) => fill(fieldHtml(f), f[0]))
       .join("")}</div>
@@ -196,7 +197,7 @@ const PROP = (() => {
       .concat(AREAS)
       .forEach(([k, l]) => (p[k] || php[k]) && rows.push([l, p[k] || "", php[k]]));
     if (!rows.length) return "";
-    return `<div class="card pr-card" style="margin-top:10px;padding:10px 12px"><b>🏠 Property – services and access</b> <span class="who">only you see this</span><div class="details" style="margin-top:6px">${rows.map(([l, v, ids]) => `<div class="drow"><span>${esc(l)}</span><span style="white-space:pre-wrap">${esc(v)}${(ids || []).length ? `<span class="pr-phs pr-view">${ids.map((id) => `<img src="${esc(blobUrl(id))}" alt="Photo – ${esc(l)}" class="pr-vimg" data-id="${esc(id)}">`).join("")}</span>` : ""}</span></div>`).join("")}</div></div>`;
+    return `<div class="card pr-card" style="margin-top:10px;padding:10px 12px"><b>🏠 Property – services and access</b> <span class="who">only you see this – except parking, skips and hazards, which go to the trades in the job details</span><div class="details" style="margin-top:6px">${rows.map(([l, v, ids]) => `<div class="drow"><span>${esc(l)}</span><span style="white-space:pre-wrap">${esc(v)}${(ids || []).length ? `<span class="pr-phs pr-view">${ids.map((id) => `<img src="${esc(blobUrl(id))}" alt="Photo – ${esc(l)}" class="pr-vimg" data-id="${esc(id)}">`).join("")}</span>` : ""}</span></div>`).join("")}</div></div>`;
   }
   /* the client's page: tap a photo to see it full size */
   function wireView() {
