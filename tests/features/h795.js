@@ -17,9 +17,11 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  try{await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
  await p.evaluate(async()=>{const S=window.__S;const d=Object.assign({},(S.team.emp1||{}).details,{empType:'employed',trade:'Carpenter',driving:'Yes',fullName:'Sam Test'});await S.db.doc('sheets/emp1').update({role:'employee',details:d});});
  await p.waitForTimeout(400);
+ if(await p.isVisible('#nl-tog'))await p.evaluate(()=>document.getElementById('nl-tog').click());await p.waitForTimeout(300);
  await p.evaluate(()=>{window.__S.otab='people';window.__S.f.prole='';window.render()});await p.waitForTimeout(500);
  await p.evaluate(()=>{const d=document.querySelector('details[data-id="__pemp1"]');if(d)d.open=true});await p.waitForTimeout(200);
  const card=p.locator('details[data-id="__pemp1"]');
+ await card.screenshot({path:'h795-card.png'});
  ok(await card.locator('.emf-open').count()===1&&await card.locator('.pdbox').count()===0,'his card has one 📁 Employee folder button, no list of documents');
  const now=new Date();const want=(now.getMonth()>4||(now.getMonth()===4&&now.getDate()>=31))?6:5;ok(new RegExp(want+' things missing').test(await card.innerText()),'the card says '+want+' things are missing (P60 too from 31 May)');
  await card.locator('.emf-open').click();await p.waitForTimeout(400);

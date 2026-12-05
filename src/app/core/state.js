@@ -47,6 +47,7 @@ const S = {
   openJob: null,
   todos: [],
   offapp: [],
+  cands: [],
   promptsShown: new Set(),
   visitInds: [],
   talks: [],

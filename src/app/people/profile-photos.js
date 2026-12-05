@@ -19,6 +19,7 @@ import { PDOC_TYPES, myPdocsBlock, openPdoc, pdocsOf, wireMyPdocs } from "./pers
 import { openPromptSender, remindersPanel, wireReminders } from "./reminders.js";
 import { SUBAG } from "./subcontractor-agreement.js";
 import { tmpOpen } from "./team-map.js";
+import { CND } from "./want-to-work.js";
 import { loadImage } from "../photos/photos.js";
 import { holTeamHtml, holTeamWire } from "../planner/holidays.js";
 import { sdSigCard, sdWireSig } from "../sales/sig-setup.js";
@@ -144,11 +145,59 @@ function ppEmpOf(id) {
         ? "employed"
         : e || "";
 }
+/* the Everyone / Employees / Subcontractors / Other companies / Want to work for us buttons */
+function ppSeg(ids, rf) {
+  return `<div class="seg" id="pp-rf">${[
+    ["", "Everyone"],
+    [
+      "employee",
+      "Employees (" +
+        (ids.filter((i) => roleOf(i) === "employee").length +
+          S.offapp.filter((o) => o.role === "employee").length) +
+        ")",
+    ],
+    [
+      "sub",
+      "Subcontractors (" +
+        (ids.filter((i) => roleOf(i) === "sub").length +
+          S.offapp.filter((o) => (o.role || "sub") === "sub").length) +
+        ")",
+    ],
+    [
+      "company",
+      "Other companies (" +
+        (ids.filter((i) => roleOf(i) === "company").length +
+          S.offapp.filter((o) => o.role === "company").length) +
+        ")",
+    ],
+    ["cand", "🙋 Want to work for us (" + CND.count() + ")"],
+  ]
+    .map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${rf === k}">${l}</button>`)
+    .join("")}</div>`;
+}
+function wirePpSeg() {
+  $("pp-rf")
+    .querySelectorAll("button")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          S.f.prole = b.dataset.v;
+          render();
+        }),
+    );
+}
 function peopleView() {
   const ids = teamIds();
   const f = S.f.ppl || "";
   /* People is the employees, unless another filter is picked (companies and the self-employed have their own pages) */
   const rf = S.f.prole == null ? "employee" : S.f.prole;
+  /* people who have sent their details in, by trade (James, Dec 2026) */
+  if (rf === "cand") {
+    $("main").innerHTML = ppSeg(ids, rf) + CND.html();
+    wirePpSeg();
+    CND.wire(render);
+    return;
+  }
   const rows = ids
     .filter((id) => !rf || roleOf(id) === rf)
     .map((id) => ({ id, d: (S.team[id] && S.team[id].details) || null }))
@@ -165,34 +214,7 @@ function peopleView() {
     `<div class="actions"><button class="btn primary" id="pp-add" type="button">${canInvite() ? "+ Add a trade" : "+ Add a trade not on the app"}</button><button class="btn pr-send" type="button">Send a reminder</button>${missing.length ? `<button class="btn" id="pp-askdet" type="button">Ask everyone missing details</button>` : ""}</div>${remindersPanel()}
     <div class="actions"><button class="btn" id="pp-map" type="button">🗺️ Map of where everyone lives</button><button class="btn" id="pp-ec" type="button">Download emergency contacts (CSV)</button><button class="btn" id="pp-all" type="button">Download all details (CSV)</button></div>
     ${missing.length ? `<div class="notice warn"><b>Not filled in yet:</b> ${missing.map((r) => esc(nameOf(r.id))).join(", ")}. They'll be asked next time they open the app.</div>` : ""}
-    <div class="seg" id="pp-rf">${[
-      ["", "Everyone"],
-      [
-        "employee",
-        "Employees (" +
-          (ids.filter((i) => roleOf(i) === "employee").length +
-            S.offapp.filter((o) => o.role === "employee").length) +
-          ")",
-      ],
-      [
-        "sub",
-        "Subcontractors (" +
-          (ids.filter((i) => roleOf(i) === "sub").length +
-            S.offapp.filter((o) => (o.role || "sub") === "sub").length) +
-          ")",
-      ],
-      [
-        "company",
-        "Other companies (" +
-          (ids.filter((i) => roleOf(i) === "company").length +
-            S.offapp.filter((o) => o.role === "company").length) +
-          ")",
-      ],
-    ]
-      .map(
-        ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${rf === k}">${l}</button>`,
-      )
-      .join("")}</div>
+    ${ppSeg(ids, rf)}
     <div class="day"><div class="dayh"><span>Emergency contacts</span><span class="sum">${rows.length}</span></div>
     ${
       rows.length
@@ -205,7 +227,7 @@ function peopleView() {
         ({
           id,
           d,
-        }) => `<details class="card" data-id="__p${esc(id)}" ${S.open.has("__p" + id) ? "open" : ""}><summary>${String(id).startsWith("off:") || id === S.me ? "" : `<button type="button" class="pmav pmav-s pp-avbtn" data-w="${esc(id)}" title="Change photo" aria-label="Change or remove ${esc(nameOf(id))}'s photo">${avatarHtml(id, 44)}<span class="pmavcam" aria-hidden="true">📷</span></button>`}<div class="nm">${esc(nameOf(id))} ${roleTag(id)}<small>${d ? esc([d.trade, EMP_TYPES[d.empType]].filter(Boolean).join(" · ")) + " · confirmed " + stamp(d.confirmedAt) : "Details not filled in yet"}</small><span class="pphint">Tap to see all their details</span></div><span class="ppchev" aria-hidden="true">›</span></summary>
+        }) => `<details class="card" data-id="__p${esc(id)}" ${S.open.has("__p" + id) ? "open" : ""}><summary>${String(id).startsWith("off:") || id === S.me ? "" : `<button type="button" class="pmav pmav-s pp-avbtn" data-w="${esc(id)}" title="Change photo" aria-label="Change or remove ${esc(nameOf(id))}'s photo">${avatarHtml(id, 44)}<span class="pmavcam" aria-hidden="true">📷</span></button>`}<div class="nm">${esc(nameOf(id))} ${roleTag(id)}<small>${d ? esc([d.trade, EMP_TYPES[d.empType]].filter(Boolean).join(" · ")) + (d.confirmedAt ? " · confirmed " + stamp(d.confirmedAt) : " · not checked by them yet") : "Details not filled in yet"}</small><span class="pphint">Tap to see all their details</span></div><span class="ppchev" aria-hidden="true">›</span></summary>
       <div class="cardbody">${
         String(id).startsWith("off:")
           ? `<div class="actions"><button type="button" class="btn primary pp-edit" data-w="${esc(id)}">Edit details</button>${canInvite() ? `<button type="button" class="btn pp-inv" data-w="${esc(id)}">📧 Invite to the app</button>` : ""}</div>`
@@ -309,15 +331,7 @@ function peopleView() {
           if (o) openDetails({ off: true, rec: o, invite: true });
         }),
     );
-  $("pp-rf")
-    .querySelectorAll("button")
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          S.f.prole = b.dataset.v;
-          render();
-        }),
-    );
+  wirePpSeg();
   $("main").insertAdjacentHTML("afterbegin", accessNotice());
   $("main").insertAdjacentHTML("beforeend", leaversBlock() + privacyBlock(false));
   wireLeavers();

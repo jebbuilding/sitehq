@@ -77,3 +77,12 @@
 .emf .emf-miss span{color:var(--danger)}
 .emf-row .emf-missn{color:var(--danger)}
 .emf-q{border:0;padding:0;margin:8px 0}
+/* 🙋 Want to work for us */
+.cnd-bar{display:flex;gap:8px;margin:8px 0}
+.cnd-bar input{flex:1;min-width:0}
+.cnd-bar select{flex:0 0 auto;width:auto}
+.cnd-card .cnd-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cnd-card .cnd-notes{margin:4px 0;white-space:pre-wrap}
+.cnd-card .tag.cnd-st-keen{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.cnd-card .tag.cnd-st-no{opacity:.65}
+.cnd-card .actions .linkbtn.cnd-del{color:var(--danger);margin-left:auto;min-height:44px}
