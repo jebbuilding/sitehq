@@ -18,6 +18,7 @@ import { acReceipts } from "./acct-receipts.js";
 import { cisPayAfter } from "./cis-returns.js";
 import { sdCalc, sdR2, sdSales, sdStatus } from "./sales-calc.js";
 export {
+  acBalanceAt,
   acBulkSheet,
   acCheckSheet,
   acFindSheet,

@@ -57,6 +57,7 @@ import { sdReceipt } from "./sales-sign.js";
 import { txView } from "./tax-aside.js";
 import { appView } from "./valuations.js";
 import { vtPeriodAsk, vtView } from "./vat-return.js";
+import { YEP } from "./year-end-pack.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { WGB } from "../timesheets/wage-bank.js";
 export { acPeriod, accountsView };
@@ -96,7 +97,7 @@ function accountsView() {
     )
     .join(
       "",
-    )}</div><div class="ac-exrow"><button type="button" class="pillbtn" id="ac-csv">⬇ Export CSV (month or year)</button></div>`;
+    )}</div><div class="ac-exrow"><button type="button" class="pillbtn" id="ac-csv">⬇ Export CSV (month or year)</button><button type="button" class="pillbtn" id="ac-yep">📦 Year-end pack</button></div>`;
   if (tab === "bank") acBankView(tabs);
   else if (tab === "rcpt") acRcptView(tabs);
   else if (tab === "due") adView(tabs);
@@ -109,6 +110,7 @@ function accountsView() {
   else if (tab === "tx") txView(tabs);
   else acOverView(tabs);
   if ($("ac-csv")) $("ac-csv").onclick = acExportSheet;
+  if ($("ac-yep")) $("ac-yep").onclick = () => YEP.open();
   if ($("vt-pack")) $("vt-pack").onclick = () => vtPeriodAsk("pack");
   if ($("vt-pl")) $("vt-pl").onclick = () => vtPeriodAsk("pl");
   $("ac-tabs")

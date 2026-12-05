@@ -3,6 +3,8 @@ import { $, esc, gbp, iso, shortDay, toast } from "../core/helpers.js";
 import { S } from "../core/state.js";
 import { acAllTx, acBalance, acCfg, acSaveCfg, acUpdateTx } from "./acct-data.js";
 import { acRcptParts } from "./acct-receipts.js";
+import { DVP } from "./dividend-papers.js";
+import { MLG } from "./own-mileage.js";
 import { sdR2, sdTaxYear } from "./sales-calc.js";
 export { YPY };
 /* James, Dec 2026 ("all" – the accounts joined up). On Accounts › 💰 Tax, a 🙋 Your own pay card. Every bank payment
@@ -14,6 +16,7 @@ export { YPY };
    against the profit after tax. Both: what's in the bank against what to keep aside – enough, or short by how much.
    A payment's type is saved on the bank line (drw: "div" | "loan"). A guide, not tax advice. */
 const YPY = (() => {
+  let lastAfterTax = null;
   function divTax(d, salary) {
     const sal = Math.max(0, +salary || 0);
     const pa = Math.max(0, 12570 - sal);
@@ -48,7 +51,9 @@ const YPY = (() => {
         .reduce((a, r) => a + acRcptParts(r).reduce((b, p) => b + p.net + p.vat, 0), 0),
     );
     const loanOut = sdR2(out.filter((t) => t.drw === "loan").reduce((a, t) => a - t.amt, 0));
-    const loan = sdR2(loanOut - back.reduce((a, t) => a + t.amt, 0) - own);
+    /* mileage in your own vehicle: the company owes you it */
+    const mil = MLG.claim(from, today).amt;
+    const loan = sdR2(loanOut - back.reduce((a, t) => a + t.amt, 0) - own - mil);
     const notSaid = out.filter((t) => t.drw !== "div" && t.drw !== "loan");
     const bank = sdR2(acCfg().accounts.reduce((a, x) => a + (+acBalance(x) || 0), 0));
     return {
@@ -57,6 +62,7 @@ const YPY = (() => {
       div,
       loan,
       own,
+      mil,
       notSaid,
       afterTax: sdR2(profit - tax),
       divTax:
@@ -67,6 +73,7 @@ const YPY = (() => {
   function cardHtml(type, profit, tax, aside) {
     if (!type) return "";
     const f = figures(type, profit, tax);
+    lastAfterTax = f.afterTax;
     const ltd = type === "ltd";
     const short = sdR2(aside - f.bank);
     return `<section class="card ypy-card"><div class="cardbody"><b>🙋 Your own pay</b>
@@ -75,7 +82,7 @@ const YPY = (() => {
       ${
         ltd
           ? `<div class="drow"><span>As dividends</span><span>${gbp(f.div)}</span></div>
-        <div class="drow"><span>Director's loan you owe the company${f.own ? ` (after ${gbp(f.own)} you paid with your own money)` : ""}</span><span>${gbp(Math.max(0, f.loan))}</span></div>
+        <div class="drow"><span>Director's loan you owe the company${f.own || f.mil ? ` (after ${[f.own ? `${gbp(f.own)} you paid with your own money` : "", f.mil ? `${gbp(f.mil)} mileage` : ""].filter(Boolean).join(" and ")})` : ""}</span><span>${gbp(Math.max(0, f.loan))}</span></div>
         ${f.loan < 0 ? `<div class="drow"><span>The company owes you</span><span>${gbp(-f.loan)}</span></div>` : ""}
         <div class="drow"><span>Profit left after corporation tax</span><span>${gbp(f.afterTax)}</span></div>
         ${f.div > f.afterTax + 0.005 ? `<div class="notice ypy-warn">⚠️ Your dividends are more than the profit left after tax (${gbp(f.afterTax)}). The extra can't legally be a dividend – it'd be a director's loan. Talk to your accountant.</div>` : ""}
@@ -91,7 +98,7 @@ const YPY = (() => {
                 )
                 .join("")}`
             : ""
-        }`
+        }${DVP.listHtml(f.out.filter((t) => t.drw === "div"))}`
           : `<div class="drow"><span>Profit after tax</span><span>${gbp(f.afterTax)}</span></div>
         <div class="drow"><span>Left in the business</span><span>${gbp(sdR2(f.afterTax - f.taken))}</span></div>
         ${f.taken > f.afterTax + 0.005 ? `<div class="notice ypy-warn">⚠️ You've taken out more than the profit after tax – the tax bill will have to come from money you've already spent.</div>` : ""}`
@@ -104,6 +111,7 @@ const YPY = (() => {
       <div class="who">A guide, not tax advice: your accountant has the final word.</div></div></section>`;
   }
   function wire(redraw) {
+    DVP.wire(redraw, lastAfterTax);
     document.querySelectorAll(".ypy-seg button").forEach(
       (b) =>
         (b.onclick = async () => {

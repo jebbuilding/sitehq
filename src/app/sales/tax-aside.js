@@ -5,6 +5,7 @@ import { BIZT } from "../owner/business-type.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { acCatKind, acCfg, acSums } from "./acct-data.js";
 import { cisLab, cisOwedHmrc } from "./cis-returns.js";
+import { MLG } from "./own-mileage.js";
 import { sdR2, sdSigned, sdTaxYear } from "./sales-calc.js";
 import { vtBoxes, vtName, vtQuarters } from "./vat-return.js";
 import { YPY } from "./your-pay.js";
@@ -59,6 +60,8 @@ function txAsideNow() {
   const today = iso(new Date());
   const ty = sdTaxYear(today);
   const s = acSums(`${ty}-04-06`, today);
+  /* trips in your own vehicle are a cost too */
+  s.profit = sdR2(s.profit - MLG.claim(`${ty}-04-06`, today).amt);
   const q = vtQuarters(1)[0];
   const vq = vtBoxes(q.from, today < q.to ? today : q.to).B[5];
   const tax =
@@ -83,6 +86,7 @@ function txView(tabs) {
   const ty = sdTaxYear(today);
   const from = `${ty}-04-06`;
   const s = acSums(from, today);
+  s.profit = sdR2(s.profit - MLG.claim(from, today).amt);
   /* the VAT quarter running now */
   const q = vtQuarters(1)[0];
   const vq = vtBoxes(q.from, today < q.to ? today : q.to).B[5];
@@ -133,6 +137,7 @@ function txView(tabs) {
       </div></section>`
     }
     ${YPY.cardHtml(type, s.profit, tax, aside)}
+    ${type ? MLG.cardHtml(type) : ""}
     ${
       type === "sole"
         ? `<section class="card"><div class="cardbody"><b>📊 Quarterly figures (Making Tax Digital for Income Tax)</b><div class="who">Your income and costs for each quarter of the tax year, under HMRC's headings – ready to copy into your software, or give to your accountant.</div>
@@ -156,6 +161,7 @@ function txView(tabs) {
     }</div>`;
   $("tx-setup").onclick = BIZT.goSetup;
   YPY.wire(render);
+  MLG.wire(render);
   document.querySelectorAll(".tx-copy").forEach(
     (b) =>
       (b.onclick = async () => {

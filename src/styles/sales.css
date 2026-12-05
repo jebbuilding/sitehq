@@ -605,3 +605,7 @@ html.dual-copy .sbs-open{display:none}
 .prl .prl-mk{margin:10px 0}
 .prl .prl-job{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}
 .prl .prl-note{padding:6px 0}
+.ypy-card .dvp-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.ypy-card .dvp-none{color:var(--danger)}
+.mlg-card .mlg-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.mlg-card .mlg-del{min-width:44px;min-height:44px}
