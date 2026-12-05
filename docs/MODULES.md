@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7624 KB, 173025 lines.
-- 3389 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
+- 390 files, 7626 KB, 173086 lines.
+- 3393 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
 - 4090 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -728,7 +728,7 @@ HELPERS: page lookups, dates, money and hours formatting, toast, working-day tim
 
 HIDE MONEY: one button at the top hides every £ amount on the screen, to show a client things
 
-- 95 lines, 3.4 KB. Declares 11 names, 2 used elsewhere.
+- 156 lines, 5.5 KB. Declares 15 names, 2 used elsewhere.
 - **Used elsewhere:** `hmBtnShow` (1), `hmOn` (1)
 - **Uses names from 4 files:** `core/helpers.js` (3), `core/state.js` (2), `core/tabs-week.js` (1), `people/access.js` (1)
 - **Used by 2 files**
