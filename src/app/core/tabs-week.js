@@ -8,6 +8,7 @@ import { signoffsTab } from "../clients/sign-offs.js";
 import { bossFirst } from "./company-names.js";
 import { dualBtnShow } from "./dual-screen.js";
 import { $, addDays, esc, iso, monday, store, toast } from "./helpers.js";
+import { hmBtnShow } from "./hide-money.js";
 import { drawNowBar } from "./now-bar.js";
 import { issueBadge } from "./report-issue.js";
 import { smvBlock } from "./site-moved.js";
@@ -481,6 +482,7 @@ function render() {
                                                                       : "Team";
     $("who").textContent = "Owner view · you see everyone";
     dualBtnShow();
+    hmBtnShow();
     const ASK = {
       policies: "policy",
       todo: "",

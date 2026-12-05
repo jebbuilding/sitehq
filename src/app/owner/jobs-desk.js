@@ -6,6 +6,7 @@ import { ptOf } from "../clients/portal.js";
 import { viewClient } from "../clients/quick-enquiry.js";
 import { soNewSheet } from "../clients/sign-offs.js";
 import { $, addDays, esc, gbp, iso, shortDay, store, toast } from "../core/helpers.js";
+import { hmOn } from "../core/hide-money.js";
 import { S, isArchivedSite, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { scfDesign } from "../drawing/scaffold-jobs.js";
@@ -183,9 +184,11 @@ function jbJobHtml(n, embed) {
 }
 /* Money on this job, on its own so the site page can put it near the top; 🙈 Hide folds it to one button (James,
    Dec 2026: "Money on this job button also allow a hide button for money") – remembered on this device */
+/* 🙈 Hide money at the top (core/hide-money.js) hides it as well */
 const jbMoneyHidden = () =>
-  S.f.jbMoneyHid != null ? S.f.jbMoneyHid : store.get("jbMoneyHid", false);
+  hmOn() || (S.f.jbMoneyHid != null ? S.f.jbMoneyHid : store.get("jbMoneyHid", false));
 function jbMoneyHtml(n) {
+  if (hmOn()) return "";
   if (jbMoneyHidden())
     return `<section class="jb-msec"><button type="button" class="btn jb-mshow" id="jb-mshow" aria-expanded="false">💷 Money on this job</button></section>`;
   const d = jcData(n);
