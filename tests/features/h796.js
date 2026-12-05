@@ -1,6 +1,6 @@
 // Want to work for us (James, Dec 2026: "a way to keep the details of potential employees, subbies if they send their
 // details in, in the category of the trade they are"; made-up people). People › 🙋 Want to work for us: + Add Tom Roof
-// (roofer, subcontractor, £180 a day, with a CV photo) and Lee Labour (labourer, employee). They show under Roofer and
+// (roofer, subcontractor, £180 a day, with a CV photo made in the test) and Lee Labour (labourer, employee). They show under Roofer and
 // Labourer; the search finds Tom by his area; ✅ Take them on opens Add a trade with Lee's name, mobile and trade filled
 // in, and once saved he shows as Taken on (and drops off the open list). Delete asks twice and goes to Deleted items.
 // Writes h796-list.png.
@@ -20,7 +20,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(/No one yet/.test(await p.innerText('#main')),'🙋 Want to work for us starts empty');
  await p.click('#cnd-add');await p.waitForTimeout(300);
  await p.fill('#cnd-n','Tom Roof');await p.selectOption('#cnd-t','Roofer');await p.selectOption('#cnd-as','sub');await p.fill('#cnd-m','07700 900111');await p.fill('#cnd-a','Budleigh Salterton');await p.fill('#cnd-r','180');await p.selectOption('#cnd-h','Recommended');await p.fill('#cnd-no','Slate and tile. Recommended by Dave.');
- await p.setInputFiles('#cnd-up','abook.png');
+ await p.setInputFiles('#cnd-up',{name:'tom-cv.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64')});
  await p.click('#f-save');await p.waitForTimeout(1200);
  await p.click('#cnd-add');await p.waitForTimeout(300);
  await p.click('#f-save');await p.waitForTimeout(200);
@@ -33,7 +33,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(grp.join('|')==='Labourer|Roofer','grouped by trade: Labourer, Roofer');
  ok(/Want to work for us \(2\)/.test(await p.innerText('#pp-rf')),'the button says 2');
  const tom=await p.innerText('.cnd-card:has-text("Tom Roof")');
- ok(/Subcontractor · Budleigh Salterton · £180 a day/.test(tom)&&/07700 900111/.test(tom)&&/Recommended/.test(tom)&&/abook\.png/.test(tom),'Tom\'s card: subbie, area, day rate, phone, how, his CV');
+ ok(/Subcontractor · Budleigh Salterton · £180 a day/.test(tom)&&/07700 900111/.test(tom)&&/Recommended/.test(tom)&&/tom-cv\.png/.test(tom),'Tom\'s card: subbie, area, day rate, phone, how, his CV');
  await p.screenshot({path:'h796-list.png',fullPage:true});
  await p.fill('#cnd-q','budleigh');await p.waitForTimeout(700);
  ok(await p.locator('.cnd-card:visible').count()===1&&/Tom Roof/.test(await p.innerText('.cnd-card:visible')),'search finds Tom by where he lives');

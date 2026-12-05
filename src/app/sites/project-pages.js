@@ -6,7 +6,7 @@ import { render } from "../core/tabs-week.js";
 import { DWTYPE } from "../drawing/drawing-types.js";
 import { blobUrl, csvSave } from "../files/files.js";
 import { deleteSiteFlow } from "../owner/delete-client-site.js";
-import { jbJobHtml, jbWireJob } from "../owner/jobs-desk.js";
+import { jbJobHtml, jbMoneyHtml, jbWireJob } from "../owner/jobs-desk.js";
 import { allTeam, nameOf, teamIds } from "../owner/owner.js";
 import {
   openAddFolder,
@@ -400,7 +400,17 @@ function ownerProjects() {
   if (!T.some((t) => t[0] === tab)) tab = "overview";
   const sr0 = siteRec(site) || {};
   /* the job at a glance (stages, money, photos, who is on it, paperwork, ✍️ sign-off sheet) tops the one site page */
-  P.overview = `${jbJobHtml(site, true)}${SEI.html(site)}${sodHtml(site)}${rfiNoticeHtml(site)}${QRSITE.cardHtml(site)}${emgHtml(site, true)}${siteSumHtml(site, false, siteJobCard(site, true, true))}${jhCardHtml(site)}
+  /* James, Dec 2026 – from the top: the job address, front photo and the rest of that box; Money on this job (with
+     🙈 Hide); how the job is going; the latest photos; then everything else */
+  P.overview = `${siteSumHtml(site, false, siteJobCard(site, true, true))}${jbMoneyHtml(site)}${jhCardHtml(site)}
+    ${
+      photos.length
+        ? `<div class="flabel pj-latest">Latest photos</div><div class="phgrid">${photos
+            .slice(0, 6)
+            .map((p) => photoTile(p, true, p.who))
+            .join("")}</div>`
+        : ""
+    }${jbJobHtml(site, true)}${SEI.html(site)}${sodHtml(site)}${rfiNoticeHtml(site)}${QRSITE.cardHtml(site)}${emgHtml(site, true)}
     ${shrsHtml(ts, extra, people)}${cfmSiteHtml(site)}
     ${nextKd ? `<div class="notice"><b>Next key date:</b> ${esc(nextKd.title)} · ${esc(shortDay(nextKd.from))}</div>` : ""}
     <div class="folders">${T.slice(1)
@@ -409,14 +419,7 @@ function ownerProjects() {
           `<button type="button" class="folder pjtile" data-t="${k}"><span class="ricon" aria-hidden="true">${ICON[k]}</span><span class="fname">${esc(l)}</span><span class="who">${esc(String(c))}</span></button>`,
       )
       .join("")}</div>
-    ${
-      photos.length
-        ? `<div class="flabel" style="margin-top:8px">Latest photos</div><div class="phgrid">${photos
-            .slice(0, 6)
-            .map((p) => photoTile(p, true, p.who))
-            .join("")}</div>`
-        : ""
-    }`;
+`;
   /* the tabs along the top of the site: the overview, RFIs and the most used folders */
   const tabsTop = ["overview", "rfi", "diary", "photos", "plans", "programme"]
     .map((k) => T.find((t) => t[0] === k))

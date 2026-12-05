@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 384 files, 7539 KB, 171063 lines.
-- 3345 names declared at the top level (the shared scope); 1621 of them are used by a file other than the one that declares them.
-- 4027 file-to-file dependencies (file A uses at least one name from file B).
+- 384 files, 7540 KB, 171088 lines.
+- 3347 names declared at the top level (the shared scope); 1623 of them are used by a file other than the one that declares them.
+- 4028 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 331 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -55,7 +55,7 @@ The de facto shared API: names used by the most files.
 | `siteNames` | `core/state.js` | 45 files |
 | `sdR2` | `sales/sales-calc.js` | 41 files |
 | `pdfLogo` | `photos/photos.js` | 39 files |
-| `store` | `core/helpers.js` | 38 files |
+| `store` | `core/helpers.js` | 39 files |
 | `getFileBlob` | `files/in-app-files.js` | 36 files |
 | `submitJob` | `files/outbox.js` | 31 files |
 
@@ -720,7 +720,7 @@ GENERIC FIELDS
 HELPERS: page lookups, dates, money and hours formatting, toast, working-day times, local storage
 
 - 123 lines, 3.3 KB. Declares 21 names, 20 used elsewhere.
-- **Used elsewhere:** `esc` (308), `$` (284), `toast` (250), `iso` (173), `shortDay` (123), `gbp` (80), `parse` (71), `stamp` (71), `addDays` (64), `store` (38), `hrs` (25), `monday` (19), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
+- **Used elsewhere:** `esc` (308), `$` (284), `toast` (250), `iso` (173), `shortDay` (123), `gbp` (80), `parse` (71), `stamp` (71), `addDays` (64), `store` (39), `hrs` (25), `monday` (19), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
 - **Uses names from 0 files:** none
 - **Used by 335 files**
 
@@ -1475,10 +1475,10 @@ IF I'M OFF: a pack for whoever keeps the firm going if James is ill or away – 
 
 JOBS DESK: Jobs & clients as in the layout picture – the jobs down the side, the chosen job beside
 
-- 242 lines, 13 KB. Declares 6 names, 3 used elsewhere.
-- **Used elsewhere:** `jbJobHtml` (1), `jbView` (1), `jbWireJob` (1)
-- **Uses names from 27 files:** `core/helpers.js` (7), `core/state.js` (3), `owner/owner.js` (3), `owner/today.js` (3), `sales/job-costs.js` (3), `sites/job-details.js` (3), `clients/address-book.js` (2), `sales/cost-plus-statement.js` (2), `sites/project-pages.js` (2), `sites/stage-signoff.js` (2), `chat/chat.js` (1), `clients/more-jobs.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `clients/sign-offs.js` (1), `core/tabs-week.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `files/files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `sales/costing-sheet.js` (1), `sales/quick-costing.js` (1), `sales/sales-calc.js` (1), `sites/go-site.js` (1), `sites/roll-call.js` (1), `sites/summary.js` (1)
-- **Used by 2 files**
+- 261 lines, 14 KB. Declares 8 names, 5 used elsewhere.
+- **Used elsewhere:** `jbJobHtml` (1), `jbMoneyHidden` (1), `jbMoneyHtml` (1), `jbView` (1), `jbWireJob` (1)
+- **Uses names from 27 files:** `core/helpers.js` (8), `core/state.js` (3), `owner/owner.js` (3), `owner/today.js` (3), `sales/job-costs.js` (3), `sites/job-details.js` (3), `clients/address-book.js` (2), `sales/cost-plus-statement.js` (2), `sites/project-pages.js` (2), `sites/stage-signoff.js` (2), `chat/chat.js` (1), `clients/more-jobs.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `clients/sign-offs.js` (1), `core/tabs-week.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `files/files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `sales/costing-sheet.js` (1), `sales/quick-costing.js` (1), `sales/sales-calc.js` (1), `sites/go-site.js` (1), `sites/roll-call.js` (1), `sites/summary.js` (1)
+- **Used by 3 files**
 
 ### `owner/leads.js`
 
@@ -3131,9 +3131,9 @@ PLANS & SPECS
 
 OWNER: SITE PROJECT PAGES
 
-- 701 lines, 31 KB. Declares 7 names, 3 used elsewhere.
+- 704 lines, 31 KB. Declares 7 names, 3 used elsewhere.
 - **Used elsewhere:** `same` (60), `projectSites` (10), `ownerProjects` (1)
-- **Uses names from 44 files:** `core/helpers.js` (10), `sites/job-details.js` (9), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `owner/jobs-desk.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/qr-sign-in.js` (1), `sites/site-enquiry-info.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
+- **Uses names from 44 files:** `core/helpers.js` (10), `sites/job-details.js` (9), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/jobs-desk.js` (3), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/qr-sign-in.js` (1), `sites/site-enquiry-info.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
 - **Used by 63 files**
 
 ### `sites/qr-sign-in.js`
@@ -3212,9 +3212,9 @@ SITE ENQUIRY INFO: on James's site page, everything from the enquiry – the job
 
 JOB HEALTH: how a job is going – money spent and left, what the client still owes, progress and what needs doing
 
-- 234 lines, 13 KB. Declares 7 names, 4 used elsewhere.
+- 237 lines, 13 KB. Declares 7 names, 4 used elsewhere.
 - **Used elsewhere:** `jhAllHtml` (1), `jhAllWire` (1), `jhCardHtml` (1), `jhWire` (1)
-- **Uses names from 13 files:** `core/helpers.js` (7), `core/state.js` (3), `sales/sales-calc.js` (3), `planner/programme.js` (2), `sites/stage-signoff.js` (2), `owner/today.js` (1), `photos/photos.js` (1), `sales/job-budget.js` (1), `sales/job-costs.js` (1), `sites/go-site.js` (1), `sites/job-details.js` (1), `sites/project-pages.js` (1), `sites/roll-call.js` (1)
+- **Uses names from 14 files:** `core/helpers.js` (7), `core/state.js` (3), `sales/sales-calc.js` (3), `planner/programme.js` (2), `sites/stage-signoff.js` (2), `owner/jobs-desk.js` (1), `owner/today.js` (1), `photos/photos.js` (1), `sales/job-budget.js` (1), `sales/job-costs.js` (1), `sites/go-site.js` (1), `sites/job-details.js` (1), `sites/project-pages.js` (1), `sites/roll-call.js` (1)
 - **Used by 2 files**
 
 ### `sites/site-hours.js`

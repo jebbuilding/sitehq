@@ -5,7 +5,7 @@ import { mjHas } from "../clients/more-jobs.js";
 import { ptOf } from "../clients/portal.js";
 import { viewClient } from "../clients/quick-enquiry.js";
 import { soNewSheet } from "../clients/sign-offs.js";
-import { $, addDays, esc, gbp, iso, shortDay, toast } from "../core/helpers.js";
+import { $, addDays, esc, gbp, iso, shortDay, store, toast } from "../core/helpers.js";
 import { S, isArchivedSite, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { scfDesign } from "../drawing/scaffold-jobs.js";
@@ -26,7 +26,7 @@ import { projectSites, same } from "../sites/project-pages.js";
 import { onSiteNow } from "../sites/roll-call.js";
 import { stgEdit, stgSign } from "../sites/stage-signoff.js";
 import { siteClient } from "../sites/summary.js";
-export { jbJobHtml, jbView, jbWireJob };
+export { jbJobHtml, jbMoneyHidden, jbMoneyHtml, jbView, jbWireJob };
 /* Tabs: Jobs, Clients, Enquiries, Planner, More (everything else in the section). Jobs: the live jobs on the left
    (stage and who's on site), the chosen one on the right – its client and dates, Message client, Sign-off to the
    client, the stages (tap one to move the job on; ✎ to change the list), Money on this job (only James: spent so
@@ -132,9 +132,6 @@ function jbJobHtml(n, embed) {
   const c = siteClient(n);
   const st = jbStagesOf(sr);
   const cur = sr.stage != null ? +sr.stage : -1;
-  const d = jcData(n);
-  const pct = d.price ? Math.min(100, Math.round((d.cost / d.price) * 100)) : 0;
-  const sum = (k) => sdR2(d.items.filter((i) => i.kind === k).reduce((a, i) => a + i.cost, 0));
   const photos = allTeam("photos")
     .filter((p) => same(p.site, n) && p.assetId && !/^video/.test(p.contentType || ""))
     .sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0))
@@ -172,21 +169,35 @@ function jbJobHtml(n, embed) {
           "",
         )}<button type="button" class="iconbtn jb-sted" id="jb-sted" aria-label="Change the stages">✎</button></div>
     </div>
-    <div class="jb-card"><div class="jb-h3"><h3>Money on this job</h3><span class="nl-only">🔒 Only you can see this</span></div>
-      <div class="seg jb-mode" id="jb-mode" role="group" aria-label="How this job is charged"><button type="button" data-v="fixed" aria-pressed="${!d.cp}">Fixed price</button><button type="button" data-v="costplus" aria-pressed="${d.cp}">Cost plus</button></div>
-      <div class="jb-money"><b>${gbp(d.cost)}</b><span class="who">spent of ${d.price ? gbp(d.price) + (d.cp ? " to charge (cost plus)" : " quoted") : "– no accepted estimate yet"}</span></div>
-      ${d.price ? `<div class="jb-bar" role="img" aria-label="${pct}% of the price spent"><span style="width:${pct}%"${pct > 90 ? ' class="bad"' : ""}></span></div>` : ""}
-      <div class="jb-split"><span>Materials and hire <b>${gbp(sum("mat"))}</b></span><span>Labour <b>${gbp(sum("lab"))}</b></span><span>Subcontractors <b>${gbp(sum("sub"))}</b></span><span>Invoiced <b>${gbp(d.invoiced)}</b></span></div>
-      <div class="actions"><button type="button" class="btn" id="jb-costs">💷 Job costs</button>${d.cp ? `<button type="button" class="btn" id="jb-cps">📋 Cost plus statements${cpsAll(n).length ? " (" + cpsAll(n).length + ")" : ""}</button>` : ""}</div>
-    </div>
+    ${embed ? "" : jbMoneyHtml(n)}
     <div class="jb-three">
-      <div class="jb-card"><h3>Latest photos</h3>${photos.length ? `<div class="jb-ph">${photos.map((p) => `<img src="${esc(blobUrl(p.assetId))}" alt="${esc(p.caption || "Site photo")}" loading="lazy">`).join("")}</div>` : '<div class="who">No photos yet.</div>'}<button type="button" class="linkbtn" id="jb-photos">All photos ›</button></div>
+      ${embed ? "" : `<div class="jb-card"><h3>Latest photos</h3>${photos.length ? `<div class="jb-ph">${photos.map((p) => `<img src="${esc(blobUrl(p.assetId))}" alt="${esc(p.caption || "Site photo")}" loading="lazy">`).join("")}</div>` : '<div class="who">No photos yet.</div>'}<button type="button" class="linkbtn" id="jb-photos">All photos ›</button></div>`}
       <div class="jb-card"><h3>On this job</h3>${people.length ? people.map((w) => `<div>${esc(nameOf(w))} <span class="who">${esc(((S.team[w] || {}).details || {}).trade || EMP_TYPES[empTypeOf(w)] || "")}</span></div>`).join("") : '<div class="who">Nobody in the last 30 days.</div>'}</div>
       <div class="jb-card"><h3>Paperwork</h3>
         <div>RAMS <span class="${rams.length && !ramsMissing ? "jb-ok" : "who"}">· ${rams.length ? (ramsMissing ? ramsMissing + " signatures missing" : "signed") : "none yet"}</span></div>
         <div>Plans and drawings <span class="who">· ${plans}</span></div>
         <div>Day work sheets <span class="who">· ${dw} this week</span></div>
       </div>
+    </div>
+  </section>`;
+}
+/* Money on this job, on its own so the site page can put it near the top; 🙈 Hide folds it to one button (James,
+   Dec 2026: "Money on this job button also allow a hide button for money") – remembered on this device */
+const jbMoneyHidden = () =>
+  S.f.jbMoneyHid != null ? S.f.jbMoneyHid : store.get("jbMoneyHid", false);
+function jbMoneyHtml(n) {
+  if (jbMoneyHidden())
+    return `<section class="jb-msec"><button type="button" class="btn jb-mshow" id="jb-mshow" aria-expanded="false">💷 Money on this job</button></section>`;
+  const d = jcData(n);
+  const pct = d.price ? Math.min(100, Math.round((d.cost / d.price) * 100)) : 0;
+  const sum = (k) => sdR2(d.items.filter((i) => i.kind === k).reduce((a, i) => a + i.cost, 0));
+  return `<section class="jb-msec">
+    <div class="jb-card"><div class="jb-h3"><h3>Money on this job</h3><span class="nl-only">🔒 Only you can see this</span><button type="button" class="btn jb-mhide" id="jb-mhide" aria-label="Hide the money">🙈 Hide</button></div>
+      <div class="seg jb-mode" id="jb-mode" role="group" aria-label="How this job is charged"><button type="button" data-v="fixed" aria-pressed="${!d.cp}">Fixed price</button><button type="button" data-v="costplus" aria-pressed="${d.cp}">Cost plus</button></div>
+      <div class="jb-money"><b>${gbp(d.cost)}</b><span class="who">spent of ${d.price ? gbp(d.price) + (d.cp ? " to charge (cost plus)" : " quoted") : "– no accepted estimate yet"}</span></div>
+      ${d.price ? `<div class="jb-bar" role="img" aria-label="${pct}% of the price spent"><span style="width:${pct}%"${pct > 90 ? ' class="bad"' : ""}></span></div>` : ""}
+      <div class="jb-split"><span>Materials and hire <b>${gbp(sum("mat"))}</b></span><span>Labour <b>${gbp(sum("lab"))}</b></span><span>Subcontractors <b>${gbp(sum("sub"))}</b></span><span>Invoiced <b>${gbp(d.invoiced)}</b></span></div>
+      <div class="actions"><button type="button" class="btn" id="jb-costs">💷 Job costs</button>${d.cp ? `<button type="button" class="btn" id="jb-cps">📋 Cost plus statements${cpsAll(n).length ? " (" + cpsAll(n).length + ")" : ""}</button>` : ""}</div>
     </div>
   </section>`;
 }
@@ -203,7 +214,14 @@ function jbWireJob(n) {
       on ? "Hidden for now – only you can see this job" : "Everyone on it can see this job again",
     );
   };
-  $("jb-photos").onclick = () => openSite("photos");
+  if ($("jb-photos")) $("jb-photos").onclick = () => openSite("photos");
+  const mHide = (on) => {
+    S.f.jbMoneyHid = on;
+    store.set("jbMoneyHid", on);
+    render();
+  };
+  if ($("jb-mhide")) $("jb-mhide").onclick = () => mHide(true);
+  if ($("jb-mshow")) $("jb-mshow").onclick = () => mHide(false);
   /* fixed price or cost plus: the same setting as on the Job costs page (sales/job-costs.js) */
   document.querySelectorAll("#jb-mode button").forEach(
     (b) =>
@@ -222,11 +240,12 @@ function jbWireJob(n) {
       }),
   );
   if ($("jb-cps")) $("jb-cps").onclick = () => cpsView(n);
-  $("jb-costs").onclick = () => {
-    S.f.act = "jobs";
-    S.f.jcs = n;
-    nlGo("accounts");
-  };
+  if ($("jb-costs"))
+    $("jb-costs").onclick = () => {
+      S.f.act = "jobs";
+      S.f.jcs = n;
+      nlGo("accounts");
+    };
   if ($("jb-msg")) $("jb-msg").onclick = () => (ptOf(c) ? openClientChat(c) : viewClient(c));
   if ($("jb-sign")) $("jb-sign").onclick = () => soNewSheet(n, () => render());
   /* James's scaffold designer, with this job's own design (drawing/scaffold-jobs.js) */

@@ -22,7 +22,8 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('.jb-item[data-s="4 Rolle Road, Exmouth"]');await p.waitForTimeout(400);
  let m=await p.innerText('.jb-job');
  ok(/Sue Jones/.test(m),'the chosen job (shown by its job name), with its client');
- ok(/£1,000\.00\s+spent of £20,000\.00 quoted/.test(m)&&/Materials and hire £1,000\.00/.test(m),'money on the job: £1,000 spent of the £20,000 estimate');
+ const mon=await p.innerText('.jb-msec');
+ ok(/£1,000\.00\s+spent of £20,000\.00 quoted/.test(mon)&&/Materials and hire £1,000\.00/.test(mon),'money on the job (its own box since Dec 2026): £1,000 spent of the £20,000 estimate');
  ok(/Groundworks/.test(m)&&/Second fix/.test(m),'the stages');
  await p.click('.jb-st[data-i="2"]');await p.waitForTimeout(500);if(await p.isVisible('#f-save')){await p.click('#f-save');await p.waitForTimeout(500);}
  const site=Object.entries(await st()).find(([k,v])=>/^sites\//.test(k)&&v&&v.name==='4 Rolle Road, Exmouth');

@@ -1,6 +1,7 @@
 /* ================= JOB HEALTH: how a job is going – money spent and left, what the client still owes, progress and what needs doing ================= */
 import { $, esc, gbp, hrs, iso, parse, shortDay } from "../core/helpers.js";
 import { S, isArchivedSite, ownerMode } from "../core/state.js";
+import { jbMoneyHidden } from "../owner/jobs-desk.js";
 import { nlGo } from "../owner/today.js";
 import { siteRec } from "../photos/photos.js";
 import { pgCalc, pgRec } from "../planner/programme.js";
@@ -112,6 +113,8 @@ function jhLabourHtml(h) {
 }
 function jhCardHtml(site) {
   const owner = ownerMode();
+  /* 🙈 Hide on Money on this job hides the money here too */
+  const mon = owner && !jbMoneyHidden();
   const h = jhData(site);
   const p = h.prog;
   /* money is ahead of the work when more of the price is spent than of the job is done */
@@ -123,13 +126,13 @@ function jhCardHtml(site) {
     h.daysLeft != null && h.daysLeft < 0 && p.pct < 100
       ? `<span class="tag bad">${-h.daysLeft} days past the finish date</span>`
       : "",
-    owner && h.overdue
+    mon && h.overdue
       ? `<span class="tag bad">${h.overdue} invoice${h.overdue === 1 ? "" : "s"} overdue</span>`
       : "",
-    owner && h.price && h.spent > h.price
+    mon && h.price && h.spent > h.price
       ? `<span class="tag bad">Spent more than the price</span>`
       : "",
-    owner && ahead && h.spent <= h.price
+    mon && ahead && h.spent <= h.price
       ? `<span class="tag warn">Spending ahead of the work</span>`
       : "",
     h.snags
@@ -137,7 +140,7 @@ function jhCardHtml(site) {
       : "",
     h.onSite ? `<span class="tag ok">${h.onSite} on site now</span>` : "",
   ].filter(Boolean);
-  const money = owner
+  const money = mon
     ? `<div class="jh-sec"><div class="jh-h"><b>💷 Money</b><span class="who">🔒 Only you see this</span></div>
       ${
         h.price

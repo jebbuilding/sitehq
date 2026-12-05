@@ -241,3 +241,5 @@
 .sei.card{margin-top:0;border-top:1px solid var(--line);padding-top:0}
 .sei.card>summary{font-size:16px}
 .sei-in{padding:0 14px 12px}
+/* the site overview: latest photos come after how the job is going */
+.pj-latest{margin-top:12px}

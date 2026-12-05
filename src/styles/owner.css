@@ -336,3 +336,7 @@ body.nl-on input,body.nl-on select,body.nl-on textarea{border-radius:12px}
 .qn-camin{position:absolute;width:1px;height:1px;opacity:0}
 .tl-tsw{margin:0 0 12px}
 .inv-filt{margin:10px 0}.inv-fsum{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-weight:600}
+/* Money on this job: 🙈 Hide folds it to one button */
+.jb-h3 .jb-mhide{min-height:44px;padding:6px 14px}
+.jb-msec .jb-mshow{align-self:flex-start;min-height:44px}
+.jb-msec{display:flex;flex-direction:column;min-width:0}
