@@ -162,11 +162,13 @@ function fcvView(pick) {
           ${w.length ? `<span class="fcv-w">${w.map(esc).join("<br>")}</span>` : ""}</div>`;
       })
       .join("")}</div>
+    ${pl.lat != null && pl.lon != null ? `<div class="actions"><button type="button" class="btn primary" id="fcv-cmp">🔍 Compare 4 forecasts</button></div><div id="fcv-cmpbox"></div>` : ""}
     <div class="who" style="margin-top:10px">Marked: heavy rain (70% or more, or 5 mm or more), cold below 5 °C and frost (concrete, mortar, render and paint), gusts of 40 mph or more, thunderstorms, snow, fog and heat of 28 °C or more. Today shows the warnings for the next 7 days, and the planner warns about bookings on days like these.</div>`);
   document
     .querySelectorAll("#viewer-body .fcv-pl")
     .forEach((b) => (b.onclick = () => fcvView(+b.dataset.i)));
   if ($("fcv-add")) $("fcv-add").onclick = () => fcvAdd();
+  if ($("fcv-cmp")) $("fcv-cmp").onclick = () => fcvCompare(pl);
   if ($("fcv-rm"))
     $("fcv-rm").onclick = async () => {
       const L = ((S.settings || {}).wxPlaces || []).filter((p) => p.name !== pl.name);
@@ -181,6 +183,100 @@ function fcvView(pick) {
     };
 }
 const fcvMm = (v) => (Math.round(+v * 10) / 10).toString();
+/* 🔍 Compare 4 forecasts (James, Dec 2026: "on the main weather page can you take multi sources of weather and compare
+   them to get a better idea of the weather"): for the place shown, the Met Office, European (ECMWF), American (GFS)
+   and German (DWD) forecasts side by side for each day – rain, high and low, gusts – and whether they agree. When
+   they don't, the weather's less certain: keep an eye on it. Fetched from Open-Meteo when asked, only the place's
+   rough map position is sent; nothing is saved. */
+const FCV_MODELS = [
+  ["ukmo_seamless", "Met Office (UK)"],
+  ["ecmwf_ifs025", "European (ECMWF)"],
+  ["gfs_seamless", "American (GFS)"],
+  ["icon_seamless", "German (DWD)"],
+];
+async function fcvCompare(pl) {
+  const box = $("fcv-cmpbox");
+  if (!box) return;
+  box.innerHTML = `<div class="who">Getting the forecasts…</div>`;
+  let j;
+  try {
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch(
+      "https://api.open-meteo.com/v1/forecast?latitude=" +
+        (+pl.lat).toFixed(3) +
+        "&longitude=" +
+        (+pl.lon).toFixed(3) +
+        "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max&models=" +
+        FCV_MODELS.map((m) => m[0]).join(",") +
+        "&timezone=Europe%2FLondon&forecast_days=7",
+      { signal: ctl.signal },
+    );
+    clearTimeout(tm);
+    if (!r.ok) throw new Error("weather " + r.status);
+    j = await r.json();
+  } catch (e) {
+    box.innerHTML = `<div class="notice">Couldn't get the other forecasts – it needs the internet, and only works on our own website (not the claude.ai copy).</div>`;
+    return;
+  }
+  const d = j.daily || {};
+  const v = (k, m, i) => {
+    const a = d[k + "_" + m];
+    return Array.isArray(a) && a[i] != null ? +a[i] : null;
+  };
+  const today = iso(new Date());
+  const rng = (L, f) => {
+    const x = L.filter((n) => n != null);
+    if (!x.length) return "–";
+    const lo = Math.min(...x),
+      hi = Math.max(...x);
+    return lo === hi ? f(lo) : f(lo) + " to " + f(hi);
+  };
+  const days = (d.time || [])
+    .map((t, i) => {
+      const rows = FCV_MODELS.map(([m, n]) => ({
+        n,
+        mm: v("precipitation_sum", m, i),
+        max: v("temperature_2m_max", m, i),
+        min: v("temperature_2m_min", m, i),
+        g: v("wind_gusts_10m_max", m, i),
+      })).filter((r) => r.mm != null || r.max != null);
+      if (!rows.length) return "";
+      const wet = rows.filter((r) => r.mm != null && r.mm >= 1).length,
+        has = rows.filter((r) => r.mm != null).length;
+      const mins = rows.map((r) => r.min).filter((x) => x != null),
+        gs = rows
+          .map((r) => (r.g != null ? Math.round(r.g * 0.621) : null))
+          .filter((x) => x != null);
+      const split =
+        (wet && wet < has) ||
+        (mins.length > 1 && Math.max(...mins) - Math.min(...mins) >= 4) ||
+        (gs.length > 1 && Math.max(...gs) - Math.min(...gs) >= 15);
+      const sum = [
+        has
+          ? wet === has
+            ? `🌧️ All say rain`
+            : wet
+              ? `🌧️ ${wet} of ${has} say rain`
+              : "☀️ All say dry"
+          : "",
+        mins.length ? `🌡️ Low ${rng(mins, (x) => Math.round(x) + "°")}` : "",
+        gs.length ? `💨 Gusts ${rng(gs, (x) => x + " mph")}` : "",
+      ].filter(Boolean);
+      return `<div class="fcv-cday${split ? " fcv-split" : ""}"><div class="fcv-chead"><b>${esc(t === today ? "Today" : parse(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }))}</b><span class="fcv-agree">${split ? "⚠️ They don't agree – keep an eye on it" : "✅ They agree"}</span></div>
+        <div class="fcv-csum">${sum.map(esc).join(" · ")}</div>
+        <table class="fcv-ctbl"><thead><tr><th>Forecast</th><th>Rain</th><th>High / low</th><th>Gusts</th></tr></thead><tbody>${rows
+          .map(
+            (r) =>
+              `<tr><td>${esc(r.n)}</td><td>${r.mm != null ? fcvMm(r.mm) + " mm" : "–"}</td><td>${r.max != null ? Math.round(r.max) + "°" : "–"} / ${r.min != null ? Math.round(r.min) + "°" : "–"}</td><td>${r.g != null ? Math.round(r.g * 0.621) + " mph" : "–"}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`;
+    })
+    .join("");
+  box.innerHTML = days
+    ? `<h3 class="fcv-ch">🔍 Four forecasts compared – next 7 days</h3><div class="who">When they all say the same, you can trust it more. When they don't, the weather's less certain.</div>${days}`
+    : `<div class="nothing">No other forecasts came back for here.</div>`;
+}
 /* ＋ Add a place: a postcode or a town (Open-Meteo's place search), kept in settings/app.wxPlaces and fetched with
    the rest */
 function fcvAdd() {

@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7643 KB, 173520 lines.
-- 3408 names declared at the top level (the shared scope); 1647 of them are used by a file other than the one that declares them.
+- 390 files, 7648 KB, 173616 lines.
+- 3410 names declared at the top level (the shared scope); 1647 of them are used by a file other than the one that declares them.
 - 4091 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -1934,7 +1934,7 @@ DIARY / SCHEDULER BOARD (people down the side, hours across)
 
 WEATHER FORECAST: the 10-day forecast for the base and each live site, with the days to watch
 
-- 235 lines, 11 KB. Declares 9 names, 3 used elsewhere.
+- 331 lines, 16 KB. Declares 11 names, 3 used elsewhere.
 - **Used elsewhere:** `fcvView` (2), `fcvTodayCard` (1), `fcvTodayWire` (1)
 - **Uses names from 7 files:** `core/helpers.js` (5), `core/sheet.js` (4), `sites/maps-pins.js` (2), `core/state.js` (1), `core/viewer.js` (1), `planner/own-weather.js` (1), `sites/job-details.js` (1)
 - **Used by 2 files**

@@ -381,3 +381,13 @@
 .fcw-card .fcw-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .fcw-card .fcw-day{margin-top:8px}
 .fcw-card .fcw-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;text-align:left;background:none;border:0;border-left:3px solid var(--danger);padding:6px 10px;margin-top:4px;font:inherit;color:inherit;cursor:pointer}
+/* 🔍 Four forecasts compared (planner/forecast-view.js) */
+.fcv-ch{margin:14px 0 4px}
+.fcv-cday{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px;margin-top:8px}
+.fcv-cday.fcv-split{border-color:var(--danger)}
+.fcv-cday .fcv-chead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fcv-cday .fcv-agree{font-size:13px;font-weight:600}
+.fcv-cday.fcv-split .fcv-agree{color:var(--danger)}
+.fcv-cday .fcv-csum{margin:4px 0;font-size:14px}
+.fcv-cday .fcv-ctbl{width:100%;font-size:13px}
+.fcv-cday .fcv-ctbl td,.fcv-cday .fcv-ctbl th{padding:3px 4px;text-align:left}
