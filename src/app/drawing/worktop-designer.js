@@ -3,6 +3,7 @@ import { apField } from "../clients/address-parts.js";
 import { $, esc, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { openViewer } from "../core/viewer.js";
+import { WT3 } from "./worktop-3d.js";
 import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
 import { getFileBlob } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
@@ -13,7 +14,22 @@ import { shrinkImage } from "../safety/training.js";
 import { lhFinish, lhFrame } from "../sales/letterhead-setup.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { siteClient } from "../sites/summary.js";
-export { wtdEdgeFix, wtdEdit, wtdForClient, wtdForSite, wtdHome };
+export {
+  wtdAdd,
+  wtdCutGeo,
+  wtdCutPts,
+  wtdEdgeFix,
+  wtdEdit,
+  wtdForClient,
+  wtdForSite,
+  wtdHome,
+  wtdLayout,
+  wtdMul,
+  wtdNum,
+  wtdSaveSoon,
+  wtdUpEnds,
+  wtdUpSegs,
+};
 /* James (Nov 2026): "In drawing tab I need to be able to design worktops to send to manufacturers", then "cut out
    positions, measurements, hole placement and sizes … thickness, types … edges details all on my pdf to send out to the
    clients and manufacture … circles and other shapes … backsplashes and upstands with the details for them, and window
@@ -67,6 +83,13 @@ const WTD_EDGES = [
   "Chamfer / bevel",
   "Ogee",
   "Mitred apron (deeper edge)",
+  /* more (James, Dec 2026: "worktops need more edge profile") – plain generic shapes */
+  "Large bevel 45°",
+  "Double bevel (top and bottom)",
+  "Dupont",
+  "Cove (scooped top)",
+  "Shark nose (undercut)",
+  "Stepped (double square)",
 ];
 const WTD_ENDS = {
   wall: "Against a wall",
@@ -805,6 +828,53 @@ function wtdProfile(name, t) {
       [W - 1, t],
       [0, t],
     ];
+  } else if (/Large bevel/.test(name)) {
+    const c = t * 0.5;
+    pts = [
+      [0, 0],
+      [W - c, 0],
+      [W, c],
+      [W, t - 1],
+      [W - 1, t],
+      [0, t],
+    ];
+  } else if (/Double bevel/.test(name)) {
+    const c = t * 0.25;
+    pts = [
+      [0, 0],
+      [W - c, 0],
+      [W, c],
+      [W, t - c],
+      [W - c, t],
+      [0, t],
+    ];
+  } else if (/Dupont/.test(name)) {
+    const r = t * 0.65;
+    pts = [[0, 0], [W - 1, 0], [W, 1], ...arc(W - r, t - r, r, 0, H, 10), [0, t]];
+  } else if (/Cove/.test(name)) {
+    const r = t * 0.4;
+    pts = [[0, 0], ...arc(W, 0, r, Math.PI, H, 10), [W, t - 1], [W - 1, t], [0, t]];
+  } else if (/Shark nose/.test(name)) {
+    pts = [
+      [0, 0],
+      [W - 1, 0],
+      [W, 1],
+      [W, t * 0.4],
+      [W - t * 0.6, t],
+      [0, t],
+    ];
+  } else if (/Stepped/.test(name)) {
+    const a = t * 0.3,
+      b = t * 0.4;
+    pts = [
+      [0, 0],
+      [W - a, 0],
+      [W - a, b],
+      [W, b],
+      [W, t - 1],
+      [W - 1, t],
+      [0, t],
+    ];
   } else if (/Ogee/.test(name)) {
     const s = [...Array(13).keys()].map((k) => {
       const f = k / 12;
@@ -1359,7 +1429,7 @@ function wtdEdit(D, isNew) {
         )
         .join("")}</div>
       <div class="actions"><label class="btn fhpickbtn">📷 Take a photo<input type="file" class="wtd-phin" accept="image/*" capture="environment"></label><label class="btn fhpickbtn">🖼 Choose photos<input type="file" class="wtd-phin" accept="image/*" multiple></label></div></div>
-    <div class="actions wtd-out"><button type="button" class="btn primary" id="wtd-send">📧 Send</button><button type="button" class="btn" id="wtd-pdf">📄 PDF drawing</button><button type="button" class="btn" id="wtd-dxf">📐 DXF (CAD file)</button>${WTD_CUR.saved ? `<button type="button" class="linkdanger" id="wtd-del">Delete this design</button>` : ""}</div>
+    <div class="actions wtd-out"><button type="button" class="btn primary" id="wtd-send">📧 Send</button><button type="button" class="btn" id="wtd-pdf">📄 PDF drawing</button><button type="button" class="btn" id="wtd-3d">🧊 3D view</button><button type="button" class="btn" id="wtd-dxf">📐 DXF (CAD file)</button>${WTD_CUR.saved ? `<button type="button" class="linkdanger" id="wtd-del">Delete this design</button>` : ""}</div>
     <div class="who" id="wtd-st">${WTD_CUR.saved ? "Saved." : "It's saved as soon as you change something."}</div></div>`);
   wtdWarnBox();
   wtdWire();
@@ -1712,6 +1782,7 @@ function wtdWire() {
     }
   };
   $("wtd-send").onclick = () => wtdSend(D);
+  $("wtd-3d").onclick = () => WT3.open(D);
   if ($("wtd-del"))
     $("wtd-del").onclick = () => {
       const d = document.createElement("div");

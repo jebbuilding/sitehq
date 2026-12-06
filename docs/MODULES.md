@@ -6,11 +6,11 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 392 files, 7666 KB, 173990 lines.
-- 3414 names declared at the top level (the shared scope); 1649 of them are used by a file other than the one that declares them.
-- 4113 file-to-file dependencies (file A uses at least one name from file B).
+- 394 files, 7685 KB, 174549 lines.
+- 3420 names declared at the top level (the shared scope); 1661 of them are used by a file other than the one that declares them.
+- 4127 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
-- Dependency cycles: 339 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
+- Dependency cycles: 341 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
 ## The most widely used names
 
@@ -18,10 +18,10 @@ The de facto shared API: names used by the most files.
 
 | Name | Declared in | Used by |
 |---|---|---|
-| `esc` | `core/helpers.js` | 315 files |
-| `S` | `core/state.js` | 313 files |
-| `$` | `core/helpers.js` | 291 files |
-| `toast` | `core/helpers.js` | 255 files |
+| `esc` | `core/helpers.js` | 317 files |
+| `S` | `core/state.js` | 315 files |
+| `$` | `core/helpers.js` | 293 files |
+| `toast` | `core/helpers.js` | 257 files |
 | `render` | `core/tabs-week.js` | 192 files |
 | `iso` | `core/helpers.js` | 176 files |
 | `closeForm` | `core/sheet.js` | 175 files |
@@ -33,19 +33,19 @@ The de facto shared API: names used by the most files.
 | `shortDay` | `core/helpers.js` | 125 files |
 | `siteLabel` | `sites/job-details.js` | 116 files |
 | `ownerMode` | `core/state.js` | 101 files |
-| `coData` | `owner/company-details.js` | 93 files |
+| `coData` | `owner/company-details.js` | 94 files |
 | `gbp` | `core/helpers.js` | 84 files |
 | `openViewer` | `core/viewer.js` | 82 files |
 | `uploadFile` | `files/files.js` | 77 files |
 | `parse` | `core/helpers.js` | 74 files |
+| `stamp` | `core/helpers.js` | 73 files |
 | `blobUrl` | `files/files.js` | 72 files |
-| `stamp` | `core/helpers.js` | 72 files |
 | `bossFirst` | `core/company-names.js` | 67 files |
 | `addDays` | `core/helpers.js` | 66 files |
-| `loadJsPdf` | `safety/site-inductions.js` | 63 files |
+| `loadJsPdf` | `safety/site-inductions.js` | 64 files |
 | `uploadErr` | `files/files.js` | 63 files |
+| `BRGB` | `photos/photos.js` | 61 files |
 | `same` | `sites/project-pages.js` | 61 files |
-| `BRGB` | `photos/photos.js` | 60 files |
 | `allTeam` | `owner/owner.js` | 57 files |
 | `openFile` | `files/in-app-files.js` | 56 files |
 | `teamIds` | `owner/owner.js` | 56 files |
@@ -54,9 +54,9 @@ The de facto shared API: names used by the most files.
 | `siteFull` | `sites/job-details.js` | 46 files |
 | `siteNames` | `core/state.js` | 45 files |
 | `sdR2` | `sales/sales-calc.js` | 42 files |
+| `pdfLogo` | `photos/photos.js` | 40 files |
 | `store` | `core/helpers.js` | 40 files |
-| `pdfLogo` | `photos/photos.js` | 39 files |
-| `getFileBlob` | `files/in-app-files.js` | 36 files |
+| `getFileBlob` | `files/in-app-files.js` | 37 files |
 | `submitJob` | `files/outbox.js` | 31 files |
 
 ## Variables changed from another file
@@ -106,7 +106,7 @@ Only `core/boot.js` has statements that run at load; every other file only decla
 
 The order the files are joined in: from `core/boot.js`, each file after the files it imports (the order ES modules are evaluated in). Derived from the imports, not maintained by hand.
 
-`core/helpers.js` → `calculators/convert.js` → `calculators/falls.js` → `clients/address-parts.js` → `owner/pin.js` → `core/dictation.js` → `people/employment-types.js` → `core/privacy-notice.js` → `people/invite.js` → `core/quiet-hours.js` → `sales/sales-calc.js` → `owner/delete-client-site.js` → `clients/job-top.js` → `clients/source-pick.js` → `clients/more-jobs.js` → `clients/sign-offs.js` → `core/hide-money.js` → `drawing/house-render.js` → `drawing/scaffold-designer.js` → `purchasing/price-history.js` → `clients/enquiry-house.js` → `clients/job-notes.js` → `clients/property-info.js` → `clients/site-check.js` → `drawing/notebook.js` → `photos/mark-up.js` → `photos/quick-camera.js` → `survey/ral-colours.js` → `survey/glass-colours.js` → `clients/room-survey.js` → `drawing/section-buildups.js` → `drawing/section-steel.js` → `drawing/window-plan.js` → `drawing/walls.js` → `drawing/components.js` → `drawing/plan-geometry.js` → `drawing/paving-draw.js` → `drawing/nice-symbols.js` → `drawing/standard-sizes.js` → `drawing/symbols-annotation.js` → `drawing/steel-parts.js` → `drawing/symbols-more.js` → `drawing/symbols-design.js` → `drawing/symbols-elevation.js` → `drawing/timber.js` → `drawing/construction-details.js` → `sales/drawing-qty.js` → `safety/cdm-rams.js` → `sites/go-site.js` → `safety/rams.js` → `drawing/room-sketch.js` → `files/attachment-picker.js` → `safety/rams-maker.js` → `safety/cdm.js` → `sites/doc-visibility.js` → `clients/keys-log.js` → `planner/course-booking.js` → `planner/holidays.js` → `planner/holiday-person.js` → `planner/plan-remind.js` → `planner/views.js` → `sites/job-sheets.js` → `planner/time-off.js` → `planner/weather-plan.js` → `sales/sales-email.js` → `sites/job-pack.js` → `sites/rfi.js` → `timesheets/working-day.js` → `timesheets/overtime.js` → `owner/trade-signin.js` → `planner/tool-register.js` → `planner/van-stock.js` → `safety/checklists.js` → `planner/kit-out.js` → `safety/hire-check.js` → `safety/kit-photo.js` → `safety/checks.js` → `planner/qr-stickers.js` → `purchasing/materials-receipts.js` → `sales/cis-bill.js` → `sales/cis-returns.js` → `sales/receipt-smarts.js` → `sales/acct-review.js` → `sales/acct-receipts.js` → `sales/acct-reconcile.js` → `sales/acct-trade-paid.js` → `sales/acct-data.js` → `purchasing/makers-csv.js` → `purchasing/sup-send.js` → `purchasing/makers.js` → `purchasing/merchants.js` → `safety/sos-log.js` → `timesheets/full-sheet.js` → `timesheets/monthly-sheet.js` → `timesheets/non-site-time.js` → `sites/roll-call.js` → `sites/w3w.js` → `sites/site-emergency.js` → `safety/sos.js` → `safety/van-accident.js` → `safety/accidents.js` → `owner/trade-look.js` → `sites/hs-qr.js` → `sites/qr-sign-in.js` → `timesheets/check-reasons.js` → `sites/sign-in-book.js` → `sites/signoff-due.js` → `sites/site-diary.js` → `planner/long-lead.js` → `planner/programme-chart.js` → `planner/planner-extras.js` → `planner/programme-clash.js` → `planner/stage-history.js` → `planner/programme.js` → `clients/neighbours.js` → `clients/referrals.js` → `clients/web-enquiries.js` → `clients/weekly-update.js` → `owner/account-setup.js` → `planner/van-costs.js` → `planner/plant-care.js` → `sales/acct-due.js` → `sales/variations.js` → `people/companies.js` → `purchasing/invoices.js` → `sales/acct-export.js` → `sales/vat-return.js` → `sales/cash-flow.js` → `sales/getting-paid.js` → `sales/valuations.js` → `owner/briefing.js` → `owner/if-im-off.js` → `owner/menus.js` → `owner/search.js` → `owner/social-posts.js` → `sites/map-people.js` → `sites/uk-map-data.js` → `sites/sites-map.js` → `owner/today-cards.js` → `owner/quick-notes.js` → `timesheets/filters.js` → `timesheets/my-time.js` → `timesheets/day-work.js` → `owner/today-desk.js` → `sales/job-budget.js` → `timesheets/quick-week.js` → `timesheets/plan-check.js` → `owner/week-wrap.js` → `people/skills.js` → `core/now-bar.js` → `planner/own-weather.js` → `planner/forecast-view.js` → `safety/waste-transfer-note.js` → `safety/tip-run.js` → `sales/job-review.js` → `owner/business-type.js` → `sales/own-mileage.js` → `sales/dividend-papers.js` → `sales/your-pay.js` → `sales/tax-aside.js` → `sales/money-today.js` → `sites/building-control.js` → `sites/bc-checklist.js` → `timesheets/chase-hours.js` → `timesheets/lone-work.js` → `owner/today.js` → `planner/day-brief.js` → `planner/diary.js` → `planner/holiday-tab.js` → `planner/month-filter.js` → `planner/board.js` → `sites/photo-plan.js` → `sites/trade-sites.js` → `sites/plans-specs.js` → `files/file-it.js` → `files/print.js` → `sales/estimator-src.js` → `core/dual-screen.js` → `sales/side-by-side.js` → `sales/estimator-page.js` → `sales/quick-costing.js` → `sales/costing-sheet.js` → `sales/price-lessons.js` → `sales/estimating.js` → `sales/job-pricing.js` → `sales/job-file.js` → `sales/est-docs.js` → `sales/est-files.js` → `sales/est-layout.js` → `sales/est-preview.js` → `sales/pay-plan.js` → `sales/quote-watch.js` → `sales/sales-sign.js` → `sales/terms-setup.js` → `sales/sales-edit.js` → `sales/payment-plan.js` → `sales/sales-pdf.js` → `people/wage-pdf.js` → `people/wage-calc.js` → `sales/cost-plus-statement.js` → `sales/job-costs.js` → `purchasing/price-order.js` → `purchasing/price-ask.js` → `purchasing/orders.js` → `drawing/scaffold-jobs.js` → `sites/stage-signoff.js` → `owner/jobs-desk.js` → `safety/custom-forms.js` → `sites/doc-folders.js` → `sites/snag-quick.js` → `sites/drawing-compare.js` → `sites/job-photos.js` → `sites/site-enquiry-info.js` → `sites/site-health.js` → `sites/site-hours.js` → `sites/storage.js` → `sites/tiles.js` → `sites/project-pages.js` → `sites/summary.js` → `timesheets/day-work-xlsx.js` → `sales/sales-docx.js` → `sales/sales-settings.js` → `sales/lh-builder.js` → `sales/letterhead-setup.js` → `drawing/worktop-designer.js` → `drawing/drawing-types.js` → `drawing/sign-off.js` → `drawing/drawings-tab.js` → `survey/glass-shapes.js` → `survey/glass-order.js` → `survey/survey-track.js` → `survey/wood-samples.js` → `survey/door-window-survey.js` → `timesheets/time.js` → `people/foreman.js` → `people/induction-send.js` → `safety/ind-template.js` → `sales/doc-style.js` → `safety/site-inductions.js` → `photos/doc-scan.js` → `photos/photos.js` → `safety/training.js` → `core/report-issue.js` → `owner/alerts.js` → `owner/whats-new.js` → `safety/expiry-dates.js` → `people/personal-documents.js` → `people/employee-folder.js` → `people/leavers.js` → `people/login-help.js` → `people/subcontractor-agreement.js` → `people/team-map.js` → `people/want-to-work.js` → `sales/sig-setup.js` → `people/profile-photos.js` → `chat/contacts.js` → `drawing/beam-sheet.js` → `drawing/bend-lines.js` → `drawing/cupboard-pics.js` → `drawing/cupboard-shapes.js` → `drawing/cupboard-maker.js` → `drawing/cupboard-alcove.js` → `drawing/cupboard-3d.js` → `drawing/cupboard-pack.js` → `drawing/drawing-layers.js` → `drawing/dxf-export.js` → `drawing/dxf-import.js` → `drawing/find-rooms.js` → `drawing/finger-tap.js` → `drawing/hatch.js` → `drawing/join-rooms.js` → `drawing/retaining-wall.js` → `drawing/smart-pen.js` → `drawing/stair-builder.js` → `drawing/stair-3d.js` → `drawing/undo-list.js` → `drawing/wall-buildups.js` → `drawing/paving.js` → `owner/deletion-record.js` → `files/send-to.js` → `people/reminders.js` → `people/personal-details.js` → `owner/backup.js` → `owner/my-numbers.js` → `owner/reports.js` → `people/portal-access.js` → `purchasing/pay-run.js` → `safety/check-items.js` → `safety/form-builder.js` → `timesheets/all-weeks.js` → `timesheets/not-checked-out.js` → `timesheets/pay-summary.js` → `timesheets/phone-sync.js` → `timesheets/stray-hours.js` → `timesheets/wage-bank.js` → `timesheets/week-close.js` → `owner/owner.js` → `purchasing/business-book.js` → `purchasing/merchants-csv.js` → `sales/acct-charts.js` → `sales/fixed-assets.js` → `sales/acct-coa.js` → `sales/acct-health.js` → `sales/acct-rates.js` → `sales/acct-sale-auto.js` → `sales/payroll.js` → `sales/year-end-pack.js` → `sales/accounts.js` → `sales/acct-suppliers.js` → `purchasing/suppliers.js` → `core/live-feed.js` → `core/data.js` → `owner/deleted-items.js` → `purchasing/brochures.js` → `purchasing/samples.js` → `owner/company-details.js` → `clients/reviews.js` → `clients/review-ask.js` → `clients/stages-planner.js` → `clients/portal-calendar.js` → `drawing/sign-off-sheet.js` → `files/cut-outs.js` → `files/draw-on-file.js` → `files/scale-ruler.js` → `files/in-app-files.js` → `files/files.js` → `files/outbox.js` → `sites/maps-pins.js` → `core/viewer.js` → `drawing/trade-drawings.js` → `clients/before-after.js` → `clients/card-send.js` → `clients/client-money.js` → `clients/gdpr-consent.js` → `clients/handover.js` → `clients/pre-visit-ask.js` → `clients/record-pdf.js` → `clients/sketches.js` → `clients/test-report.js` → `clients/visit-diary.js` → `clients/quick-enquiry.js` → `clients/callbacks.js` → `clients/choices.js` → `clients/job-story.js` → `clients/uploads.js` → `owner/client-look.js` → `clients/portal.js` → `clients/documents.js` → `clients/enquiry-draft.js` → `clients/enquiry-heat.js` → `clients/enquiry-steps.js` → `clients/known-warn.js` → `clients/clients.js` → `clients/address-book-jobs.js` → `clients/address-import.js` → `clients/address-book.js` → `sites/job-details.js` → `core/fields.js` → `core/sheet.js` → `chat/video-meet.js` → `chat/calls.js` → `chat/chat-seen.js` → `chat/chat.js` → `core/site-moved.js` → `owner/biz-costs.js` → `owner/leads.js` → `owner/reports-home.js` → `owner/todo-lists.js` → `people/induction-matrix.js` → `photos/select-zip.js` → `safety/accident-book.js` → `safety/company-docs.js` → `safety/policies-insurance.js` → `sales/sales.js` → `core/tabs-week.js` → `people/access.js` → `core/state.js` → `core/company-names.js` → `calculators/materials.js` → `calculators/more.js` → `calculators/span-sums.js` → `calculators/span-chart.js` → `calculators/triangle.js` → `calculators/u-value.js` → `calculators/calculator.js` → `calculators/roofing.js` → `core/ask-claude.js` → `core/back-button.js` → `core/opening-screen.js` → `core/spell-check.js` → `photos/photo-test.js` → `core/boot.js`
+`core/helpers.js` → `calculators/convert.js` → `calculators/falls.js` → `clients/address-parts.js` → `owner/pin.js` → `core/dictation.js` → `people/employment-types.js` → `core/privacy-notice.js` → `people/invite.js` → `core/quiet-hours.js` → `drawing/worktop-3d.js` → `sales/sales-calc.js` → `owner/delete-client-site.js` → `clients/job-top.js` → `clients/source-pick.js` → `clients/more-jobs.js` → `clients/sign-offs.js` → `core/hide-money.js` → `drawing/house-render.js` → `drawing/scaffold-designer.js` → `purchasing/price-history.js` → `clients/enquiry-house.js` → `clients/job-notes.js` → `clients/property-info.js` → `clients/site-check.js` → `drawing/notebook.js` → `drawing/section-buildups.js` → `drawing/section-steel.js` → `drawing/window-plan.js` → `drawing/walls.js` → `drawing/components.js` → `drawing/plan-geometry.js` → `drawing/paving-draw.js` → `drawing/nice-symbols.js` → `drawing/standard-sizes.js` → `drawing/symbols-annotation.js` → `drawing/steel-parts.js` → `drawing/symbols-more.js` → `drawing/symbols-design.js` → `drawing/symbols-elevation.js` → `drawing/timber.js` → `drawing/construction-details.js` → `survey/ral-colours.js` → `survey/glass-colours.js` → `sales/drawing-qty.js` → `sales/est-docs.js` → `sites/job-sheets.js` → `purchasing/materials-receipts.js` → `safety/rams-maker.js` → `people/companies.js` → `sales/estimator-src.js` → `core/dual-screen.js` → `sales/side-by-side.js` → `sales/estimator-page.js` → `sales/quick-costing.js` → `sales/costing-sheet.js` → `clients/keys-log.js` → `planner/course-booking.js` → `planner/holidays.js` → `planner/holiday-person.js` → `planner/plan-remind.js` → `planner/views.js` → `planner/time-off.js` → `planner/day-brief.js` → `timesheets/working-day.js` → `timesheets/overtime.js` → `owner/trade-signin.js` → `planner/tool-register.js` → `planner/van-stock.js` → `safety/checklists.js` → `planner/kit-out.js` → `safety/hire-check.js` → `safety/kit-photo.js` → `safety/checks.js` → `planner/qr-stickers.js` → `sales/cis-bill.js` → `sales/sales-email.js` → `sales/cis-returns.js` → `sales/receipt-smarts.js` → `sales/acct-review.js` → `sales/acct-receipts.js` → `sales/acct-reconcile.js` → `sales/acct-trade-paid.js` → `sales/acct-data.js` → `purchasing/makers-csv.js` → `purchasing/sup-send.js` → `purchasing/makers.js` → `purchasing/merchants.js` → `safety/sos-log.js` → `sites/w3w.js` → `sites/site-emergency.js` → `safety/sos.js` → `safety/van-accident.js` → `safety/accidents.js` → `owner/trade-look.js` → `safety/cdm-rams.js` → `sites/go-site.js` → `safety/rams.js` → `drawing/room-sketch.js` → `files/attachment-picker.js` → `safety/cdm.js` → `sites/doc-visibility.js` → `sites/photo-plan.js` → `sites/trade-sites.js` → `sites/plans-specs.js` → `sites/hs-qr.js` → `sites/qr-sign-in.js` → `timesheets/non-site-time.js` → `timesheets/check-reasons.js` → `sites/sign-in-book.js` → `timesheets/full-sheet.js` → `timesheets/monthly-sheet.js` → `sites/roll-call.js` → `planner/diary.js` → `planner/holiday-tab.js` → `planner/month-filter.js` → `planner/planner-extras.js` → `planner/van-costs.js` → `planner/plant-care.js` → `planner/weather-plan.js` → `planner/programme-chart.js` → `planner/programme-clash.js` → `planner/board.js` → `sites/job-pack.js` → `sites/rfi.js` → `sites/signoff-due.js` → `sites/site-diary.js` → `planner/long-lead.js` → `planner/stage-history.js` → `planner/programme.js` → `clients/neighbours.js` → `clients/referrals.js` → `clients/web-enquiries.js` → `clients/weekly-update.js` → `owner/account-setup.js` → `sales/acct-due.js` → `sales/variations.js` → `purchasing/invoices.js` → `sales/acct-export.js` → `sales/vat-return.js` → `sales/cash-flow.js` → `sales/getting-paid.js` → `sales/valuations.js` → `owner/briefing.js` → `owner/if-im-off.js` → `owner/menus.js` → `owner/search.js` → `owner/social-posts.js` → `sites/map-people.js` → `sites/uk-map-data.js` → `sites/sites-map.js` → `owner/today-cards.js` → `photos/quick-camera.js` → `owner/quick-notes.js` → `timesheets/filters.js` → `timesheets/my-time.js` → `timesheets/day-work.js` → `owner/today-desk.js` → `timesheets/quick-week.js` → `timesheets/plan-check.js` → `owner/week-wrap.js` → `people/skills.js` → `core/now-bar.js` → `planner/own-weather.js` → `planner/forecast-view.js` → `safety/waste-transfer-note.js` → `safety/tip-run.js` → `owner/business-type.js` → `sales/own-mileage.js` → `sales/dividend-papers.js` → `sales/your-pay.js` → `sales/tax-aside.js` → `sales/money-today.js` → `sites/building-control.js` → `sites/bc-checklist.js` → `timesheets/chase-hours.js` → `timesheets/lone-work.js` → `owner/today.js` → `sales/job-budget.js` → `sales/job-review.js` → `sales/price-lessons.js` → `sales/estimating.js` → `sales/job-pricing.js` → `sales/job-file.js` → `files/file-it.js` → `files/print.js` → `photos/photo-pdf.js` → `photos/mark-up.js` → `clients/room-survey.js` → `sales/est-files.js` → `sales/est-layout.js` → `sales/est-preview.js` → `sales/pay-plan.js` → `sales/quote-watch.js` → `sales/sales-sign.js` → `sales/terms-setup.js` → `sales/sales-edit.js` → `sales/payment-plan.js` → `sales/sales-pdf.js` → `people/wage-pdf.js` → `people/wage-calc.js` → `sales/cost-plus-statement.js` → `sales/job-costs.js` → `purchasing/price-order.js` → `purchasing/price-ask.js` → `purchasing/orders.js` → `drawing/scaffold-jobs.js` → `sites/stage-signoff.js` → `owner/jobs-desk.js` → `safety/custom-forms.js` → `sites/doc-folders.js` → `sites/snag-quick.js` → `sites/drawing-compare.js` → `sites/job-photos.js` → `sites/site-enquiry-info.js` → `sites/site-health.js` → `sites/site-hours.js` → `sites/storage.js` → `sites/tiles.js` → `sites/project-pages.js` → `sites/summary.js` → `timesheets/day-work-xlsx.js` → `sales/sales-docx.js` → `sales/sales-settings.js` → `sales/lh-builder.js` → `sales/letterhead-setup.js` → `drawing/worktop-designer.js` → `drawing/drawing-types.js` → `drawing/sign-off.js` → `drawing/drawings-tab.js` → `survey/glass-shapes.js` → `survey/glass-order.js` → `survey/survey-track.js` → `survey/wood-samples.js` → `survey/door-window-survey.js` → `timesheets/time.js` → `people/foreman.js` → `people/induction-send.js` → `safety/ind-template.js` → `sales/doc-style.js` → `safety/site-inductions.js` → `photos/doc-scan.js` → `photos/photos.js` → `safety/training.js` → `core/report-issue.js` → `owner/alerts.js` → `owner/whats-new.js` → `safety/expiry-dates.js` → `people/personal-documents.js` → `people/employee-folder.js` → `people/leavers.js` → `people/login-help.js` → `people/subcontractor-agreement.js` → `people/team-map.js` → `people/want-to-work.js` → `sales/sig-setup.js` → `people/profile-photos.js` → `chat/contacts.js` → `drawing/beam-sheet.js` → `drawing/bend-lines.js` → `drawing/cupboard-pics.js` → `drawing/cupboard-shapes.js` → `drawing/cupboard-maker.js` → `drawing/cupboard-alcove.js` → `drawing/cupboard-3d.js` → `drawing/cupboard-pack.js` → `drawing/drawing-layers.js` → `drawing/dxf-export.js` → `drawing/dxf-import.js` → `drawing/find-rooms.js` → `drawing/finger-tap.js` → `drawing/hatch.js` → `drawing/join-rooms.js` → `drawing/retaining-wall.js` → `drawing/smart-pen.js` → `drawing/stair-builder.js` → `drawing/stair-3d.js` → `drawing/undo-list.js` → `drawing/wall-buildups.js` → `drawing/paving.js` → `owner/deletion-record.js` → `files/send-to.js` → `people/reminders.js` → `people/personal-details.js` → `owner/backup.js` → `owner/my-numbers.js` → `owner/reports.js` → `people/portal-access.js` → `purchasing/pay-run.js` → `safety/check-items.js` → `safety/form-builder.js` → `timesheets/all-weeks.js` → `timesheets/not-checked-out.js` → `timesheets/pay-summary.js` → `timesheets/phone-sync.js` → `timesheets/stray-hours.js` → `timesheets/wage-bank.js` → `timesheets/week-close.js` → `owner/owner.js` → `purchasing/business-book.js` → `purchasing/merchants-csv.js` → `sales/acct-charts.js` → `sales/fixed-assets.js` → `sales/acct-coa.js` → `sales/acct-health.js` → `sales/acct-rates.js` → `sales/acct-sale-auto.js` → `sales/payroll.js` → `sales/year-end-pack.js` → `sales/accounts.js` → `sales/acct-suppliers.js` → `purchasing/suppliers.js` → `core/live-feed.js` → `core/data.js` → `owner/deleted-items.js` → `purchasing/brochures.js` → `purchasing/samples.js` → `owner/company-details.js` → `clients/reviews.js` → `clients/review-ask.js` → `clients/stages-planner.js` → `clients/portal-calendar.js` → `drawing/sign-off-sheet.js` → `files/cut-outs.js` → `files/draw-on-file.js` → `files/scale-ruler.js` → `files/in-app-files.js` → `files/files.js` → `files/outbox.js` → `sites/maps-pins.js` → `core/viewer.js` → `drawing/trade-drawings.js` → `clients/before-after.js` → `clients/card-send.js` → `clients/client-money.js` → `clients/gdpr-consent.js` → `clients/handover.js` → `clients/pre-visit-ask.js` → `clients/record-pdf.js` → `clients/sketches.js` → `clients/test-report.js` → `clients/visit-diary.js` → `clients/quick-enquiry.js` → `clients/callbacks.js` → `clients/choices.js` → `clients/job-story.js` → `clients/uploads.js` → `owner/client-look.js` → `clients/portal.js` → `clients/documents.js` → `clients/enquiry-draft.js` → `clients/enquiry-heat.js` → `clients/enquiry-steps.js` → `clients/known-warn.js` → `clients/clients.js` → `clients/address-book-jobs.js` → `clients/address-import.js` → `clients/address-book.js` → `sites/job-details.js` → `core/fields.js` → `core/sheet.js` → `chat/video-meet.js` → `chat/calls.js` → `chat/chat-seen.js` → `chat/chat.js` → `core/site-moved.js` → `owner/biz-costs.js` → `owner/leads.js` → `owner/reports-home.js` → `owner/todo-lists.js` → `people/induction-matrix.js` → `photos/select-zip.js` → `safety/accident-book.js` → `safety/company-docs.js` → `safety/policies-insurance.js` → `sales/sales.js` → `core/tabs-week.js` → `people/access.js` → `core/state.js` → `core/company-names.js` → `calculators/materials.js` → `calculators/more.js` → `calculators/span-sums.js` → `calculators/span-chart.js` → `calculators/triangle.js` → `calculators/u-value.js` → `calculators/calculator.js` → `calculators/roofing.js` → `core/ask-claude.js` → `core/back-button.js` → `core/opening-screen.js` → `core/spell-check.js` → `photos/photo-test.js` → `core/boot.js`
 
 ## Files
 
@@ -720,9 +720,9 @@ GENERIC FIELDS
 HELPERS: page lookups, dates, money and hours formatting, toast, working-day times, local storage
 
 - 123 lines, 3.3 KB. Declares 21 names, 20 used elsewhere.
-- **Used elsewhere:** `esc` (315), `$` (291), `toast` (255), `iso` (176), `shortDay` (125), `gbp` (84), `parse` (74), `stamp` (72), `addDays` (66), `store` (40), `hrs` (25), `monday` (19), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
+- **Used elsewhere:** `esc` (317), `$` (293), `toast` (257), `iso` (176), `shortDay` (125), `gbp` (84), `parse` (74), `stamp` (73), `addDays` (66), `store` (40), `hrs` (25), `monday` (19), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
 - **Uses names from 0 files:** none
-- **Used by 343 files**
+- **Used by 345 files**
 
 ### `core/hide-money.js`
 
@@ -819,9 +819,9 @@ SPELL CHECK on every typing box (phone's own UK English checker)
 STATE
 
 - 133 lines, 4.4 KB. Declares 17 names, 15 used elsewhere.
-- **Used elsewhere:** `S` (313), `ownerMode` (101), `siteNames` (45), `isArchivedSite` (13), `liveSite` (8), `inWeek` (7), `clActive` (6), `docRef` (5), `equipOf` (5), `RAW` (5), `applyGone` (3), `archivedSites` (3), `siteGone` (3), `weekDays` (3), `siteOnHold` (1)
+- **Used elsewhere:** `S` (315), `ownerMode` (101), `siteNames` (45), `isArchivedSite` (13), `liveSite` (8), `inWeek` (7), `clActive` (6), `docRef` (5), `equipOf` (5), `RAW` (5), `applyGone` (3), `archivedSites` (3), `siteGone` (3), `weekDays` (3), `siteOnHold` (1)
 - **Uses names from 4 files:** `core/helpers.js` (4), `people/access.js` (1), `safety/policies-insurance.js` (1), `sites/project-pages.js` (1)
-- **Used by 316 files**
+- **Used by 318 files**
 
 ### `core/tabs-week.js`
 
@@ -1232,9 +1232,9 @@ timber layouts: floor joists, rafters, trusses (plan) and truss / cut-roof secti
 
 DRAWINGS: trades draw it out (with photos and writing), send to James to check
 
-- 352 lines, 14 KB. Declares 8 names, 7 used elsewhere.
+- 365 lines, 15 KB. Declares 8 names, 7 used elsewhere.
 - **Used elsewhere:** `isSketch` (14), `SK_CAT` (4), `newDrawing` (1), `ownerDrawing` (1), `sketchStrip` (1), `sketchViewer` (1), `skState` (1)
-- **Uses names from 15 files:** `core/helpers.js` (5), `core/sheet.js` (5), `core/fields.js` (3), `files/files.js` (3), `core/state.js` (2), `core/viewer.js` (2), `owner/owner.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `photos/photos.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1)
+- **Uses names from 16 files:** `core/helpers.js` (5), `core/sheet.js` (5), `core/fields.js` (3), `files/files.js` (3), `core/state.js` (2), `core/viewer.js` (2), `owner/owner.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `photos/photo-pdf.js` (2), `photos/photos.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1)
 - **Used by 17 files**
 
 ### `drawing/undo-list.js`
@@ -1273,14 +1273,23 @@ WINDOW PLAN: a window in a wall drawn so it stands out on a plan
 - **Uses names from 0 files:** none
 - **Used by 2 files**
 
+### `drawing/worktop-3d.js`
+
+WORKTOP 3D: a 3D picture of a worktop design, to turn round and show the client
+
+- 332 lines, 12 KB. Declares 1 names, 1 used elsewhere.
+- **Used elsewhere:** `WT3` (1)
+- **Uses names from 3 files:** `drawing/worktop-designer.js` (9), `core/helpers.js` (3), `core/state.js` (1)
+- **Used by 1 files**
+
 ### `drawing/worktop-designer.js`
 
 WORKTOP DESIGNER: worktops drawn to size, with edges, joints and cut-outs, as a PDF and DXF for the manufacturer
 
-- 2749 lines, 108 KB. Declares 83 names, 5 used elsewhere.
-- **Used elsewhere:** `wtdEdit` (2), `wtdHome` (2), `wtdEdgeFix` (1), `wtdForClient` (1), `wtdForSite` (1)
-- **Uses names from 14 files:** `core/helpers.js` (3), `files/files.js` (3), `core/state.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `sites/job-details.js` (2), `clients/address-parts.js` (1), `core/viewer.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/summary.js` (1)
-- **Used by 6 files**
+- 2820 lines, 110 KB. Declares 83 names, 14 used elsewhere.
+- **Used elsewhere:** `wtdEdit` (2), `wtdHome` (2), `wtdAdd` (1), `wtdCutGeo` (1), `wtdCutPts` (1), `wtdEdgeFix` (1), `wtdForClient` (1), `wtdForSite` (1), `wtdLayout` (1), `wtdMul` (1), `wtdNum` (1), `wtdSaveSoon` (1), `wtdUpEnds` (1), `wtdUpSegs` (1)
+- **Uses names from 15 files:** `core/helpers.js` (3), `files/files.js` (3), `core/state.js` (2), `photos/photos.js` (2), `sales/letterhead-setup.js` (2), `sites/job-details.js` (2), `clients/address-parts.js` (1), `core/viewer.js` (1), `drawing/worktop-3d.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/summary.js` (1)
+- **Used by 7 files**
 
 ### `files/attachment-picker.js`
 
@@ -1332,9 +1341,9 @@ FILES
 IN-APP FILES (kept inside the app, not in the phone's downloads)
 
 - 722 lines, 22 KB. Declares 31 names, 13 used elsewhere.
-- **Used elsewhere:** `openFile` (56), `getFileBlob` (36), `loadPdfJs` (15), `closeFile` (4), `openBlob` (4), `FV` (3), `loadScript` (3), `FC` (2), `fcOpen` (2), `fvHostAt` (2), `keepFolder` (2), `fcPut` (1), `initInAppFiles` (1)
+- **Used elsewhere:** `openFile` (56), `getFileBlob` (37), `loadPdfJs` (15), `closeFile` (4), `openBlob` (4), `FV` (3), `loadScript` (3), `FC` (2), `fcOpen` (2), `fvHostAt` (2), `keepFolder` (2), `fcPut` (1), `initInAppFiles` (1)
 - **Uses names from 13 files:** `files/scale-ruler.js` (8), `files/files.js` (4), `core/helpers.js` (3), `files/draw-on-file.js` (3), `core/state.js` (2), `owner/deleted-items.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `files/cut-outs.js` (1), `files/outbox.js` (1), `files/print.js` (1), `files/send-to.js` (1), `photos/photos.js` (1)
-- **Used by 91 files**
+- **Used by 92 files**
 
 ### `files/outbox.js`
 
@@ -1350,9 +1359,9 @@ SENDING (keeps work when signal drops)
 PRINT: every PDF can be printed (share sheet on the tab, print dialog on a computer)
 
 - 131 lines, 5.0 KB. Declares 4 names, 3 used elsewhere.
-- **Used elsewhere:** `printBlob` (9), `pdfSavedBar` (2), `printAsset` (2)
+- **Used elsewhere:** `printBlob` (10), `pdfSavedBar` (2), `printAsset` (2)
 - **Uses names from 4 files:** `core/helpers.js` (2), `files/in-app-files.js` (2), `core/state.js` (1), `files/file-it.js` (1)
-- **Used by 11 files**
+- **Used by 12 files**
 
 ### `files/scale-ruler.js`
 
@@ -1440,9 +1449,9 @@ CLIENTS' LOOK: the client's portal in the new look – Home, Photos, Documents, 
 COMPANY DETAILS card (Policies & insurance, seen by everyone)
 
 - 297 lines, 16 KB. Declares 4 names, 3 used elsewhere.
-- **Used elsewhere:** `coData` (93), `companyCard` (3), `wireCompany` (2)
+- **Used elsewhere:** `coData` (94), `companyCard` (3), `wireCompany` (2)
 - **Uses names from 16 files:** `photos/photos.js` (7), `core/helpers.js` (4), `core/sheet.js` (4), `files/files.js` (3), `core/company-names.js` (2), `core/state.js` (2), `core/tabs-week.js` (1), `owner/deleted-items.js` (1), `owner/deletion-record.js` (1), `owner/pin.js` (1), `purchasing/brochures.js` (1), `purchasing/samples.js` (1), `safety/expiry-dates.js` (1), `safety/training.js` (1), `safety/waste-transfer-note.js` (1), `sites/qr-sign-in.js` (1)
-- **Used by 94 files**
+- **Used by 95 files**
 
 ### `owner/delete-client-site.js`
 
@@ -1853,10 +1862,19 @@ DOC SCAN: scan a paper document with the camera and put it on a site or with a p
 
 PHOTO MARK-UP (owner draws / writes and sends back)
 
-- 632 lines, 21 KB. Declares 4 names, 3 used elsewhere.
+- 633 lines, 21 KB. Declares 4 names, 3 used elsewhere.
 - **Used elsewhere:** `openMarkup` (3), `markupBlock` (2), `markupSend` (2)
-- **Uses names from 10 files:** `core/helpers.js` (4), `core/sheet.js` (4), `drawing/notebook.js` (2), `files/files.js` (2), `photos/photos.js` (2), `core/company-names.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/owner.js` (1)
+- **Uses names from 11 files:** `core/helpers.js` (4), `core/sheet.js` (4), `drawing/notebook.js` (2), `files/files.js` (2), `photos/photos.js` (2), `core/company-names.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/owner.js` (1), `photos/photo-pdf.js` (1)
 - **Used by 5 files**
+
+### `photos/photo-pdf.js`
+
+PHOTO PDF: a photo, a marked-up photo or a drawing on one A4 page, to download or print
+
+- 136 lines, 4.9 KB. Declares 5 names, 2 used elsewhere.
+- **Used elsewhere:** `phpdfBtns` (3), `phpdfWirePhoto` (2)
+- **Uses names from 7 files:** `core/helpers.js` (4), `photos/photos.js` (2), `core/state.js` (1), `files/in-app-files.js` (1), `files/print.js` (1), `owner/company-details.js` (1), `safety/site-inductions.js` (1)
+- **Used by 3 files**
 
 ### `photos/photo-test.js`
 
@@ -1871,10 +1889,10 @@ Photo test: plain phone file boxes, to tell an app/phone problem from a SiteHQ o
 
 PHOTOS
 
-- 1263 lines, 45 KB. Declares 55 names, 31 used elsewhere.
-- **Used elsewhere:** `BRGB` (60), `pdfLogo` (39), `siteRec` (28), `loadImage` (13), `photoViewer` (7), `readExif` (6), `vidExt` (6), `audTag` (5), `exifDate` (5), `photoTile` (5), `stampPhoto` (5), `VID_MAX` (5), `audExt` (4), `myTrade` (4), `openPhoto` (4), `wireVoice` (4), `brandHex` (3), `logoId` (3), `isAud` (2), `isVid` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
-- **Uses names from 25 files:** `core/helpers.js` (8), `core/sheet.js` (6), `drawing/trade-drawings.js` (5), `core/company-names.js` (4), `core/state.js` (4), `files/outbox.js` (4), `core/fields.js` (3), `files/files.js` (3), `core/tabs-week.js` (2), `core/viewer.js` (2), `files/in-app-files.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `clients/portal-calendar.js` (1), `clients/portal.js` (1), `owner/deleted-items.js` (1), `owner/owner.js` (1), `photos/doc-scan.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/project-pages.js` (1), `sites/tiles.js` (1), `sites/trade-sites.js` (1)
-- **Used by 111 files**
+- 1269 lines, 45 KB. Declares 55 names, 31 used elsewhere.
+- **Used elsewhere:** `BRGB` (61), `pdfLogo` (40), `siteRec` (28), `loadImage` (13), `photoViewer` (7), `readExif` (6), `vidExt` (6), `audTag` (5), `exifDate` (5), `photoTile` (5), `stampPhoto` (5), `VID_MAX` (5), `audExt` (4), `myTrade` (4), `openPhoto` (4), `wireVoice` (4), `brandHex` (3), `logoId` (3), `isAud` (2), `isVid` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
+- **Uses names from 26 files:** `core/helpers.js` (8), `core/sheet.js` (6), `drawing/trade-drawings.js` (5), `core/company-names.js` (4), `core/state.js` (4), `files/outbox.js` (4), `core/fields.js` (3), `files/files.js` (3), `core/tabs-week.js` (2), `core/viewer.js` (2), `files/in-app-files.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `photos/photo-pdf.js` (2), `clients/portal-calendar.js` (1), `clients/portal.js` (1), `owner/deleted-items.js` (1), `owner/owner.js` (1), `photos/doc-scan.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/project-pages.js` (1), `sites/tiles.js` (1), `sites/trade-sites.js` (1)
+- **Used by 112 files**
 
 ### `photos/quick-camera.js`
 
@@ -2430,9 +2448,9 @@ RISK ASSESSMENTS / RAMS (from James's CDM 2015 pack, 4.1)
 SITE INDUCTIONS
 
 - 1154 lines, 44 KB. Declares 24 names, 12 used elsewhere.
-- **Used elsewhere:** `loadJsPdf` (63), `sigPad` (16), `indFor` (12), `openInduction` (5), `empIndTodo` (3), `myInd` (3), `openIndEditor` (3), `IND_DETAILS` (2), `indSectionWithId` (2), `wireInduction` (2), `IND_ITEMS` (1), `viewRecord` (1)
+- **Used elsewhere:** `loadJsPdf` (64), `sigPad` (16), `indFor` (12), `openInduction` (5), `empIndTodo` (3), `myInd` (3), `openIndEditor` (3), `IND_DETAILS` (2), `indSectionWithId` (2), `wireInduction` (2), `IND_ITEMS` (1), `viewRecord` (1)
 - **Uses names from 25 files:** `core/helpers.js` (6), `core/sheet.js` (6), `core/company-names.js` (3), `owner/owner.js` (3), `files/files.js` (2), `files/outbox.js` (2), `people/personal-details.js` (2), `photos/photos.js` (2), `safety/ind-template.js` (2), `sales/letterhead-setup.js` (2), `chat/calls.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/in-app-files.js` (1), `people/foreman.js` (1), `people/induction-send.js` (1), `planner/time-off.js` (1), `safety/training.js` (1), `sales/doc-style.js` (1), `sites/job-details.js` (1), `sites/plans-specs.js` (1), `sites/project-pages.js` (1), `sites/qr-sign-in.js` (1), `survey/door-window-survey.js` (1)
-- **Used by 80 files**
+- **Used by 81 files**
 
 ### `safety/sos-log.js`
 

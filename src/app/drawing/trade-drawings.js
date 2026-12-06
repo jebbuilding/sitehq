@@ -13,6 +13,7 @@ import { binFromViewer } from "../owner/deleted-items.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { markPrompt, myOpenPrompts } from "../people/reminders.js";
 import { markupBlock, markupSend } from "../photos/mark-up.js";
+import { phpdfBtns, phpdfWirePhoto } from "../photos/photo-pdf.js";
 import { myTrade, photoTile } from "../photos/photos.js";
 export { SK_CAT, isSketch, newDrawing, ownerDrawing, skState, sketchStrip, sketchViewer };
 const SK_CAT = "Drawings & sketches";
@@ -115,7 +116,7 @@ function sketchViewer(p, owner, who) {
       <div class="actions"><button class="btn primary" id="sk-ok" type="button">✓ Looks right</button><button class="btn" id="sk-chg" type="button">✗ Needs changing</button><button class="btn" id="v-mark" type="button">✎ Draw on it &amp; send back</button></div>`
         : ""
     }
-    <div class="actions" style="margin-top:12px">${!owner || mineO ? `<button class="btn primary" id="sk-edit" type="button">✎ ${mineO ? "Open and change" : "Change the drawing"}</button>${!owner && p.check !== "open" ? `<button class="btn" id="sk-ask2" type="button">Ask ${esc(bossFirst())} to check</button>` : ""}` : ""}<button class="btn" id="v-save" type="button">Save picture</button>${!owner || mineO ? `<button class="btn" id="v-del" type="button">Delete</button>` : ""}</div>`);
+    <div class="actions" style="margin-top:12px">${!owner || mineO ? `<button class="btn primary" id="sk-edit" type="button">✎ ${mineO ? "Open and change" : "Change the drawing"}</button>${!owner && p.check !== "open" ? `<button class="btn" id="sk-ask2" type="button">Ask ${esc(bossFirst())} to check</button>` : ""}` : ""}<button class="btn" id="v-save" type="button">Save picture</button>${phpdfBtns("main")}${!owner || mineO ? `<button class="btn" id="v-del" type="button">Delete</button>` : ""}</div>`);
   const path = "sheets/" + (owner ? who : S.me) + "/photos/" + p.id;
   if (!owner)
     myOpenPrompts()
@@ -127,6 +128,18 @@ function sketchViewer(p, owner, who) {
       .forEach((x) => markPrompt(x, "done"));
   $("v-save").onclick = () =>
     saveAsset(p.assetId, `${(p.title || "drawing").replace(/[^\w\s-]/g, "").trim()}.jpg`);
+  phpdfWirePhoto(
+    p,
+    [
+      ["Site", p.site],
+      [
+        "Drawn by",
+        p.fromOwner ? bossFirst() : owner ? nameOf(who) : S.myProfile && S.myProfile.name,
+      ],
+      ["Sent", stamp(p.created)],
+    ],
+    p.title || "Drawing",
+  );
   $("viewer")
     .querySelectorAll(".mk-save")
     .forEach(

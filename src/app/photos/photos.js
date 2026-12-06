@@ -23,6 +23,7 @@ import { nameOf } from "../owner/owner.js";
 import { markPrompt, myOpenPrompts } from "../people/reminders.js";
 import { dscOpen } from "./doc-scan.js";
 import { markupBlock, markupSend } from "./mark-up.js";
+import { phpdfBtns, phpdfWirePhoto } from "./photo-pdf.js";
 import { lhLogoId } from "../sales/letterhead-setup.js";
 import { siteLabel } from "../sites/job-details.js";
 import { hereNow } from "../sites/maps-pins.js";
@@ -814,8 +815,13 @@ function photoViewer(p, owner, who) {
     ${p.lat != null ? `<div style="margin-top:8px"><button type="button" class="btn maplink" data-addr="${esc(p.site || "")}" data-lat="${p.lat}" data-lon="${p.lon}" data-label="Where this photo was taken">📍 Where it was taken: maps &amp; share</button></div>` : ""}
     ${owner ? `<label for="v-move" style="margin-top:10px;max-width:360px">Move to folder<select id="v-move">${[...new Set(siteFolders(p.site).concat(p.category ? [p.category] : []))].map((c) => `<option ${c === p.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>` : ""}
     ${markupBlock(p, owner)}
-    <div class="actions" style="margin-top:12px">${owner && who && !isVid(p) ? `<button class="btn primary" id="v-mark" type="button">✎ Draw or write on it &amp; send back</button>` : ""}<button class="btn ${owner && who ? "" : "primary"}" id="v-save" type="button">Save photo</button><button class="btn delbtn" id="v-del" type="button">🗑 Delete</button></div>`);
+    <div class="actions" style="margin-top:12px">${owner && who && !isVid(p) ? `<button class="btn primary" id="v-mark" type="button">✎ Draw or write on it &amp; send back</button>` : ""}<button class="btn ${owner && who ? "" : "primary"}" id="v-save" type="button">Save photo</button>${isVid(p) ? "" : phpdfBtns("main")}<button class="btn delbtn" id="v-del" type="button">🗑 Delete</button></div>`);
   if ($("v-mark")) $("v-mark").onclick = () => markupSend(p, who);
+  phpdfWirePhoto(
+    p,
+    rows,
+    (p.caption || p.category || "Site photo") + (p.site ? " - " + p.site : ""),
+  );
   $("viewer")
     .querySelectorAll(".mk-save")
     .forEach(

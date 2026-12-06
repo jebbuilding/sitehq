@@ -8,6 +8,7 @@ import { askMeasure, drawDim } from "../drawing/notebook.js";
 import { blobUrl, uploadErr } from "../files/files.js";
 import { newId } from "../files/outbox.js";
 import { nameOf } from "../owner/owner.js";
+import { phpdfBtns } from "./photo-pdf.js";
 import { loadImage, photoViewer } from "./photos.js";
 export { markupBlock, markupSend, openMarkup };
 const MK_COLS = ["#e11d2a", "#f2c230", "#ffffff", "#111111", "#2f5fb3"];
@@ -628,5 +629,5 @@ function markupBlock(p, owner) {
   const ms = p.markups || [];
   if (!ms.length) return "";
   return `<div class="mkblock"><div class="flabel" style="margin:0">${owner ? "Your mark-ups sent back" : `${bossFirst()}'s notes on this photo`}</div>
-    ${ms.map((m, i) => `<div class="mkitem"><img src="${blobUrl(m.assetId)}" alt="Marked-up photo ${i + 1}"><div>${m.note ? `<b>${esc(m.note)}</b><br>` : ""}<span class="who">${owner ? "Sent" : `From ${bossFirst()}`} ${stamp(m.created)}</span><br><button type="button" class="pillbtn mk-save" data-a="${esc(m.assetId)}">Save</button></div></div>`).join("")}</div>`;
+    ${ms.map((m, i) => `<div class="mkitem"><img src="${blobUrl(m.assetId)}" alt="Marked-up photo ${i + 1}"><div>${m.note ? `<b>${esc(m.note)}</b><br>` : ""}<span class="who">${owner ? "Sent" : `From ${bossFirst()}`} ${stamp(m.created)}</span><br><button type="button" class="pillbtn mk-save" data-a="${esc(m.assetId)}">Save</button> ${phpdfBtns("mk" + i)}</div></div>`).join("")}</div>`;
 }

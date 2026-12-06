@@ -336,3 +336,9 @@ body>.dimask.cb3-sg{z-index:320}
 .dwt-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .dwt-g{margin:6px 0 0}
 .dwt-wi{display:grid;place-items:center;font-size:40px;aspect-ratio:4/3;background:var(--soft)}
+.wt3-box{width:min(1000px,96vw);max-width:none;max-height:94vh;overflow:auto}
+.wt3-cv{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:8px 0;touch-action:none;cursor:grab}
+.wt3-cols{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.wt3-col{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.wt3-col span{width:22px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
+.wt3-col[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
