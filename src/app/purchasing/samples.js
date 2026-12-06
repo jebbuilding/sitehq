@@ -6,12 +6,13 @@ import { S } from "../core/state.js";
 import { curTab, render } from "../core/tabs-week.js";
 import { openViewer } from "../core/viewer.js";
 import { pdfShow } from "../drawing/paving.js";
-import { blobUrl, uploadErr, uploadFile } from "../files/files.js";
+import { blobUrl, csvSave, uploadErr, uploadFile } from "../files/files.js";
 import { newId } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { shrinkImage } from "../safety/training.js";
+import { acCsvRows } from "../sales/acct-data.js";
 import { siteFull } from "../sites/job-details.js";
 import { myName } from "../survey/door-window-survey.js";
 export { SAMPLES };
@@ -177,7 +178,7 @@ const SAMPLES = (() => {
     });
     $("main").innerHTML =
       `<div class="notice">🎨 <b>Samples.</b> ${L.length} in the library · <b>${outN}</b> booked out${od ? ` · <b style="color:var(--danger)">${od} overdue</b>` : ""}. Tick the ones you're handing over and tap <b>Book out</b>, or tick the ones that came back and tap <b>Back in</b>.</div>
-    <div class="actions"><button type="button" class="btn" id="sm-setup">⚙ Add / edit samples</button><button type="button" class="btn" id="sm-pdf">📄 Out list PDF</button></div>
+    <div class="actions"><button type="button" class="btn" id="sm-setup">⚙ Add / edit samples</button><button type="button" class="btn" id="sm-pdf">📄 Out list PDF</button><button type="button" class="btn" id="sm-csv">⬇ Spreadsheet (CSV)</button><label class="btn smp-up">⬆ Bring in a spreadsheet<input type="file" id="sm-in" accept=".csv,text/csv,text/plain"></label></div>
     <div class="seg" id="sm-f">${[
       ["all", "All (" + L.length + ")"],
       ["in", "In (" + (L.length - outN) + ")"],
@@ -235,6 +236,12 @@ const SAMPLES = (() => {
     };
     $("sm-setup").onclick = setupView;
     $("sm-pdf").onclick = (e) => pdf(e.currentTarget);
+    $("sm-csv").onclick = csvOut;
+    $("sm-in").onchange = (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (f) csvIn(f);
+    };
     const sel = () => [...document.querySelectorAll(".sm-t:checked")].map((x) => x.value);
     const bar = () => {
       const ids = sel();
@@ -293,6 +300,94 @@ const SAMPLES = (() => {
     );
   }
   /* ---- Setup: add / edit samples with photos ---- */
+  /* ⬇ / ⬆ a spreadsheet (James, Dec 2026: "samples need a csv file upload and download"): every sample on a line –
+     name, type, maker, colour or code, where it's kept, notes, and whether it's out; bringing one in adds the new ones
+     and updates any with the same name (and maker). Photos and who has it stay as they are in the app. */
+  const CSV_COLS = [
+    ["name", "Name"],
+    ["cat", "Type"],
+    ["maker", "Maker / supplier"],
+    ["code", "Colour / code"],
+    ["where", "Where it's kept"],
+    ["notes", "Notes"],
+  ];
+  function csvOut() {
+    csvSave("Samples.csv", [
+      CSV_COLS.map((c) => c[1]).concat(["In or out", "Out to", "Due back"]),
+      ...all().map((x) =>
+        CSV_COLS.map((c) => x[c[0]] || "").concat(
+          isOut(x) ? ["Out", clName(x), x.out.due || ""] : ["In", "", ""],
+        ),
+      ),
+    ]);
+  }
+  async function csvIn(f) {
+    const rows = acCsvRows(await f.text());
+    const head = (rows.shift() || []).map((h) => h.toLowerCase());
+    const col = {};
+    CSV_COLS.forEach(([k, l]) => {
+      const w = {
+        name: /name|sample/,
+        cat: /type|categ/,
+        maker: /maker|supplier|brand/,
+        code: /colou?r|code/,
+        where: /where|kept|location/,
+        notes: /note/,
+      }[k];
+      const i = head.findIndex((h) => h === l.toLowerCase() || w.test(h));
+      if (i >= 0 && !Object.values(col).includes(i)) col[k] = i;
+    });
+    if (col.name == null) return toast("The spreadsheet needs a Name column");
+    const low = (v) =>
+      String(v || "")
+        .trim()
+        .toLowerCase();
+    let added = 0,
+      changed = 0;
+    for (const r of rows) {
+      const v = {};
+      Object.keys(col).forEach((k) => (v[k] = String(r[col[k]] || "").trim()));
+      if (!v.name) continue;
+      if (v.cat != null) v.cat = CATS.find((c) => low(c) === low(v.cat)) || (v.cat ? "Other" : "");
+      const old = (S.samples || []).find(
+        (y) =>
+          low(y.name) === low(v.name) &&
+          (v.maker == null || !y.maker || low(y.maker) === low(v.maker)),
+      );
+      if (old) {
+        const nx = Object.assign({}, old);
+        Object.keys(v).forEach((k) => {
+          if (v[k] !== "" || k === "notes") nx[k] = v[k];
+        });
+        if (CSV_COLS.some(([k]) => (nx[k] || "") !== (old[k] || ""))) {
+          await put(nx);
+          changed++;
+        }
+      } else {
+        await put(
+          Object.assign(
+            {
+              id: "smp-" + newId(),
+              cat: "Other",
+              maker: "",
+              code: "",
+              where: "",
+              notes: "",
+              photos: [],
+              at: Date.now(),
+            },
+            v,
+            { cat: v.cat || "Other" },
+          ),
+        );
+        added++;
+      }
+    }
+    toast(
+      added || changed ? `${added} added, ${changed} updated` : "Nothing new in that spreadsheet",
+    );
+    if (curTab() === "samples") render();
+  }
   function setupView() {
     const draw = () => {
       const L = all();

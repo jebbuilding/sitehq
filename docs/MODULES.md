@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7635 KB, 173303 lines.
+- 390 files, 7638 KB, 173398 lines.
 - 3403 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
-- 4090 file-to-file dependencies (file A uses at least one name from file B).
+- 4091 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -1323,7 +1323,7 @@ FILE IT: save any PDF the app makes into a client's job file and/or a site's doc
 FILES
 
 - 225 lines, 7.7 KB. Declares 21 names, 13 used elsewhere.
-- **Used elsewhere:** `uploadFile` (75), `blobUrl` (70), `uploadErr` (61), `csvSave` (19), `saveAsset` (16), `isImg` (10), `uploadAnyFile` (9), `isWord` (4), `assetBlob` (3), `isWordId` (1), `loadMammoth` (1), `wordType` (1), `wrapAssets` (1)
+- **Used elsewhere:** `uploadFile` (75), `blobUrl` (70), `uploadErr` (61), `csvSave` (20), `saveAsset` (16), `isImg` (10), `uploadAnyFile` (9), `isWord` (4), `assetBlob` (3), `isWordId` (1), `loadMammoth` (1), `wordType` (1), `wrapAssets` (1)
 - **Uses names from 5 files:** `core/state.js` (2), `core/company-names.js` (1), `core/helpers.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1)
 - **Used by 130 files**
 
@@ -2249,9 +2249,9 @@ PRICE AND ORDER: merchants' price lists, a drawing's quantities priced, an order
 
 SAMPLES: James's sample library (set up with photos) and a book-out log linked to clients
 
-- 596 lines, 23 KB. Declares 1 names, 1 used elsewhere.
+- 691 lines, 27 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `SAMPLES` (3)
-- **Uses names from 15 files:** `core/helpers.js` (7), `core/sheet.js` (5), `files/files.js` (3), `core/tabs-week.js` (2), `photos/photos.js` (2), `clients/clients.js` (1), `core/state.js` (1), `core/viewer.js` (1), `drawing/paving.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `survey/door-window-survey.js` (1)
+- **Uses names from 16 files:** `core/helpers.js` (7), `core/sheet.js` (5), `files/files.js` (4), `core/tabs-week.js` (2), `photos/photos.js` (2), `clients/clients.js` (1), `core/state.js` (1), `core/viewer.js` (1), `drawing/paving.js` (1), `files/outbox.js` (1), `owner/company-details.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sales/acct-data.js` (1), `sites/job-details.js` (1), `survey/door-window-survey.js` (1)
 - **Used by 3 files**
 
 ### `purchasing/sup-send.js`
@@ -2511,9 +2511,9 @@ CHART OF ACCOUNTS: the accounts' headings with the numbers an accountant uses, a
 ACCOUNTS DATA: bank accounts, transactions, categories, rules and the sums for the accounts pages
 
 - 348 lines, 12 KB. Declares 20 names, 17 used elsewhere.
-- **Used elsewhere:** `acAllTx` (17), `acCfg` (10), `acUpdateTx` (10), `acCatKind` (8), `acSaveCfg` (8), `acCatName` (7), `acSums` (7), `AC_CATS` (6), `acBalance` (3), `acCsvRows` (3), `acCatsRefresh` (2), `acMonths` (2), `acCatsAll` (1), `acParseStatement` (1), `acRuleFor` (1), `acSaleMatches` (1), `acTradeMatches` (1)
+- **Used elsewhere:** `acAllTx` (17), `acCfg` (10), `acUpdateTx` (10), `acCatKind` (8), `acSaveCfg` (8), `acCatName` (7), `acSums` (7), `AC_CATS` (6), `acCsvRows` (4), `acBalance` (3), `acCatsRefresh` (2), `acMonths` (2), `acCatsAll` (1), `acParseStatement` (1), `acRuleFor` (1), `acSaleMatches` (1), `acTradeMatches` (1)
 - **Uses names from 6 files:** `sales/sales-calc.js` (5), `sales/acct-trade-paid.js` (2), `core/state.js` (1), `owner/owner.js` (1), `purchasing/materials-receipts.js` (1), `sales/acct-receipts.js` (1)
-- **Used by 28 files**
+- **Used by 29 files**
 
 ### `sales/acct-due.js`
 

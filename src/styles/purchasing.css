@@ -61,3 +61,6 @@
 .inv-who{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;padding:10px 4px;margin:-10px 0;min-height:44px;cursor:pointer;text-align:left}.inv-who:hover{text-decoration:underline}
 .prn-page h2{margin:0 0 4px}.prn-day{max-width:220px;margin:10px 0}.prn-head{display:flex;justify-content:space-between;gap:10px;font-size:17px}.prn-tp{color:var(--accent)}
 .prn-bank{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;color:var(--ink)}.prn-inv{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;font-weight:400;padding:8px 0;border-top:1px solid var(--line);min-height:44px}.prn-inv>span{flex:1}.prn-inv input{width:22px;height:22px;flex:none}
+/* ⬆ Bring in a spreadsheet: the file input over the button, not hidden (iPad) */
+.smp-up{position:relative;overflow:hidden}
+.smp-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
