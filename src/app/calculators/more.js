@@ -181,6 +181,10 @@ function calcBoard() {
       waste: "10",
       skim: true,
     };
+  /* James, Dec 2026: "multi finish should work out 1 bag for every 3 plasterboard, and work out dot and dab bags for
+     solid fill and normal" – Multi-Finish by the board (3 boards a bag), and the walls either screwed, dot and dab, or
+     dot and dab solid fill (stuck all over), each with its own boards a bag of adhesive, which he can change */
+  if (!C.pb.fix) Object.assign(C.pb, { fix: "screw", mfPer: "3", dabPer: "1.5", solidPer: "1" });
   const O = C.pb,
     B = $("calcbody");
   B.innerHTML = `<div class="notice">Room sizes in <b>millimetres</b>. Take off doors and windows. A guide for ordering, so round up and allow for cuts.</div>
@@ -193,6 +197,12 @@ function calcBoard() {
       PB_SIZES.map((s) => [s[0], s[1]]),
     )}</div>
     <div class="flchips"><label class="inl"><input type="checkbox" data-k="walls" ${O.walls ? "checked" : ""}> Walls</label><label class="inl"><input type="checkbox" data-k="ceil" ${O.ceil ? "checked" : ""}> Ceiling</label><label class="inl"><input type="checkbox" data-k="skim" ${O.skim ? "checked" : ""}> Skim finish</label></div>
+    <div class="grid2">${cSel("pb-fix", "fix", O, "Walls fixed by", [
+      ["screw", "Screwed to studs"],
+      ["dab", "Dot and dab"],
+      ["solid", "Dot and dab – solid fill"],
+    ])}${O.fix === "dab" ? cIn("pb-dper", "dabPer", O, "Boards a bag of dot and dab", "1.5") : O.fix === "solid" ? cIn("pb-sper", "solidPer", O, "Boards a bag (solid fill)", "1") : "<span></span>"}</div>
+    ${O.skim ? `<div class="grid2">${cIn("pb-mper", "mfPer", O, "Boards a bag of Multi-Finish", "3")}<span></span></div>` : ""}
     <div class="grid2">${cIn("pb-doors", "doors", O, "Doors (how many)", "0")}${cIn("pb-wins", "wins", O, "Windows (how many)", "0")}</div>
     <div class="grid2">${cIn("pb-winA", "winA", O, "Average window size (m²)", "e.g. 1.2")}${cIn("pb-waste", "waste", O, "Waste / cuts %", "10")}</div></div>
     <div id="pb-clr"></div><div id="pb-out" aria-live="polite"></div>`;
@@ -218,21 +228,26 @@ function calcBoard() {
       w = 1 + numv(O.waste) / 100;
     const wb = wa ? Math.ceil((wa * w) / sz[2]) : 0,
       cb = ca ? Math.ceil((ca * w) / sz[2]) : 0;
-    const screws = Math.ceil((wa * 9 + ca * 12) * w),
+    const dab = O.walls && (O.fix === "dab" || O.fix === "solid");
+    const per = (v, d) => (numv(v) > 0 ? numv(v) : d);
+    const screws = Math.ceil(((dab ? 0 : wa) * 9 + ca * 12) * w),
       tape = Math.ceil(A * 1.3),
       rolls = Math.ceil(tape / 90),
-      skimB = O.skim ? Math.ceil((A * w) / 10) : 0,
+      skimB = O.skim ? Math.ceil((wb + cb) / per(O.mfPer, 3)) : 0,
+      dabB = dab
+        ? Math.ceil(wb / (O.fix === "solid" ? per(O.solidPer, 1) : per(O.dabPer, 1.5)))
+        : 0,
       beads = O.walls ? numv(O.wins) * 4 : 0;
     el.innerHTML = `<div class="flabel">The room</div><div class="totals rftots">${cCard(fmtN(A, 1) + " m²", "Area to board", 1)}${wa ? cCard(fmtN(wa, 1) + " m²", "Walls (less openings)") : ""}${ca ? cCard(fmtN(ca, 1) + " m²", "Ceiling") : ""}</div>
       <div class="flabel">To order</div><div class="totals rftots">${cCard(wb + cb, "Boards " + sz[1].split(" (")[0] + " (incl. " + fmtN(numv(O.waste), 0) + "%)", 1)}${wb && cb ? cCard(wb + " + " + cb, "Walls + ceiling boards") : ""}
         ${cCard(screws.toLocaleString("en-GB"), "Drywall screws (≈ " + Math.ceil(screws / 1000) + " box" + (Math.ceil(screws / 1000) === 1 ? "" : "es") + " of 1,000)")}${cCard(rolls, "Scrim tape rolls (90 m), ≈ " + tape + " m")}
-        ${skimB ? cCard(skimB, "Bags of Multi-Finish 25 kg (2 coats, 2 mm)") : ""}${beads ? cCard(Math.ceil((beads / 2.4) * 1.1), "Angle bead 2.4 m (window reveals, approx)") : ""}</div>
-      <div class="who">Doors counted at 1.9 m² each. Screws: about 9 per m² on walls (300 mm centres) and 12 per m² on ceilings (230 mm centres). Use 12.5 mm board on studs at 600 centres, and 15 mm or fire-rated where needed. Multi-Finish covers about 10 m² a bag at 2 mm.</div>
+        ${dabB ? cCard(dabB, `Bags of dot and dab adhesive 25 kg${O.fix === "solid" ? " – solid fill" : ""} (1 bag per ${fmtN(O.fix === "solid" ? per(O.solidPer, 1) : per(O.dabPer, 1.5), 2)} board${(O.fix === "solid" ? per(O.solidPer, 1) : per(O.dabPer, 1.5)) === 1 ? "" : "s"})`) : ""}${skimB ? cCard(skimB, `Bags of Multi-Finish 25 kg (1 bag every ${fmtN(per(O.mfPer, 3), 2)} boards)`) : ""}${beads ? cCard(Math.ceil((beads / 2.4) * 1.1), "Angle bead 2.4 m (window reveals, approx)") : ""}</div>
+      <div class="who">Doors counted at 1.9 m² each. Screws: about 9 per m² on walls (300 mm centres) and 12 per m² on ceilings (230 mm centres). Use 12.5 mm board on studs at 600 centres, and 15 mm or fire-rated where needed. Multi-Finish: 1 bag every ${fmtN(per(O.mfPer, 3), 2)} boards.${dab ? ` Dot and dab is for the walls only – the ceiling is screwed.` : ""} Change the boards a bag to suit how you work.</div>
       <div class="actions"><button type="button" class="pillbtn" id="pb-copy">📋 Copy the figures</button></div>`;
     cCopy(
       "pb-copy",
       () =>
-        `Room ${fmtN(L * 1000, 0)} x ${fmtN(W * 1000, 0)} mm, ${fmtN(H * 1000, 0)} mm high${O.walls ? "" : " (ceiling only)"}${O.ceil ? "" : " (walls only)"}\nArea ${fmtN(A, 1)} m²\n${wb + cb} boards ${sz[1]}\n${screws} drywall screws\n${rolls} rolls scrim tape${skimB ? "\n" + skimB + " bags Multi-Finish" : ""}`,
+        `Room ${fmtN(L * 1000, 0)} x ${fmtN(W * 1000, 0)} mm, ${fmtN(H * 1000, 0)} mm high${O.walls ? "" : " (ceiling only)"}${O.ceil ? "" : " (walls only)"}\nArea ${fmtN(A, 1)} m²\n${wb + cb} boards ${sz[1]}\n${screws} drywall screws\n${rolls} rolls scrim tape${dabB ? "\n" + dabB + " bags dot and dab adhesive" + (O.fix === "solid" ? " (solid fill)" : "") : ""}${skimB ? "\n" + skimB + " bags Multi-Finish" : ""}`,
     );
   };
   cBind(B, O, calcBoard, out);
