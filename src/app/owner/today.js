@@ -25,7 +25,7 @@ import { tdChatCard, tdSitesCard, tdWire } from "./today-cards.js";
 import { qaOpen, tdDeskWire, tdjCard, tdoCard, tdwCard } from "./today-desk.js";
 import { pcTodayCard, pcTodayWire, wuTodayCard, wuTodayWire } from "./week-wrap.js";
 import { SKL } from "../people/skills.js";
-import { fcvView } from "../planner/forecast-view.js";
+import { fcvTodayCard, fcvTodayWire, fcvView } from "../planner/forecast-view.js";
 import { kitView } from "../planner/kit-out.js";
 import { LLD } from "../planner/long-lead.js";
 import { eqmView } from "../planner/plant-care.js";
@@ -687,6 +687,7 @@ function todayView() {
     ${jbTodayCard()}
     ${otmCardHtml()}${chsCardHtml()}${pcTodayCard()}
     ${wuTodayCard()}
+    ${fcvTodayCard()}
     ${wpCard()}
     ${TIPRUN.todayCard()}
     ${WKU.todayCard()}
@@ -748,6 +749,7 @@ function todayView() {
   SKL.wireToday();
   JRV.wireToday();
   wpWire();
+  fcvTodayWire();
   if ($("nl-web")) $("nl-web").onclick = () => webView();
   const rows = onSiteNow();
   $("nl-roll").onclick = () => (rows.length ? openRollCall() : nlOpenTab("signin"));

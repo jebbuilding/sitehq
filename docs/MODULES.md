@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7639 KB, 173424 lines.
-- 3405 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
+- 390 files, 7643 KB, 173520 lines.
+- 3408 names declared at the top level (the shared scope); 1647 of them are used by a file other than the one that declares them.
 - 4091 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -1601,9 +1601,9 @@ TODAY DESK: This week, Today's jobs, On site now, and the + Add sheet
 
 NEW LOOK (owner): Today home screen, five sections, bottom bar on phones / side menu on big screens
 
-- 843 lines, 32 KB. Declares 29 names, 12 used elsewhere.
+- 845 lines, 32 KB. Declares 29 names, 12 used elsewhere.
 - **Used elsewhere:** `nlGo` (8), `nlOpenTab` (5), `coTileOf` (3), `NL_BY` (2), `nlBrandHtml` (2), `nlOn` (2), `nlSectionView` (2), `NL_SECTIONS` (1), `NL_SUBS` (1), `nlApply` (1), `nlName` (1), `todayView` (1)
-- **Uses names from 43 files:** `owner/today-desk.js` (5), `owner/menus.js` (4), `owner/week-wrap.js` (4), `core/helpers.js` (3), `core/tabs-week.js` (3), `owner/today-cards.js` (3), `clients/address-book.js` (2), `clients/web-enquiries.js` (2), `core/state.js` (2), `owner/briefing.js` (2), `planner/weather-plan.js` (2), `sales/job-budget.js` (2), `sites/roll-call.js` (2), `timesheets/chase-hours.js` (2), `timesheets/overtime.js` (2), `clients/callbacks.js` (1), `clients/keys-log.js` (1), `clients/neighbours.js` (1), `clients/referrals.js` (1), `clients/reviews.js` (1), `clients/weekly-update.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `owner/account-setup.js` (1), `owner/company-details.js` (1), `owner/if-im-off.js` (1), `owner/jobs-desk.js` (1), `owner/owner.js` (1), `owner/search.js` (1), `owner/social-posts.js` (1), `people/skills.js` (1), `planner/forecast-view.js` (1), `planner/kit-out.js` (1), `planner/long-lead.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `planner/van-stock.js` (1), `safety/expiry-dates.js` (1), `safety/tip-run.js` (1), `sales/job-review.js` (1), `sales/money-today.js` (1), `sites/bc-checklist.js` (1), `timesheets/lone-work.js` (1)
+- **Uses names from 43 files:** `owner/today-desk.js` (5), `owner/menus.js` (4), `owner/week-wrap.js` (4), `core/helpers.js` (3), `core/tabs-week.js` (3), `owner/today-cards.js` (3), `planner/forecast-view.js` (3), `clients/address-book.js` (2), `clients/web-enquiries.js` (2), `core/state.js` (2), `owner/briefing.js` (2), `planner/weather-plan.js` (2), `sales/job-budget.js` (2), `sites/roll-call.js` (2), `timesheets/chase-hours.js` (2), `timesheets/overtime.js` (2), `clients/callbacks.js` (1), `clients/keys-log.js` (1), `clients/neighbours.js` (1), `clients/referrals.js` (1), `clients/reviews.js` (1), `clients/weekly-update.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `owner/account-setup.js` (1), `owner/company-details.js` (1), `owner/if-im-off.js` (1), `owner/jobs-desk.js` (1), `owner/owner.js` (1), `owner/search.js` (1), `owner/social-posts.js` (1), `people/skills.js` (1), `planner/kit-out.js` (1), `planner/long-lead.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `planner/van-stock.js` (1), `safety/expiry-dates.js` (1), `safety/tip-run.js` (1), `sales/job-review.js` (1), `sales/money-today.js` (1), `sites/bc-checklist.js` (1), `timesheets/lone-work.js` (1)
 - **Used by 18 files**
 
 ### `owner/todo-lists.js`
@@ -1934,8 +1934,8 @@ DIARY / SCHEDULER BOARD (people down the side, hours across)
 
 WEATHER FORECAST: the 10-day forecast for the base and each live site, with the days to watch
 
-- 141 lines, 7.4 KB. Declares 6 names, 1 used elsewhere.
-- **Used elsewhere:** `fcvView` (2)
+- 235 lines, 11 KB. Declares 9 names, 3 used elsewhere.
+- **Used elsewhere:** `fcvView` (2), `fcvTodayCard` (1), `fcvTodayWire` (1)
 - **Uses names from 7 files:** `core/helpers.js` (5), `core/sheet.js` (4), `sites/maps-pins.js` (2), `core/state.js` (1), `core/viewer.js` (1), `planner/own-weather.js` (1), `sites/job-details.js` (1)
 - **Used by 2 files**
 

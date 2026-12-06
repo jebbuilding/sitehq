@@ -6,7 +6,7 @@ import { openViewer } from "../core/viewer.js";
 import { owxNow } from "./own-weather.js";
 import { siteLabel } from "../sites/job-details.js";
 import { pcGeo, pcOf } from "../sites/maps-pins.js";
-export { fcvView };
+export { fcvTodayCard, fcvTodayWire, fcvView };
 /* James (Nov 2026): "Weather forecast". Tap the weather on the date bar (or Jobs & clients › 🌦️ Weather forecast): the
    forecast the app already keeps (settings/forecast – planner/own-weather.js) for his base and each live site with a
    map pin, one place at a time (chips along the top), each day with its sky, high and low, chance of rain and how
@@ -30,14 +30,108 @@ const FCV_ICON = (k) =>
                 : "☁️";
 const fcvPlaces = () =>
   ((S.wxFc && S.wxFc.places) || []).filter((p) => Array.isArray(p.days) && p.days.length);
-/* what to watch on a day */
+/* what to watch on a day (James, Dec 2026: "give me weather warnings for heavy rain, below 5 cold and anything that
+   could cause issues for building works") */
 function fcvWatch(d) {
+  return fcvWarns(d).map((x) => x.t);
+}
+/* each warning: t (short), why (what it means on site) */
+function fcvWarns(d) {
   const w = [];
   const mph = d.gust != null ? Math.round(+d.gust * 0.621) : null;
-  if ((d.rain != null && +d.rain >= 70) || (d.mm != null && +d.mm >= 5)) w.push("🌧️ Heavy rain");
-  if (mph != null && mph >= 40) w.push(`💨 Gusts ${mph} mph`);
-  if (d.min != null && +d.min <= 0) w.push("🥶 Frost");
+  const ph = String(d.phrase || "");
+  if ((d.rain != null && +d.rain >= 70) || (d.mm != null && +d.mm >= 5))
+    w.push({
+      k: "rain",
+      t: "🌧️ Heavy rain" + (d.mm ? ` (${fcvMm(d.mm)} mm)` : ""),
+      why: "no concrete, render or roof stripping; cover materials and open roofs, watch trenches",
+    });
+  if (/thunder/i.test(ph))
+    w.push({
+      k: "storm",
+      t: "⛈️ Thunderstorms",
+      why: "off scaffolds, roofs and cranes when there's lightning",
+    });
+  if (/snow|sleet/i.test(ph))
+    w.push({
+      k: "snow",
+      t: "❄️ Snow or sleet",
+      why: "slippery access and roofs; materials may not get delivered",
+    });
+  if (d.min != null && +d.min <= 0)
+    w.push({
+      k: "frost",
+      t: `🧊 Frost (${Math.round(d.min)}°C)`,
+      why: "no concrete, mortar or render without protection; icy scaffold boards, ladders and roofs",
+    });
+  else if (d.min != null && +d.min < 5)
+    w.push({
+      k: "cold",
+      t: `🥶 Cold – down to ${Math.round(d.min)}°C`,
+      why: "below 5°C: mortar, concrete, render, plaster and paint won't set or cure well – protect them or wait",
+    });
+  if (mph != null && mph >= 40)
+    w.push({
+      k: "wind",
+      t: `💨 Gusts ${mph} mph`,
+      why: "scaffold sheeting, roofing, ladders, crane and skip lifts, loose sheets on site",
+    });
+  if (/fog/i.test(ph)) w.push({ k: "fog", t: "🌫️ Fog", why: "take care driving and moving plant" });
+  if (d.max != null && +d.max >= 28)
+    w.push({
+      k: "heat",
+      t: `🥵 Hot – ${Math.round(d.max)}°C`,
+      why: "water and shade for the team; keep concrete and render damp",
+    });
   return w;
+}
+/* ⚠️ Weather warnings on Today: the next 7 days with anything to watch, the base and each site with a forecast */
+function fcvTodayCard() {
+  const P = fcvPlaces();
+  if (!P.length) return "";
+  const today = iso(new Date()),
+    end = iso(new Date(Date.now() + 6 * 864e5));
+  const name = (p) => (p.site ? siteLabel(p.site) : String(p.name || "").split(",")[0] || "Base");
+  const by = {};
+  P.forEach((pl, i) =>
+    pl.days
+      .filter((d) => d.d >= today && d.d <= end)
+      .forEach((d) =>
+        fcvWarns(d).forEach((w) => {
+          const day = (by[d.d] = by[d.d] || {});
+          const x = (day[w.k] = day[w.k] || { w, at: [] });
+          if (!x.at.some((a) => a.n === name(pl))) x.at.push({ n: name(pl), i });
+          /* the worst of it across the places */
+          if (w.k === "cold" || w.k === "frost" ? d.min < (x.min ?? 99) : false) {
+            x.min = d.min;
+            x.w = w;
+          }
+        }),
+      ),
+  );
+  const days = Object.keys(by).sort();
+  if (!days.length) return "";
+  const dn = (d) =>
+    d === today
+      ? "Today"
+      : parse(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return `<div class="card fcw-card"><div class="cardbody" style="border:0"><div class="fcw-h"><b>⚠️ Weather warnings – next 7 days</b><button type="button" class="pillbtn" id="fcw-open">🌦️ Forecast</button></div>${days
+    .map(
+      (d) =>
+        `<div class="fcw-day"><b>${esc(dn(d))}</b>${Object.values(by[d])
+          .map(
+            (x) =>
+              `<button type="button" class="fcw-row" data-i="${x.at[0].i}"><span><b>${esc(x.w.t)}</b> <span class="who">· ${esc(x.at.map((a) => a.n).join(", "))}</span></span><span class="who">${esc(x.w.why)}</span></button>`,
+          )
+          .join("")}</div>`,
+    )
+    .join("")}</div></div>`;
+}
+function fcvTodayWire() {
+  if ($("fcw-open")) $("fcw-open").onclick = () => fcvView();
+  document
+    .querySelectorAll("#main .fcw-row")
+    .forEach((b) => (b.onclick = () => fcvView(+b.dataset.i)));
 }
 function fcvView(pick) {
   const P = fcvPlaces();
@@ -68,7 +162,7 @@ function fcvView(pick) {
           ${w.length ? `<span class="fcv-w">${w.map(esc).join("<br>")}</span>` : ""}</div>`;
       })
       .join("")}</div>
-    <div class="who" style="margin-top:10px">Marked: heavy rain (70% or more, or 5 mm or more), gusts of 40 mph or more, and frost (0 °C or below – concrete, mortar and render). The planner warns about bookings on days like these.</div>`);
+    <div class="who" style="margin-top:10px">Marked: heavy rain (70% or more, or 5 mm or more), cold below 5 °C and frost (concrete, mortar, render and paint), gusts of 40 mph or more, thunderstorms, snow, fog and heat of 28 °C or more. Today shows the warnings for the next 7 days, and the planner warns about bookings on days like these.</div>`);
   document
     .querySelectorAll("#viewer-body .fcv-pl")
     .forEach((b) => (b.onclick = () => fcvView(+b.dataset.i)));
