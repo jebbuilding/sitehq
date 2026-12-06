@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7650 KB, 173631 lines.
-- 3410 names declared at the top level (the shared scope); 1647 of them are used by a file other than the one that declares them.
+- 390 files, 7651 KB, 173666 lines.
+- 3411 names declared at the top level (the shared scope); 1647 of them are used by a file other than the one that declares them.
 - 4091 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -152,7 +152,7 @@ MATERIAL CALCULATOR (owner sets rates, anyone works out quantities)
 
 MORE CALCULATORS: stairs, plasterboard, timber, aggregates
 
-- 528 lines, 26 KB. Declares 15 names, 4 used elsewhere.
+- 563 lines, 28 KB. Declares 16 names, 4 used elsewhere.
 - **Used elsewhere:** `calcAgg` (1), `calcBoard` (1), `calcStairs` (1), `calcTimber` (1)
 - **Uses names from 7 files:** `calculators/calculator.js` (6), `core/sheet.js` (5), `core/helpers.js` (3), `core/state.js` (2), `calculators/materials.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1)
 - **Used by 1 files**

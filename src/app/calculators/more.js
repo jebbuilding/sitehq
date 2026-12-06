@@ -165,6 +165,20 @@ const PB_SIZES = [
   ["1800x900", "1800 × 900 mm", 1.62],
   ["1200x900", "1200 × 900 mm (handy board)", 1.08],
 ];
+/* the figures the plasterboard sums use, each changeable (James, Dec 2026: "make it so i can adjust plasterboard
+   fields") – ⚙ Adjust the figures; blank or 0 means the usual figure */
+const PB_FIG = [
+  ["mfPer", "Boards a bag of Multi-Finish", 3],
+  ["dabPer", "Boards a bag of dot and dab", 1.5],
+  ["solidPer", "Boards a bag of dot and dab (solid fill)", 1],
+  ["scrW", "Screws per m² on walls", 9],
+  ["scrC", "Screws per m² on ceilings", 12],
+  ["box", "Screws in a box", 1000],
+  ["tapeM", "Scrim tape (m) per m² of board", 1.3],
+  ["roll", "Metres on a roll of scrim", 90],
+  ["doorA", "Size of a door (m²)", 1.9],
+  ["beadL", "Length of angle bead (m)", 2.4],
+];
 function calcBoard() {
   const C = calcState();
   if (!C.pb)
@@ -194,18 +208,25 @@ function calcBoard() {
       "size",
       O,
       "Board size",
-      PB_SIZES.map((s) => [s[0], s[1]]),
+      PB_SIZES.map((s) => [s[0], s[1]]).concat([["own", "Own size…"]]),
     )}</div>
+    ${O.size === "own" ? `<div class="grid2">${cIn("pb-bl", "bL", O, "Board length (mm)", "e.g. 3000")}${cIn("pb-bw", "bW", O, "Board width (mm)", "e.g. 1200")}</div>` : ""}
     <div class="flchips"><label class="inl"><input type="checkbox" data-k="walls" ${O.walls ? "checked" : ""}> Walls</label><label class="inl"><input type="checkbox" data-k="ceil" ${O.ceil ? "checked" : ""}> Ceiling</label><label class="inl"><input type="checkbox" data-k="skim" ${O.skim ? "checked" : ""}> Skim finish</label></div>
     <div class="grid2">${cSel("pb-fix", "fix", O, "Walls fixed by", [
       ["screw", "Screwed to studs"],
       ["dab", "Dot and dab"],
       ["solid", "Dot and dab – solid fill"],
-    ])}${O.fix === "dab" ? cIn("pb-dper", "dabPer", O, "Boards a bag of dot and dab", "1.5") : O.fix === "solid" ? cIn("pb-sper", "solidPer", O, "Boards a bag (solid fill)", "1") : "<span></span>"}</div>
-    ${O.skim ? `<div class="grid2">${cIn("pb-mper", "mfPer", O, "Boards a bag of Multi-Finish", "3")}<span></span></div>` : ""}
+    ])}<span></span></div>
     <div class="grid2">${cIn("pb-doors", "doors", O, "Doors (how many)", "0")}${cIn("pb-wins", "wins", O, "Windows (how many)", "0")}</div>
     <div class="grid2">${cIn("pb-winA", "winA", O, "Average window size (m²)", "e.g. 1.2")}${cIn("pb-waste", "waste", O, "Waste / cuts %", "10")}</div></div>
+    <details class="pb-adj"${S.f.pbAdj ? " open" : ""}><summary>⚙ Adjust the figures</summary><div class="who">Change any of these to how you work. Leave one blank for the usual figure (shown faint).</div><div class="grid2">${PB_FIG.map(([k, l, d]) => cIn("pb-f-" + k, k, O, l, String(d))).join("")}</div><div class="actions"><button type="button" class="pillbtn" id="pb-usual">↺ Back to the usual figures</button></div></details>
     <div id="pb-clr"></div><div id="pb-out" aria-live="polite"></div>`;
+  B.querySelector(".pb-adj").addEventListener("toggle", (e) => (S.f.pbAdj = e.target.open));
+  $("pb-usual").onclick = () => {
+    PB_FIG.forEach(([k]) => (O[k] = ""));
+    calcSave();
+    calcBoard();
+  };
   $("pb-clr").appendChild(cClear(B, O, ["L", "W", "doors", "wins"], calcBoard, "pb-L"));
   const out = () => {
     const L = numv(O.L) / 1000,
@@ -216,7 +237,11 @@ function calcBoard() {
       el.innerHTML = '<div class="nothing">Enter the room length and width.</div>';
       return;
     }
-    const open = numv(O.doors) * 1.9 + numv(O.wins) * numv(O.winA);
+    const per = (k) => {
+      const f = PB_FIG.find((x) => x[0] === k);
+      return numv(O[k]) > 0 ? numv(O[k]) : f[2];
+    };
+    const open = numv(O.doors) * per("doorA") + numv(O.wins) * numv(O.winA);
     const wa = O.walls ? Math.max(0, 2 * (L + W) * H - open) : 0,
       ca = O.ceil ? L * W : 0,
       A = wa + ca;
@@ -224,25 +249,35 @@ function calcBoard() {
       el.innerHTML = '<div class="nothing">Tick walls or ceiling.</div>';
       return;
     }
-    const sz = PB_SIZES.find((s) => s[0] === O.size) || PB_SIZES[0],
+    const own = O.size === "own" && numv(O.bL) > 0 && numv(O.bW) > 0;
+    if (O.size === "own" && !own) {
+      el.innerHTML = '<div class="nothing">Put the board length and width.</div>';
+      return;
+    }
+    const sz = own
+        ? [
+            "own",
+            `${fmtN(numv(O.bL), 0)} × ${fmtN(numv(O.bW), 0)} mm`,
+            (numv(O.bL) * numv(O.bW)) / 1e6,
+          ]
+        : PB_SIZES.find((s) => s[0] === O.size) || PB_SIZES[0],
       w = 1 + numv(O.waste) / 100;
     const wb = wa ? Math.ceil((wa * w) / sz[2]) : 0,
       cb = ca ? Math.ceil((ca * w) / sz[2]) : 0;
     const dab = O.walls && (O.fix === "dab" || O.fix === "solid");
-    const per = (v, d) => (numv(v) > 0 ? numv(v) : d);
-    const screws = Math.ceil(((dab ? 0 : wa) * 9 + ca * 12) * w),
-      tape = Math.ceil(A * 1.3),
-      rolls = Math.ceil(tape / 90),
-      skimB = O.skim ? Math.ceil((wb + cb) / per(O.mfPer, 3)) : 0,
-      dabB = dab
-        ? Math.ceil(wb / (O.fix === "solid" ? per(O.solidPer, 1) : per(O.dabPer, 1.5)))
-        : 0,
+    const dper = O.fix === "solid" ? per("solidPer") : per("dabPer");
+    const screws = Math.ceil(((dab ? 0 : wa) * per("scrW") + ca * per("scrC")) * w),
+      tape = Math.ceil(A * per("tapeM")),
+      rolls = Math.ceil(tape / per("roll")),
+      skimB = O.skim ? Math.ceil((wb + cb) / per("mfPer")) : 0,
+      dabB = dab ? Math.ceil(wb / dper) : 0,
+      boxes = Math.ceil(screws / per("box")),
       beads = O.walls ? numv(O.wins) * 4 : 0;
     el.innerHTML = `<div class="flabel">The room</div><div class="totals rftots">${cCard(fmtN(A, 1) + " m²", "Area to board", 1)}${wa ? cCard(fmtN(wa, 1) + " m²", "Walls (less openings)") : ""}${ca ? cCard(fmtN(ca, 1) + " m²", "Ceiling") : ""}</div>
       <div class="flabel">To order</div><div class="totals rftots">${cCard(wb + cb, "Boards " + sz[1].split(" (")[0] + " (incl. " + fmtN(numv(O.waste), 0) + "%)", 1)}${wb && cb ? cCard(wb + " + " + cb, "Walls + ceiling boards") : ""}
-        ${cCard(screws.toLocaleString("en-GB"), "Drywall screws (≈ " + Math.ceil(screws / 1000) + " box" + (Math.ceil(screws / 1000) === 1 ? "" : "es") + " of 1,000)")}${cCard(rolls, "Scrim tape rolls (90 m), ≈ " + tape + " m")}
-        ${dabB ? cCard(dabB, `Bags of dot and dab adhesive 25 kg${O.fix === "solid" ? " – solid fill" : ""} (1 bag per ${fmtN(O.fix === "solid" ? per(O.solidPer, 1) : per(O.dabPer, 1.5), 2)} board${(O.fix === "solid" ? per(O.solidPer, 1) : per(O.dabPer, 1.5)) === 1 ? "" : "s"})`) : ""}${skimB ? cCard(skimB, `Bags of Multi-Finish 25 kg (1 bag every ${fmtN(per(O.mfPer, 3), 2)} boards)`) : ""}${beads ? cCard(Math.ceil((beads / 2.4) * 1.1), "Angle bead 2.4 m (window reveals, approx)") : ""}</div>
-      <div class="who">Doors counted at 1.9 m² each. Screws: about 9 per m² on walls (300 mm centres) and 12 per m² on ceilings (230 mm centres). Use 12.5 mm board on studs at 600 centres, and 15 mm or fire-rated where needed. Multi-Finish: 1 bag every ${fmtN(per(O.mfPer, 3), 2)} boards.${dab ? ` Dot and dab is for the walls only – the ceiling is screwed.` : ""} Change the boards a bag to suit how you work.</div>
+        ${screws ? cCard(screws.toLocaleString("en-GB"), "Drywall screws (≈ " + boxes + " box" + (boxes === 1 ? "" : "es") + " of " + per("box").toLocaleString("en-GB") + ")") : ""}${cCard(rolls, "Scrim tape rolls (" + fmtN(per("roll"), 0) + " m), ≈ " + tape + " m")}
+        ${dabB ? cCard(dabB, `Bags of dot and dab adhesive 25 kg${O.fix === "solid" ? " – solid fill" : ""} (1 bag per ${fmtN(dper, 2)} board${dper === 1 ? "" : "s"})`) : ""}${skimB ? cCard(skimB, `Bags of Multi-Finish 25 kg (1 bag every ${fmtN(per("mfPer"), 2)} boards)`) : ""}${beads ? cCard(Math.ceil((beads / per("beadL")) * 1.1), "Angle bead " + fmtN(per("beadL"), 2) + " m (window reveals, approx)") : ""}</div>
+      <div class="who">Doors counted at ${fmtN(per("doorA"), 2)} m² each. Screws: ${fmtN(per("scrW"), 1)} per m² on walls and ${fmtN(per("scrC"), 1)} per m² on ceilings. Multi-Finish: 1 bag every ${fmtN(per("mfPer"), 2)} boards.${dab ? ` Dot and dab is for the walls only – the ceiling is screwed.` : ""} Use 12.5 mm board on studs at 600 centres, and 15 mm or fire-rated where needed. ⚙ Adjust the figures to change any of these.</div>
       <div class="actions"><button type="button" class="pillbtn" id="pb-copy">📋 Copy the figures</button></div>`;
     cCopy(
       "pb-copy",

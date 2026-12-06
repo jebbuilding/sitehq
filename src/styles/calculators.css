@@ -35,3 +35,6 @@
 /* ↺ Start again on every tab */
 .calc-again{display:flex;justify-content:flex-end;margin:6px 0}
 .calc-again .btn{min-height:44px;background:#c62828;border-color:#c62828;color:#fff}
+/* ⚙ Adjust the figures on Plasterboard */
+.pb-adj{margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--surface)}
+.pb-adj summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
