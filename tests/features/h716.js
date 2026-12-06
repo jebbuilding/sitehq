@@ -5,7 +5,7 @@ const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
 const pad=n=>String(n).padStart(2,'0');const day=k=>{const x=new Date();x.setDate(x.getDate()+k);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
-const days=(warm)=>[...Array(10).keys()].map(k=>({d:day(k),phrase:k===1?'Heavy rain':k===2?'Sunny':'Cloudy',rain:k===1?90:10,mm:k===1?12:0,max:warm?14:9,min:k===3?-2:4,gust:k===2?72:20}));
+const days=(warm)=>[...Array(10).keys()].map(k=>({d:day(k),phrase:k===1?'Heavy rain':k===2?'Sunny':'Cloudy',rain:k===1?90:10,mm:k===1?12:0,max:warm?14:9,min:k===3?-2:7,gust:k===2?72:20}));
 const extra=`store["settings/forecast"]=${JSON.stringify({at:Date.now(),places:[{name:'Exmouth, Devon',days:days(false)},{name:'4 Rolle Road',site:'4 Rolle Road, Exmouth',days:days(true)}]})};
 store["settings/weather"]=${JSON.stringify({at:Date.now(),places:[{name:'Exmouth',temp:9,wind:8,icon:7,phrase:'Cloudy'}]})};`;
 src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+extra);
