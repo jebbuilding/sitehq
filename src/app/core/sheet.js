@@ -147,7 +147,13 @@ function enhanceCamera(root) {
     wrap.querySelector(".camb").addEventListener("click", (e) => {
       if (!qcamOk()) return;
       e.preventDefault();
-      qcamOpen({ multi: inp.multiple, onDone: (fs) => merge(fs, cam) });
+      qcamOpen({
+        multi: inp.multiple,
+        onDone: (fs) => merge(fs, cam),
+        /* a box the form says makes the photos geo-tagged: portrait only (data-portrait="its id") */
+        portrait: () =>
+          !!(inp.dataset.portrait && $(inp.dataset.portrait) && $(inp.dataset.portrait).checked),
+      });
     });
     const addBtn = (html, acc, multi) => {
       const l = document.createElement("label");

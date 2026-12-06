@@ -930,7 +930,7 @@ function openPhoto() {
     lastOf(S.mine.photos, () => true, "site") || lastOf(S.mine.entries, () => true, "job");
   openSheet(
     `<h3 id="sheettitle">Add photos</h3>
-    <label for="p-file">Photos or videos<input id="p-file" type="file" accept="image/*,video/*" multiple required></label><div class="who">Videos: keep them short (about 20 seconds) so they upload quickly.</div>
+    <label for="p-file">Photos or videos<input id="p-file" type="file" accept="image/*,video/*" multiple required data-portrait="p-geo"></label><div class="notice ph-land" id="p-land" hidden></div><div class="who">Videos: keep them short (about 20 seconds) so they upload quickly.</div>
     ${pickField("p-site", "Site address", siteNames(), lastSite, "e.g. 9 Station Road, Anytown AB1 2CD")}
     <div class="grid2"><label for="p-proj">Project name<input id="p-proj" maxlength="80" placeholder="e.g. La Falaise"></label>
     <label for="p-plot">Plot<input id="p-plot" maxlength="40" list="p-plots" placeholder="e.g. Plot 1"><datalist id="p-plots"></datalist></label></div>
@@ -942,7 +942,7 @@ function openPhoto() {
     <div class="grid2"><label for="p-wx">Weather<select id="p-wx"><option value="">Not recorded</option>${WEATHER.map((w) => `<option>${w}</option>`).join("")}</select></label>
     <label for="p-temp">Temperature °C (optional)<input id="p-temp" inputmode="numeric" maxlength="4" placeholder="e.g. 12"></label></div>
     <div class="who" id="p-wxnote"></div>
-    <label class="tick"><input type="checkbox" id="p-geo" ${store.get("jeb.geo", true) ? "checked" : ""}> <span>📍 <b>Geo-tag the photos</b> (add the GPS position to the photo and its stamp). Untick to leave the location off.</span></label>
+    <label class="tick"><input type="checkbox" id="p-geo" ${store.get("jeb.geo", true) ? "checked" : ""}> <span>📍 <b>Geo-tag the photos</b> (add the GPS position to the photo and its stamp). Untick to leave the location off. <b>Hold the phone upright (portrait)</b> for geo-tagged photos.</span></label>
     <label class="tick"><input type="checkbox" id="p-clean" ${store.get("jeb.clean", false) ? "checked" : ""}> <span>🖼️ <b>Nothing on the photo</b> – keep the picture clean. The address, date, location and your name are still saved with it in the app.</span></label>
     <div class="who">The address, date and time, company, your name${myTrade() ? " and trade (" + esc(myTrade()) + ")" : " and trade"} are added automatically.</div>
     <div class="who" id="p-prog"></div>
@@ -1016,12 +1016,42 @@ function openPhoto() {
   $("p-site").addEventListener("change", wx);
   if ($("p-site-other")) $("p-site-other").addEventListener("change", wx);
   wx();
+  /* geo-tagged photos must be portrait (James, Dec 2026): a sideways one is pointed out straight away */
+  const land = async () => {
+    const n = $("p-geo").checked ? await phSidewaysCount([...($("p-file").files || [])]) : 0;
+    if (!$("p-land")) return;
+    $("p-land").hidden = !n;
+    $("p-land").innerHTML = n
+      ? `📱 <b>${n === 1 ? "A photo is" : n + " photos are"} sideways.</b> Geo-tagged photos must be portrait – turn the phone upright and take ${n === 1 ? "it" : "them"} again (or untick Geo-tag).`
+      : "";
+  };
+  $("p-file").addEventListener("change", land);
+  $("p-geo").addEventListener("change", land);
   /* 🧱 behind the walls: what's in it and which room, once it's ticked */
   if ($("p-btw"))
     $("p-btw").onchange = () => {
       $("p-btwf").style.display = $("p-btw").checked ? "" : "none";
       if ($("p-btw").checked && $("p-btwr")) $("p-btwr").focus();
     };
+}
+/* how many of the photos are wider than they're tall (as they show, the phone's turn taken into account) */
+async function phSidewaysCount(files) {
+  let n = 0;
+  for (const f of files) {
+    if (!/^image\//.test(f.type || "")) continue;
+    const u = URL.createObjectURL(f);
+    try {
+      const im = new Image();
+      await new Promise((ok) => {
+        im.onload = im.onerror = ok;
+        im.src = u;
+      });
+      if (im.naturalWidth > im.naturalHeight * 1.05) n++;
+    } finally {
+      URL.revokeObjectURL(u);
+    }
+  }
+  return n;
 }
 async function savePhotos() {
   const site = pickVal("p-site"),
@@ -1041,6 +1071,16 @@ async function savePhotos() {
   if (!category) {
     showErr("Choose the stage the photo was taken at.");
     return;
+  }
+  if ($("p-geo") && $("p-geo").checked) {
+    const n = await phSidewaysCount(files);
+    if (n)
+      return showErr(
+        (n === 1 ? "A photo is" : n + " photos are") +
+          " sideways (landscape). Geo-tagged photos must be portrait – turn the phone upright and take " +
+          (n === 1 ? "it" : "them") +
+          " again, or untick Geo-tag.",
+      );
   }
   store.set("jeb.photo." + site, { project, plot, category });
   const wxk = $("p-wx").value,

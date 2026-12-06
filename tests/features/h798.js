@@ -5,6 +5,8 @@
 // "Accounts" office access doesn't get the button; a Manager does. Dec 2026 ("just have hide and remove everything,
 // writing boxes disappear"): the button just says 🙈 Hide / 👁 Show, and on Accounts › 👥 Rates the rate boxes go
 // while it's on and come back after. Writes h798-hidden.png.
+// Dec 2026 ("remove more than just the money any wording or charts"): with it on, Today, Accounts, Jobs, People,
+// Estimating, the Planner and Jobs & clients show no wording about money at all.
 const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
@@ -19,7 +21,7 @@ const money=t=>(t.match(/£\s?\d[\d,]*(\.\d+)?/g)||[]);
  try{await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
  if(await p.isVisible('#nl-tog'))await p.evaluate(()=>document.getElementById('nl-tog').click());await p.waitForTimeout(300);
  await p.evaluate(()=>{window.__S.otab='accounts';window.render()});await p.waitForTimeout(400);
- await p.click('#ac-tabs button[data-v=bank]');await p.waitForTimeout(200);
+ await p.evaluate(()=>{window.__S.otab='accounts';window.__S.f.act='bank';window.render()});await p.waitForTimeout(200);
  await p.click('#ac-newacc');await p.waitForTimeout(200);await p.fill('#aa-n','Business account');await p.fill('#aa-b','Test Bank');await p.fill('#aa-l','1234');await p.click('#f-save');await p.waitForTimeout(400);
  await p.setInputFiles('#main .ac-file','h798-bank.csv');await p.waitForTimeout(1200);
  const before=money(await p.innerText('body'));
@@ -29,20 +31,27 @@ const money=t=>(t.match(/£\s?\d[\d,]*(\.\d+)?/g)||[]);
  let t=await p.innerText('body');
  ok(money(t).length===0&&!/••••/.test(t),'hidden: no £ figure anywhere on the screen, and no £ •••• either');
  ok(/^👁 Show$/.test((await p.innerText('#hm-btn')).trim())&&await p.getAttribute('#hm-btn','aria-pressed')==='true','the button now says 👁 Show');
- await p.click('#ac-tabs button[data-v=rates]');await p.waitForTimeout(400);
+ await p.evaluate(()=>{window.__S.otab='accounts';window.__S.f.act='rates';window.render()});await p.waitForTimeout(400);
  ok((await p.locator('#main input').count())>0&&(await p.locator('#main input:visible').count())===0&&money(await p.innerText('body')).length===0,'👥 Rates: every rate box gone ('+(await p.locator('#main input').count())+' hidden)');
- await p.click('#ac-tabs button[data-v=bank]');await p.waitForTimeout(400);
+ await p.evaluate(()=>{window.__S.otab='accounts';window.__S.f.act='bank';window.render()});await p.waitForTimeout(400);
  await p.screenshot({path:'h798-hidden.png'});
+ const W=/£|\b(money|cash|profits?|invoic\w*|paid|unpaid|pay|payments?|payroll|wages?|costs?|prices?|vat|tax|bank\w*|balances?|budgets?|spent|income|charged?|quotes?|estimat\w*|accounts|sales|margins?)\b/i;
+ for(const [tab] of [['today',''],['accounts',''],['jobs',''],['people',''],['estimating',''],['planner',''],['projects','']]){
+  await p.evaluate(t=>{window.__S.otab=t;window.render()},tab);await p.waitForTimeout(700);
+  const lines=(await p.innerText('body')).split(String.fromCharCode(10)).filter(l=>W.test(l));
+  ok(lines.length===0,'hidden on '+tab+': no wording about money'+(lines.length?' – '+JSON.stringify(lines.slice(0,4)):''));
+ }
+ await p.evaluate(()=>{window.__S.otab='accounts';window.render()});await p.waitForTimeout(400);
  await p.evaluate(()=>{const S=window.__S;S.otab='projects';S.f.proj=window.__T().projectSites()[0];S.f.projList=false;S.f.pjtab='overview';window.render()});await p.waitForTimeout(800);
  t=await p.innerText('body');
  ok(money(t).length===0&&(await p.locator('.jb-msec').count())===0&&!/💷 Money/.test(await p.innerText('.jh-card')),'still hidden on a site page: no Money on this job, no money in how the job is going');
  await p.click('#hm-btn');await p.waitForTimeout(500);
  ok((await p.locator('.jb-msec .jb-money').count())===1&&money(await p.innerText('body')).length>0&&!/£ ••••/.test(await p.innerText('body')),'👁 Show: the money is back');
  await p.evaluate(()=>{window.__S.otab='accounts';window.render()});await p.waitForTimeout(400);
- await p.click('#ac-tabs button[data-v=rates]');await p.waitForTimeout(400);
+ await p.evaluate(()=>{window.__S.otab='accounts';window.__S.f.act='rates';window.render()});await p.waitForTimeout(400);
  ok((await p.locator('#main input.rts-pay:visible').count())>0,'and the rate boxes are back');
  await p.evaluate(()=>{window.__S.otab='accounts';window.render()});await p.waitForTimeout(400);
- await p.click('#ac-tabs button[data-v=bank]');await p.waitForTimeout(400);
+ await p.evaluate(()=>{window.__S.otab='accounts';window.__S.f.act='bank';window.render()});await p.waitForTimeout(400);
  ok(money(await p.innerText('body')).some(x=>/20,000/.test(x)),'and the accounts figures too');
  await p.evaluate(async()=>{const S=window.__S;await S.db.doc('settings/app').update({access:{office:{people:{[S.me]:'accounts'}}}});});await p.waitForTimeout(400);
  await p.evaluate(()=>window.render());await p.waitForTimeout(300);

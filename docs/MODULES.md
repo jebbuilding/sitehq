@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7626 KB, 173086 lines.
-- 3393 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
+- 390 files, 7634 KB, 173270 lines.
+- 3403 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
 - 4090 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -728,7 +728,7 @@ HELPERS: page lookups, dates, money and hours formatting, toast, working-day tim
 
 HIDE MONEY: one button at the top hides every £ amount on the screen, to show a client things
 
-- 156 lines, 5.5 KB. Declares 15 names, 2 used elsewhere.
+- 273 lines, 10 KB. Declares 24 names, 2 used elsewhere.
 - **Used elsewhere:** `hmBtnShow` (1), `hmOn` (1)
 - **Uses names from 4 files:** `core/helpers.js` (3), `core/state.js` (2), `core/tabs-week.js` (1), `people/access.js` (1)
 - **Used by 2 files**
@@ -791,7 +791,7 @@ REPORT AN ISSUE with the app
 
 SHEET (forms)
 
-- 435 lines, 15 KB. Declares 20 names, 17 used elsewhere.
+- 441 lines, 15 KB. Declares 20 names, 17 used elsewhere.
 - **Used elsewhere:** `closeForm` (175), `openSheet` (174), `formFoot` (170), `showErr` (162), `armDelete` (30), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `setSheetBackTo` (2), `enhanceCamera` (1), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
 - **Uses names from 8 files:** `core/helpers.js` (3), `core/state.js` (2), `photos/quick-camera.js` (2), `core/fields.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/files.js` (1), `photos/photos.js` (1)
 - **Used by 182 files**
@@ -1871,7 +1871,7 @@ Photo test: plain phone file boxes, to tell an app/phone problem from a SiteHQ o
 
 PHOTOS
 
-- 1208 lines, 43 KB. Declares 53 names, 31 used elsewhere.
+- 1248 lines, 44 KB. Declares 54 names, 31 used elsewhere.
 - **Used elsewhere:** `BRGB` (60), `pdfLogo` (39), `siteRec` (28), `loadImage` (13), `photoViewer` (7), `readExif` (6), `vidExt` (6), `audTag` (5), `exifDate` (5), `photoTile` (5), `stampPhoto` (5), `VID_MAX` (5), `audExt` (4), `myTrade` (4), `wireVoice` (4), `brandHex` (3), `logoId` (3), `openPhoto` (3), `isAud` (2), `isVid` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
 - **Uses names from 24 files:** `core/helpers.js` (8), `core/sheet.js` (6), `drawing/trade-drawings.js` (5), `core/company-names.js` (4), `core/state.js` (4), `files/outbox.js` (4), `core/fields.js` (3), `files/files.js` (3), `core/tabs-week.js` (2), `core/viewer.js` (2), `files/in-app-files.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `clients/portal-calendar.js` (1), `clients/portal.js` (1), `owner/deleted-items.js` (1), `owner/owner.js` (1), `photos/doc-scan.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/tiles.js` (1), `sites/trade-sites.js` (1)
 - **Used by 110 files**
@@ -1880,7 +1880,7 @@ PHOTOS
 
 QUICK CAMERA: the app's own camera – always the back one, several photos in a row
 
-- 144 lines, 5.6 KB. Declares 4 names, 2 used elsewhere.
+- 165 lines, 6.6 KB. Declares 4 names, 2 used elsewhere.
 - **Used elsewhere:** `qcamOpen` (4), `qcamOk` (3)
 - **Uses names from 0 files:** none
 - **Used by 4 files**

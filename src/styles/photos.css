@@ -44,3 +44,9 @@
 .qcam .qcam-shot:disabled{opacity:.3}
 .qcam .qcam-done{justify-self:end;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--accent,#8a1c1c);color:#fff;font:inherit;font-weight:700;font-size:16px}
 .qcam .qcam-done:disabled{opacity:.4}
+/* 📱 turn it upright: geo-tagged photos are portrait only (photos/quick-camera.js) */
+.qcam .qcam-turn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(0,0,0,.82);font-size:18px}
+.qcam .qcam-turn[hidden]{display:none}
+.qcam .qcam-turn b{font-size:24px}
+.qcam .qcam-shot.qcam-off{opacity:.3}
+.ph-land[hidden]{display:none}

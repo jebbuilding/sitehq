@@ -6,7 +6,10 @@ export { qcamOk, qcamOpen };
    round button for each photo (a small picture of each along the bottom, ✕ to drop one), then ✓ Done. 🔄 swaps to the
    other camera if ever wanted. Where the camera can't open inside the app (permission refused, an older phone) it says
    so and offers the phone's own camera and photos instead.
-   qcamOpen({ multi, onDone(files) }) – files are JPEG File objects, as a file input would give. */
+   qcamOpen({ multi, onDone(files), portrait }) – files are JPEG File objects, as a file input would give. portrait()
+   true (James, Dec 2026: "when they take photos with the geotag and they turn their phone to landscape tell them not
+   to as it needs to be portrait"): while the phone is held sideways the button is off and a message says to turn it
+   upright. */
 let QCAM_STREAM = null;
 function qcamOk() {
   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !window.__noQcam;
@@ -28,13 +31,29 @@ function qcamOpen(opt) {
     <div class="qcam-stage"><video class="qcam-v" playsinline muted autoplay></video><div class="qcam-flash"></div>
       <div class="qcam-msg" hidden><b>The camera can't open inside the app here.</b><span>Use the phone's own camera or your photos instead.</span>
         <label class="btn primary qcam-alt">📷 Phone's camera<input type="file" accept="image/*" capture="environment" ${multi ? "multiple" : ""}></label>
-        <label class="btn qcam-alt">🖼 Choose photos<input type="file" accept="image/*" ${multi ? "multiple" : ""}></label></div></div>
+        <label class="btn qcam-alt">🖼 Choose photos<input type="file" accept="image/*" ${multi ? "multiple" : ""}></label></div>
+      <div class="qcam-turn" hidden><b>📱 Turn your phone upright</b><span>Geo-tagged photos must be taken portrait (upright), not sideways.</span></div></div>
     <div class="qcam-strip"></div>
     <div class="qcam-bar"><span class="qcam-sp"></span><button type="button" class="qcam-shot" aria-label="Take a photo"><span></span></button><button type="button" class="qcam-done" disabled>✓ Done</button></div>`;
   document.body.appendChild(d);
   const q = (s) => d.querySelector(s);
   const v = q(".qcam-v");
+  /* geo-tagged photos: portrait only */
+  const sideways = () =>
+    !!(opt.portrait && opt.portrait()) &&
+    (window.matchMedia
+      ? window.matchMedia("(orientation: landscape)").matches
+      : innerWidth > innerHeight);
+  const turn = () => {
+    const sw = sideways();
+    q(".qcam-turn").hidden = !sw;
+    q(".qcam-shot").classList.toggle("qcam-off", sw);
+  };
+  addEventListener("resize", turn);
+  addEventListener("orientationchange", turn);
   const close = (files) => {
+    removeEventListener("resize", turn);
+    removeEventListener("orientationchange", turn);
     qcamStop();
     shots.forEach((s) => URL.revokeObjectURL(s.url));
     document.removeEventListener("keydown", key, true);
@@ -104,6 +123,7 @@ function qcamOpen(opt) {
     start();
   };
   q(".qcam-shot").onclick = () => {
+    if (sideways()) return turn();
     const w = v.videoWidth,
       h = v.videoHeight;
     if (!w || !h) return;
@@ -139,6 +159,7 @@ function qcamOpen(opt) {
       }),
   );
   upd();
+  turn();
   if (qcamOk()) start();
   else failed();
 }
