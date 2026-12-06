@@ -6,10 +6,10 @@ import { allTeam, checkDetail, nameOf, teamIds } from "./owner.js";
 import { openCheckHistory } from "./reports.js";
 import { DOW, mySchedDue, schedStatus } from "../people/reminders.js";
 import { qrsAll, qrsTradeScan } from "../planner/qr-stickers.js";
-import { incidentsBlock, wireIncidents } from "../safety/accidents.js";
+import { incidentsBlock, openIncident, wireIncidents } from "../safety/accidents.js";
 import { KINDS, ck, hasProblem } from "../safety/checklists.js";
 import { checkCard, openCheck } from "../safety/checks.js";
-import { raAll, raBlock, wireRa } from "../safety/rams.js";
+import { openRaForm, raAll, raBlock, wireRa } from "../safety/rams.js";
 import { TIPRUN } from "../safety/tip-run.js";
 export { empChecks, ownerChecks };
 const REP_ICON = {
@@ -34,6 +34,28 @@ function reportCats() {
       ["ra", "Risk assessments (RAMS)"],
       ["incidents", "Accidents & near misses"],
     ]);
+}
+/* ✍️ Write a report (James, Dec 2026: "report in site only shows the reports but no way to write them maybe a simple
+   drop down with a list of them all"): one pick list on the office side with every report, which opens its form */
+function repWriteHtml() {
+  const cats = reportCats();
+  return `<label for="rep-write" class="rep-wl">✍️ Write a report<select id="rep-write"><option value="">Pick which one…</option>${cats
+    .map(
+      ([k, l]) =>
+        `<option value="${esc(k)}">${esc(k === "incidents" ? "Accident or near miss" : k === "ra" ? "Risk assessment (RAMS)" : l.replace(/s$/, ""))}</option>`,
+    )
+    .join("")}<option value="tip">Tip run</option></select></label>`;
+}
+function repWriteWire() {
+  $("rep-write").onchange = (e) => {
+    const k = e.target.value;
+    e.target.value = "";
+    if (!k) return;
+    if (k === "ra") openRaForm(null);
+    else if (k === "incidents") openIncident();
+    else if (k === "tip") TIPRUN.edit(null);
+    else if (KINDS[k]) openCheck(k, null);
+  };
 }
 function reportsHome(owner) {
   const today = iso(new Date());
@@ -91,6 +113,7 @@ function reportsHome(owner) {
     : [];
   $("main").innerHTML =
     `${owner ? (ids.length && notToday.length ? `<div class="notice">No check done yet today: ${esc(notToday.join(", "))}</div>` : "") : `<div class="notice">Do a check before you use a vehicle, digger or machine each day. ${doneToday.length ? `<b>Done today:</b> ${esc(doneToday.join(", "))}.` : "<b>No checks done today yet.</b>"}</div>`}
+    ${owner ? repWriteHtml() : ""}
     ${owner || !qrsAll().length ? "" : `<div class="actions"><button type="button" class="btn primary" id="rep-scan">📷 Scan the sticker on a van or machine</button></div>`}
     <div class="flabel">Checks</div><div class="folders">${cats
       .filter(([k]) => KINDS[k] && !KINDS[k].inspect)
@@ -116,6 +139,7 @@ function reportsHome(owner) {
         }),
     );
   if ($("chkdl")) $("chkdl").onclick = openCheckHistory;
+  if ($("rep-write")) repWriteWire();
   if ($("rep-scan")) $("rep-scan").onclick = qrsTradeScan;
   if ($("rep-tip")) $("rep-tip").onclick = () => TIPRUN.view();
 }
@@ -208,6 +232,7 @@ function ownerChecks() {
     });
   let html =
     repBack() +
+    `<div class="actions"><button class="btn primary" type="button" id="rep-new">+ New ${esc(K.name)} ${K.inspect ? "inspection" : "check"}</button></div>` +
     `<div class="totals"><div class="tot ${openDef.length ? "bad" : ""}"><div class="n">${openDef.length}</div><div class="l">Defects open</div></div><div class="tot"><div class="n">${week.length}</div><div class="l">${esc(K.name)} ${K.inspect ? "inspections" : "checks"} this week</div></div></div>`;
   if (sched.length)
     html += `<div class="card"><div class="cardbody" style="border:0"><b>Scheduled</b>${sched
@@ -226,6 +251,7 @@ function ownerChecks() {
   html += `<div class="day"><div class="dayh"><span>This week</span><span class="sum">${week.length}</span></div>${rest.length ? rest.map((c) => checkCard(c, true, c.who)).join("") : '<div class="nothing">Nothing else this week.</div>'}</div>`;
   $("main").innerHTML = html;
   wireRepBack();
+  $("rep-new").onclick = () => openCheck(k, null);
   $("main")
     .querySelectorAll(".chk .fix")
     .forEach((cb) =>

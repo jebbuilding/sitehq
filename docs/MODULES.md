@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7638 KB, 173398 lines.
-- 3403 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
+- 390 files, 7639 KB, 173424 lines.
+- 3405 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
 - 4091 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 337 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -1547,9 +1547,9 @@ QUICK NOTES: 🗒️ Quick note in + Add – speak or type a note in a hurry, Cl
 
 REPORTS HOME (category tiles)
 
-- 256 lines, 13 KB. Declares 7 names, 2 used elsewhere.
+- 282 lines, 14 KB. Declares 9 names, 2 used elsewhere.
 - **Used elsewhere:** `empChecks` (1), `ownerChecks` (1)
-- **Uses names from 12 files:** `core/helpers.js` (5), `owner/owner.js` (4), `core/state.js` (3), `people/reminders.js` (3), `safety/checklists.js` (3), `safety/rams.js` (3), `planner/qr-stickers.js` (2), `safety/accidents.js` (2), `safety/checks.js` (2), `core/tabs-week.js` (1), `owner/reports.js` (1), `safety/tip-run.js` (1)
+- **Uses names from 12 files:** `core/helpers.js` (5), `owner/owner.js` (4), `safety/rams.js` (4), `core/state.js` (3), `people/reminders.js` (3), `safety/accidents.js` (3), `safety/checklists.js` (3), `planner/qr-stickers.js` (2), `safety/checks.js` (2), `core/tabs-week.js` (1), `owner/reports.js` (1), `safety/tip-run.js` (1)
 - **Used by 1 files**
 
 ### `owner/reports.js`
@@ -2286,7 +2286,7 @@ ACCIDENT BOOK: every accident, near miss and van accident report, for James and 
 ACCIDENT & NEAR-MISS REPORTS
 
 - 547 lines, 22 KB. Declares 11 names, 5 used elsewhere.
-- **Used elsewhere:** `incidentsBlock` (2), `openIncident` (2), `wireIncidents` (2), `INC_KINDS` (1), `viewIncident` (1)
+- **Used elsewhere:** `openIncident` (3), `incidentsBlock` (2), `wireIncidents` (2), `INC_KINDS` (1), `viewIncident` (1)
 - **Uses names from 18 files:** `core/helpers.js` (7), `photos/photos.js` (7), `core/sheet.js` (6), `core/company-names.js` (4), `core/fields.js` (3), `core/state.js` (3), `files/files.js` (3), `core/viewer.js` (2), `files/outbox.js` (2), `owner/owner.js` (2), `people/personal-details.js` (2), `safety/site-inductions.js` (2), `safety/van-accident.js` (2), `sales/letterhead-setup.js` (2), `core/data.js` (1), `core/tabs-week.js` (1), `files/print.js` (1), `sites/job-details.js` (1)
 - **Used by 6 files**
 
@@ -2412,7 +2412,7 @@ POLICIES & INSURANCE
 RISK ASSESSMENTS / RAMS (from James's CDM 2015 pack, 4.1)
 
 - 672 lines, 28 KB. Declares 15 names, 9 used elsewhere.
-- **Used elsewhere:** `openRaForm` (2), `viewRa` (2), `RA_PERMITS` (1), `RA_PPE` (1), `RA_WHO` (1), `raAll` (1), `raBlock` (1), `raPdf` (1), `wireRa` (1)
+- **Used elsewhere:** `openRaForm` (3), `viewRa` (2), `RA_PERMITS` (1), `RA_PPE` (1), `RA_WHO` (1), `raAll` (1), `raBlock` (1), `raPdf` (1), `wireRa` (1)
 - **Uses names from 18 files:** `core/helpers.js` (6), `core/sheet.js` (4), `core/company-names.js` (3), `core/fields.js` (3), `core/state.js` (3), `core/viewer.js` (2), `files/outbox.js` (2), `owner/owner.js` (2), `people/personal-details.js` (2), `photos/photos.js` (2), `safety/site-inductions.js` (2), `sales/letterhead-setup.js` (2), `core/tabs-week.js` (1), `files/files.js` (1), `owner/company-details.js` (1), `safety/cdm-rams.js` (1), `sites/go-site.js` (1), `sites/job-details.js` (1)
 - **Used by 5 files**
 

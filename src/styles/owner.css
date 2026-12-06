@@ -346,3 +346,6 @@ body.nl-on input,body.nl-on select,body.nl-on textarea{border-radius:12px}
 .nl-qb{position:absolute;top:2px;right:2px;min-width:44px;min-height:44px;border:0;background:transparent;font-size:16px;opacity:.55;cursor:pointer;border-radius:12px}
 .nl-qb:hover,.nl-qb:focus-visible{opacity:1;background:var(--soft)}
 .nl-qshow{margin:4px 0 8px}
+/* ✍️ Write a report: the pick list at the top of Reports (owner/reports-home.js) */
+.rep-wl{display:block;font-weight:600;margin:4px 0 10px}
+.rep-wl select{min-height:44px;margin-top:4px}
