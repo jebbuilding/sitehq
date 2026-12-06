@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 390 files, 7634 KB, 173270 lines.
+- 390 files, 7635 KB, 173303 lines.
 - 3403 names declared at the top level (the shared scope); 1645 of them are used by a file other than the one that declares them.
 - 4090 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
@@ -116,7 +116,7 @@ By folder. "Used elsewhere" lists each name with the number of other files using
 
 CALCULATOR (sums, m², m³)
 
-- 563 lines, 20 KB. Declares 18 names, 7 used elsewhere.
+- 596 lines, 21 KB. Declares 18 names, 7 used elsewhere.
 - **Used elsewhere:** `calcSave` (8), `calcState` (8), `fmtN` (8), `numv` (8), `mmMt` (3), `mmM` (2), `calcView` (1)
 - **Uses names from 10 files:** `calculators/more.js` (4), `core/helpers.js` (4), `calculators/convert.js` (2), `calculators/falls.js` (1), `calculators/materials.js` (1), `calculators/roofing.js` (1), `calculators/span-chart.js` (1), `calculators/triangle.js` (1), `calculators/u-value.js` (1), `core/state.js` (1)
 - **Used by 9 files**

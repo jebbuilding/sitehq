@@ -186,7 +186,7 @@ function calcView() {
     calcSave();
   }
   $("main").innerHTML =
-    `<div class="seg calcmodes" role="tablist">${modes.map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${C.mode === k}">${l}</button>`).join("")}</div><div id="calcbody"></div>`;
+    `<div class="seg calcmodes" role="tablist">${modes.map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${C.mode === k}">${l}</button>`).join("")}</div><div class="calc-again"><button type="button" class="btn" id="calc-reset">↺ Start again</button></div><div id="calcbody"></div>`;
   $("main")
     .querySelectorAll(".calcmodes button")
     .forEach(
@@ -197,6 +197,39 @@ function calcView() {
           calcView();
         }),
     );
+  /* ↺ Start again (James, Dec 2026: "in calculator allow a start again or clear button in red on each tab"): this
+     tab's numbers go back to blank; the other tabs keep theirs */
+  $("calc-reset").onclick = () => {
+    const blank = {
+      sum: () => (C.expr = ""),
+      area: () => {
+        C.area = [{ l: "", w: "", minus: false, label: "" }];
+        C.waste = "0";
+      },
+      vol: () => {
+        C.vol = [{ l: "", w: "", d: "", label: "" }];
+        C.waste = "0";
+        C.mat = "";
+      },
+      mat: () => delete C.ms,
+      roof: () => delete C.roof,
+      falls: () => delete C.falls,
+      stairs: () => delete C.stair,
+      board: () => delete C.pb,
+      timber: () => delete C.tim,
+      agg: () => delete C.agg,
+      heat: () => delete C.heat,
+      uval: () => delete C.uv,
+      conv: () => delete C.cv,
+      circ: () => delete C.ci,
+      tri: () => delete C.tri,
+      spans: () => delete C.spn,
+    }[C.mode];
+    if (blank) blank();
+    calcSave();
+    calcView();
+    toast("Started again");
+  };
   (
     ({
       area: calcArea,
