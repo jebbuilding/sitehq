@@ -55,6 +55,7 @@ import { ckiCardHtml, ckiWire } from "../safety/check-items.js";
 import { KINDS, ck } from "../safety/checklists.js";
 import { EQ_DATES, dueSoonCard, eqWarn, openEqDates } from "../safety/expiry-dates.js";
 import { cfbView } from "../safety/form-builder.js";
+import { KPH } from "../safety/kit-photo.js";
 import { dstCardHtml, dstWire } from "../sales/doc-style.js";
 import { lhCard, lhWire } from "../sales/letterhead-setup.js";
 import { tmsCardHtml, tmsWire } from "../sales/terms-setup.js";
@@ -758,7 +759,7 @@ function checkDetail(c0) {
   const c = ck(c0),
     K = KINDS[c.kind] || KINDS.vehicle;
   openViewer(`<h3 style="font-family:var(--f-display);margin:0 0 4px">${esc(K.name)} check · ${esc(c.asset)}</h3>
-    <div class="who">${esc(nameOf(c0.who))} · ${shortDay(c.date)}${c.reading ? ` · ${K.reading} ${esc(c.reading)}` : ""} · ${c.safe === false ? "<b style='color:var(--danger)'>Not safe to use</b>" : "Safe to use"}</div>
+    ${KPH.pic(c.kind, c.asset)}<div class="who">${esc(nameOf(c0.who))} · ${shortDay(c.date)}${c.reading ? ` · ${K.reading} ${esc(c.reading)}` : ""} · ${c.safe === false ? "<b style='color:var(--danger)'>Not safe to use</b>" : "Safe to use"}</div>
     <div style="margin-top:10px">${(K.all || K.items)
       .filter(([k]) => K.items.some((x) => x[0] === k) || (c.items && c.items[k]))
       .map(([k, l]) => {
@@ -1036,7 +1037,7 @@ function ownerSetup() {
     ph,
   ) => `<details class="card" data-id="__${key}" ${S.open.has("__" + key) || !names.length ? "open" : ""}><summary><div class="nm">${title}<small>${names.length ? names.length + " in the list" : help}</small></div></summary>
     <div class="cardbody"><form class="addform" data-k="${key}" style="display:flex;gap:8px;flex-wrap:wrap"><input id="add-${key}" maxlength="100" placeholder="${esc(ph)}" aria-label="Add to ${esc(title)}" style="flex:1;min-width:200px"><button class="btn primary" type="submit">Add</button></form>
-    ${names.length ? `<div>${names.map((x) => `<div class="citem"><span>${key === "sites" ? siteHeadHtml(x.name) : esc(x.name)}${key === "sites" && (x.project || (x.plots || []).length) ? `<br><span class="who">${[x.project, (x.plots || []).join(", ")].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span><span style="display:flex;gap:6px;flex:none">${key === "sites" ? `<button type="button" class="pillbtn editsite" data-id="${esc(x.id)}">${x.jobName ? "Details" : "✎ Name & details"}</button><button type="button" class="pillbtn editfold" data-n="${esc(x.name)}">Photo folders</button>` : `<button type="button" class="pillbtn editsched" data-id="${esc(x.id)}">${x.assignee && x.freq && x.freq !== "none" ? esc(nameOf(x.assignee)) + " · " + (x.freq === "weekly" ? "weekly " + DOW[+(x.dueDay ?? 1)].slice(0, 3) : "daily") : key === "vehicle" || key === "trailer" ? "Driver & checks" : "Checks"}</button>${(EQ_DATES[key] || []).length ? `<button type="button" class="pillbtn eqdates" data-id="${esc(x.id)}">${(x.dates && Object.keys(x.dates).length) || (x.info && Object.keys(x.info).length) || (x.files || []).length ? "Details ✓" : "Details"}${eqWarn(x)}</button>` : ""}`}<button type="button" class="linkdanger delitem" data-k="${key}" data-id="${esc(x.id)}">Remove</button></span></div>`).join("")}</div>` : '<div class="nothing">Nothing added yet.</div>'}</div></details>`;
+    ${names.length ? `<div>${names.map((x) => `<div class="citem"><span>${key === "sites" ? siteHeadHtml(x.name) : esc(x.name)}${key === "sites" && (x.project || (x.plots || []).length) ? `<br><span class="who">${[x.project, (x.plots || []).join(", ")].filter(Boolean).map(esc).join(" · ")}</span>` : ""}</span><span style="display:flex;gap:6px;flex:none">${key === "sites" ? `<button type="button" class="pillbtn editsite" data-id="${esc(x.id)}">${x.jobName ? "Details" : "✎ Name & details"}</button><button type="button" class="pillbtn editfold" data-n="${esc(x.name)}">Photo folders</button>` : `${KPH.btn(x)}<button type="button" class="pillbtn editsched" data-id="${esc(x.id)}">${x.assignee && x.freq && x.freq !== "none" ? esc(nameOf(x.assignee)) + " · " + (x.freq === "weekly" ? "weekly " + DOW[+(x.dueDay ?? 1)].slice(0, 3) : "daily") : key === "vehicle" || key === "trailer" ? "Driver & checks" : "Checks"}</button>${(EQ_DATES[key] || []).length ? `<button type="button" class="pillbtn eqdates" data-id="${esc(x.id)}">${(x.dates && Object.keys(x.dates).length) || (x.info && Object.keys(x.info).length) || (x.files || []).length ? "Details ✓" : "Details"}${eqWarn(x)}</button>` : ""}`}<button type="button" class="linkdanger delitem" data-k="${key}" data-id="${esc(x.id)}">Remove</button></span></div>`).join("")}</div>` : '<div class="nothing">Nothing added yet.</div>'}</div></details>`;
   $("main").innerHTML =
     `${stSeg}<div class="card"><div class="cardbody" style="border:0"><b>Working day</b>
       <div class="grid2"><label for="wd-s">Paid start<input id="wd-s" type="time" value="${esc(WS())}"></label><label for="wd-e">Paid finish<input id="wd-e" type="time" value="${esc(WE())}"></label></div>
@@ -1069,6 +1070,7 @@ function ownerSetup() {
     <div class="actions"><button class="btn" id="preview" type="button">Fill in forms as me</button></div>`;
   $("preview").onclick = startPreview;
   if ($("eqm-reg")) $("eqm-reg").onclick = eqmView;
+  KPH.wire($("main"));
   if ($("kit-reg")) $("kit-reg").onclick = () => kitView();
   if ($("tlr-reg")) $("tlr-reg").onclick = () => TLR.open();
   if ($("num-reg")) $("num-reg").onclick = () => NUM.open();

@@ -26,6 +26,7 @@ import { markupBlock, markupSend } from "./mark-up.js";
 import { lhLogoId } from "../sales/letterhead-setup.js";
 import { siteLabel } from "../sites/job-details.js";
 import { hereNow } from "../sites/maps-pins.js";
+import { PPL } from "../sites/photo-plan.js";
 import { same } from "../sites/project-pages.js";
 import { photoDelete } from "../sites/tiles.js";
 import { loadSitePhotos } from "../sites/trade-sites.js";
@@ -917,7 +918,10 @@ function empPhotos() {
     );
 }
 const siteRec = (n) => S.sites.find((x) => same(x.name, n));
-function openPhoto() {
+/* opt (from 📍 Photo plan): { site, pin } – the photo is for that spot on the site plan, and says what it is */
+let PHOTO_PIN = null;
+function openPhoto(opt) {
+  PHOTO_PIN = opt && opt.pin ? opt.pin : null;
   if (!S.assets) {
     toast(
       `You don't have permission to upload. Ask ${bossFirst()} to make you an Editor on this page.`,
@@ -926,16 +930,17 @@ function openPhoto() {
   }
   setFormType("photo");
   setEditing(null);
-  const lastSite =
-    lastOf(S.mine.photos, () => true, "site") || lastOf(S.mine.entries, () => true, "job");
+  const lastSite = PHOTO_PIN
+    ? opt.site
+    : lastOf(S.mine.photos, () => true, "site") || lastOf(S.mine.entries, () => true, "job");
   openSheet(
-    `<h3 id="sheettitle">Add photos</h3>
+    `<h3 id="sheettitle">${PHOTO_PIN ? "📍 Photo of the spot on the plan" : "Add photos"}</h3>
     <label for="p-file">Photos or videos<input id="p-file" type="file" accept="image/*,video/*" multiple required data-portrait="p-geo"></label><div class="notice ph-land" id="p-land" hidden></div><div class="who">Videos: keep them short (about 20 seconds) so they upload quickly.</div>
     ${pickField("p-site", "Site address", siteNames(), lastSite, "e.g. 9 Station Road, Anytown AB1 2CD")}
     <div class="grid2"><label for="p-proj">Project name<input id="p-proj" maxlength="80" placeholder="e.g. La Falaise"></label>
     <label for="p-plot">Plot<input id="p-plot" maxlength="40" list="p-plots" placeholder="e.g. Plot 1"><datalist id="p-plots"></datalist></label></div>
     <label for="p-cat">Stage (which folder it goes in)<select id="p-cat" required></select></label>
-    <label for="p-cap">Note (optional)<input id="p-cap" maxlength="140" placeholder="e.g. Drainage runs ready for inspection"></label>
+    ${PHOTO_PIN ? `<label for="p-cap">What is it? (shows by the pin on the plan)<input id="p-cap" maxlength="140" required placeholder="e.g. Pipe run, cables, drain"></label>` : `<label for="p-cap">Note (optional)<input id="p-cap" maxlength="140" placeholder="e.g. Drainage runs ready for inspection"></label>`}
     <label class="tick"><input type="checkbox" id="p-btw"> <span>🧱 <b>Behind the walls</b> – pipes, cables, steels or insulation, before it's boarded or plastered over. It goes in the client's handover pack.</span></label>
     <div class="grid2" id="p-btwf" style="display:none"><label for="p-btwk">What's in it<select id="p-btwk">${BTW_WHAT.map((w) => `<option>${esc(w)}</option>`).join("")}</select></label>
     <label for="p-btwr">Which room or wall<input id="p-btwr" maxlength="60" placeholder="e.g. Kitchen, wall behind the sink"></label></div>
@@ -1072,6 +1077,11 @@ async function savePhotos() {
     showErr("Choose the stage the photo was taken at.");
     return;
   }
+  if (PHOTO_PIN && !cap) {
+    showErr("Say what it is – e.g. pipe run, cables.");
+    return;
+  }
+  const pin = PHOTO_PIN;
   if ($("p-geo") && $("p-geo").checked) {
     const n = await phSidewaysCount(files);
     if (n)
@@ -1217,6 +1227,7 @@ async function savePhotos() {
           siteLoc: !!info.siteLoc,
           ...(clean ? { clean: true } : {}),
           ...(btw ? { btw } : {}),
+          ...(pin ? { pin } : {}),
           weather,
           trade,
           created: Date.now(),
@@ -1238,6 +1249,10 @@ async function savePhotos() {
     S.week = monday(new Date());
     closeForm();
     setTimeout(() => loadSitePhotos(true), 1500);
+    if (pin) {
+      PHOTO_PIN = null;
+      setTimeout(() => PPL.refresh(), 1600);
+    }
     toast(
       queued
         ? `${queued} photo${queued === 1 ? "" : "s"} kept on this phone. They'll send when you have signal.`

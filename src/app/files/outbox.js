@@ -143,6 +143,7 @@ const sphotoOf = (d, who) => ({
   contentType: d.contentType || "",
   lat: d.lat ?? null,
   lon: d.lon ?? null,
+  ...(d.pin ? { pin: d.pin } : {}),
   who: who || S.me,
   at: Date.now(),
 });

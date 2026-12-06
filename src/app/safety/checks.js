@@ -21,6 +21,7 @@ import { nameOf, roleShort } from "../owner/owner.js";
 import { VID_MAX, exifDate, readExif, stampPhoto, vidExt } from "../photos/photos.js";
 import { KINDS, ck, defectsOf, hasProblem } from "./checklists.js";
 import { hicFields, hicMore, hicRead, hicSub, hicTag, hicVideo, hicWire } from "./hire-check.js";
+import { KPH } from "./kit-photo.js";
 import { sigPad } from "./site-inductions.js";
 export { checkCard, openCheck };
 function checkCard(c0, owner, who) {
@@ -88,6 +89,7 @@ function openCheck(kind, c0, presetAsset) {
     <div class="grid2"><label for="c-date">Date<input id="c-date" type="date" required value="${esc(c ? c.date : iso(new Date()))}"></label>
     ${K.reading ? `<label for="c-read">${K.reading}<input id="c-read" type="number" inputmode="decimal" min="0" step="any" placeholder="${kind === "digger" ? "e.g. 2450" : "Odometer"}" value="${esc(c ? c.reading : "")}"></label>` : "<span></span>"}</div>
     ${pickField("c-asset", K.asset || (kind === "vehicle" ? "Vehicle" : kind === "digger" ? "Digger" : kind === "trailer" ? "Trailer" : "Machine"), [...new Set(equipOf(kind).concat(K.sites ? siteNames() : []))], c ? c.asset : last, K.ph)}
+    ${KPH.formHtml(kind, c ? c.asset : last)}
     ${K.hire ? hicFields(c) : ""}
     <div class="checkhead"><span class="flabel" style="margin:0">Checks</span><span class="ck-all"><button type="button" class="pillbtn" id="c-allok">✓ Tick the rest</button><button type="button" class="pillbtn" id="c-allna">N/A the rest</button></span></div>
     <div id="c-items">${ckItemsHtml(ckItemsFor(kind, c ? c.asset : last))}</div>
@@ -130,6 +132,7 @@ function openCheck(kind, c0, presetAsset) {
     assetEl.addEventListener("change", () => {
       if (!c)
         ckNaFor(kind, pickVal("c-asset")).forEach((k) => checkVals[k] || (checkVals[k] = "na"));
+      KPH.formSync(kind, pickVal("c-asset"));
       $("c-items").innerHTML = ckItemsHtml(ckItemsFor(kind, pickVal("c-asset")));
       $("form")
         .querySelectorAll("#c-items .seg")

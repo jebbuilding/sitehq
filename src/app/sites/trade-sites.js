@@ -24,6 +24,7 @@ import { docFolders } from "./doc-visibility.js";
 import { jobNameOf, siteJobCard, siteLabel, sjCopy, wireSjPhotos } from "./job-details.js";
 import { jobCard, myJobs } from "./job-sheets.js";
 import { gmapDir, miniMap } from "./maps-pins.js";
+import { PPL } from "./photo-plan.js";
 import {
   DOC_CATS,
   RAMS_SIGN,
@@ -253,7 +254,7 @@ function empSitesView() {
                 })()}${work ? `<div class="sswork">${esc(work)}</div>` : ""}
           ${j.start || j.finish ? `<div class="who">${j.start ? "Starts " + esc(shortDay(j.start)) : ""}${j.start && j.finish ? " · " : ""}${j.finish ? "Finishes " + esc(shortDay(j.finish)) : ""}</div>` : ""}</div></div>
           ${sr.lat != null ? `<div class="mmwrap">${miniMap(sr.lat, sr.lon, { addr: site, label: site })}</div>` : ""}
-          <div class="actions"><a class="btn primary" href="${esc(gmapDir(q))}" target="_blank" rel="noopener">🚗 Directions</a><button type="button" class="btn maplink" data-addr="${esc(site)}" ${sr.lat != null ? `data-lat="${sr.lat}" data-lon="${sr.lon}"` : ""} data-label="${esc(site)}">📍 Maps &amp; share</button></div>
+          <div class="actions"><a class="btn primary" href="${esc(gmapDir(q))}" target="_blank" rel="noopener">🚗 Directions</a><button type="button" class="btn" id="pplan-open">📍 Photo plan</button><button type="button" class="btn maplink" data-addr="${esc(site)}" ${sr.lat != null ? `data-lat="${sr.lat}" data-lon="${sr.lon}"` : ""} data-label="${esc(site)}">📍 Maps &amp; share</button></div>
         ${siteJobCard(site, false, true) || `<div class="sjinner"><b>📋 Job details</b><div class="who">No job details have been written for this site yet. ${esc(bossFirst())} adds them on their Sites tab.</div></div>`}</div>`;
               })()
             : ""
@@ -304,6 +305,7 @@ function empSitesView() {
         } catch (e) {}
       }, 50);
     };
+  if ($("pplan-open")) $("pplan-open").onclick = () => PPL.open(site);
   if ($("es-chat"))
     $("es-chat").onclick = () => {
       const id = siteChatId(site);

@@ -43,6 +43,7 @@ import { jkOpen } from "./job-pack.js";
 import { jphActive, jphBar, jphGrid, jphWire } from "./job-photos.js";
 import { jobCard } from "./job-sheets.js";
 import { dropPin } from "./maps-pins.js";
+import { PPL } from "./photo-plan.js";
 import { RAMS_SIGN, docPath, docPickBar, docRow, wireDocs } from "./plans-specs.js";
 import { QRSITE } from "./qr-sign-in.js";
 import { rfiHtml, rfiNoticeHtml, rfiWire } from "./rfi.js";
@@ -431,7 +432,7 @@ function ownerProjects() {
     )
     .join(
       "",
-    )}<button type="button" class="pjtst-b pjtst-act" id="sq-new">📸 Snag</button><button type="button" class="pjtst-b pjtst-act" id="jk-open">📦 Send job details to someone not on the app</button></div>`;
+    )}<button type="button" class="pjtst-b pjtst-act" id="sq-new">📸 Snag</button><button type="button" class="pjtst-b pjtst-act" id="pplan-open">📍 Photo plan</button><button type="button" class="pjtst-b pjtst-act" id="jk-open">📦 Send job details to someone not on the app</button></div>`;
   html +=
     (tab === "overview"
       ? ""
@@ -468,6 +469,7 @@ function ownerProjects() {
   CDMRA.wireSite(site);
   if ($("jk-open")) $("jk-open").onclick = () => jkOpen(site);
   if ($("sq-new")) $("sq-new").onclick = () => sqOpen(site);
+  if ($("pplan-open")) $("pplan-open").onclick = () => PPL.open(site);
   if ($("sq-new2")) $("sq-new2").onclick = () => sqOpen(site);
   if ($("sq-map")) $("sq-map").onclick = () => sqMap(site);
   if ($("sj-edit")) $("sj-edit").onclick = () => editSiteJob(site);
