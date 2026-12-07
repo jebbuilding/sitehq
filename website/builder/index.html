@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a builder's workbench – plain, sturdy, quick to use on an iPad on site.
+   IDEA: the job board on the site cabin wall: a list of pages on the left, the finished house (the preview) on the right.
+   PICTURE: the live website itself, as big as the screen allows.
+   COLOUR and TYPE: JEB's own – charcoal #4f4a45, maroon #7d191c, Poppins.
+   LAYOUT: two columns over 900px; below that, Edit and Preview swap. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#1b1917);--card:light-dark(#fff,#262320);--ink:light-dark(#1d1b19,#f1eeea);--soft:light-dark(#6b655f,#b5ada5);--line:light-dark(#dcd6cf,#3d3833);--acc:#7d191c;--acc2:light-dark(#7d191c,#e07a7d);--bar:#4f4a45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;height:100dvh;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--card);border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.top{background:var(--bar);color:#fff;display:flex;align-items:center;gap:8px;padding:8px max(2vw,10px);flex-wrap:wrap}
+.top h1{font-size:18px;margin:0 auto 0 0;font-weight:700;white-space:nowrap}
+.top h1 b{color:#f0b9ba;font-weight:700}
+.top button{background:transparent;color:#fff;border-color:#ffffff55}
+.top button.main{background:var(--acc);border-color:#ffffff88}
+#status{font-size:13px;opacity:.85;white-space:nowrap}
+.tabs{display:none}
+.app{flex:1;display:grid;grid-template-columns:minmax(330px,440px) minmax(0,1fr);min-height:0}
+.ed{overflow-y:auto;padding:12px;border-right:1px solid var(--line)}
+.pv{display:flex;flex-direction:column;min-height:0}
+.pvbar{display:flex;gap:6px;padding:8px 12px;align-items:center;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pvbar .on{background:var(--ink);color:var(--bg)}
+.pvbar span{font-size:13px;color:var(--soft);margin-left:auto}
+#wrap{flex:1;overflow:hidden;position:relative;background:light-dark(#d9d4ce,#111)}
+#fr{border:0;background:#fff;position:absolute;top:0;left:50%;transform-origin:top center}
+.pages{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pg{min-height:40px;padding:6px 12px;font-size:14px}
+.pg.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.card>summary{font-weight:600;cursor:pointer;min-height:32px}
+.sh{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.sh b{margin-right:auto;font-size:15px}
+.sh button{min-height:40px;min-width:40px;padding:4px 8px}
+.f{display:block;margin:8px 0}
+.f>span{display:block;font-size:13px;color:var(--soft);margin-bottom:3px}
+.row{display:flex;gap:6px;align-items:flex-start}
+.row>input,.row>textarea,.row>select{flex:1}
+input,select,textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{resize:vertical;line-height:1.45}
+.ai{min-width:44px;padding:6px;border-color:#c99;color:var(--acc2);font-weight:700}
+.item{border:1px dashed var(--line);border-radius:8px;padding:8px;margin:8px 0}
+.img{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.img .th{width:96px;height:64px;border-radius:6px;background:var(--bg) center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--soft)}
+.pick{position:relative;overflow:hidden;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.add{width:100%;margin-top:4px}
+.mask{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:12px;z-index:9}
+.mask[hidden]{display:none}
+.box{background:var(--card);border-radius:12px;max-width:640px;width:100%;max-height:92dvh;overflow:auto;padding:18px}
+.box h2{margin:0 0 8px;font-size:20px}
+.box p{margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.out{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:10px;min-height:60px;margin:8px 0;border:1px solid var(--line)}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+ol.steps li{margin:8px 0}
+.warn{background:light-dark(#fdf0e6,#3a2a1c);border-radius:8px;padding:10px;font-size:14px}
+.muted{color:var(--soft);font-size:13px}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .tabs{display:flex;gap:4px;width:100%}
+ .tabs button{flex:1}
+ .tabs button.on{background:#fff;color:var(--bar)}
+ body.show-pv .ed,body:not(.show-pv) .pv{display:none}
+ .ed{border-right:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>JEB <b>Website builder</b></h1>
+  <span id="status">Opening…</span>
+  <button type="button" id="undo" disabled>↶ Undo</button>
+  <button type="button" id="setb">⚙ Business details</button>
+  <button type="button" id="newpg">✨ New page with Claude</button>
+  <button type="button" class="main" id="live">🚀 Put it live</button>
+  <div class="tabs"><button type="button" id="t-ed" class="on">✏️ Edit</button><button type="button" id="t-pv">👁 Preview</button></div>
+</header>
+<div class="app">
+  <aside class="ed" id="ed"><p class="muted">Opening your website…</p></aside>
+  <main class="pv">
+    <div class="pvbar"><button type="button" id="m-pc" class="on">💻 Computer</button><button type="button" id="m-ph">📱 Phone</button><span id="pvnote">Tap the menu in the preview to move between pages</span></div>
+    <div id="wrap"><iframe id="fr" title="Preview of the website"></iframe></div>
+  </main>
+</div>
+<div class="mask" id="dlg" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const DOC = "site/main";
+/* the kinds of section a page is built from: each field is [key, label, kind] (kind: text by default, area, img, side, link) */
+const TYPES = {
+  hero: { l: "Big photo with heading", f: [["heading", "Heading"], ["sub", "Line under it"], ["button", "Button words"], ["link", "Button goes to", "link"], ["img", "Background photo", "img"]] },
+  text: { l: "Heading and words", f: [["heading", "Heading"], ["body", "Words", "area"]] },
+  imgtext: { l: "Photo beside words", f: [["heading", "Heading"], ["body", "Words", "area"], ["img", "Photo", "img"], ["side", "Photo on the", "side"], ["button", "Button words"], ["link", "Button goes to", "link"]] },
+  gallery: { l: "Photo gallery", f: [["heading", "Heading"], ["body", "Words above the photos", "area"]], it: { l: "photo", f: [["img", "Photo", "img"], ["caption", "Caption"]] } },
+  reviews: { l: "Reviews", f: [["heading", "Heading"]], it: { l: "review", f: [["name", "Name"], ["text", "What they said", "area"]] } },
+  faq: { l: "Questions and answers", f: [["heading", "Heading"]], it: { l: "question", f: [["q", "Question"], ["a", "Answer", "area"]] } },
+  logos: { l: "Row of logos", f: [["heading", "Heading"]], it: { l: "logo", f: [["img", "Logo", "img"], ["caption", "Name"]] } },
+  cta: { l: "Coloured band with a button", f: [["heading", "Heading"], ["body", "Words", "area"], ["button", "Button words"], ["link", "Button goes to", "link"]] },
+  contact: { l: "Contact details and form", f: [["heading", "Heading"], ["body", "Words", "area"], ["types", "Job types to pick from (one a line)", "area"]] },
+};
+const AI_KEYS = ["heading", "sub", "body", "text", "a", "caption", "about", "footer", "desc", "seoTitle"];
+let S = null, cur = 0, saved = "", undo = [], db = null, assets = null, ai = null, dl = null, mode = "pc", saveT = 0, pvT = 0, openPS = false;
+const uid = () => Math.random().toString(36).slice(2, 10);
+const slugify = (t) => String(t || "page").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page";
+const page = () => S.pages[cur];
+const status = (t) => ($("status").textContent = t);
+
+function blankSite() {
+  return {
+    settings: { name: "JEB Building Services", about: "", phone: "", email: "", logo: "", accent: "#7d191c", header: "#4f4a45", footer: "", sitehq: "https://sitehq.jevul.com", domain: "https://www.jebbuilding.co.uk" },
+    pages: [{ id: uid(), nav: "Home", slug: "", seoTitle: "", desc: "", sections: [{ type: "hero", heading: "Your heading here", sub: "", button: "", link: "", img: "" }] }],
+  };
+}
+/* make sure whatever came from the database has the shape the page expects */
+function tidy(d) {
+  const b = blankSite();
+  const o = d && typeof d === "object" ? d : b;
+  o.settings = Object.assign(b.settings, o.settings || {});
+  if (!Array.isArray(o.pages) || !o.pages.length) o.pages = b.pages;
+  o.pages.forEach((p) => {
+    p.id = p.id || uid();
+    p.sections = Array.isArray(p.sections) ? p.sections.filter((s) => s && TYPES[s.type]) : [];
+    p.sections.forEach((s) => { if (TYPES[s.type].it && !Array.isArray(s.items)) s.items = []; });
+  });
+  return o;
+}
+
+/* ---------- the website itself (used for the preview and for the files you download) ---------- */
+const paras = (t) => String(t || "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${e(x).replace(/\n/g, "<br>")}</p>`).join("");
+const fileOf = (i) => (i === 0 ? "index.html" : (S.pages[i].slug || slugify(S.pages[i].nav)) + ".html");
+const colour = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : d);
+function siteCss(st) {
+  return `:root{--acc:${colour(st.accent, "#7d191c")};--hd:${colour(st.header, "#4f4a45")};--ink:#1d1b19}
+*{box-sizing:border-box}body{margin:0;font:17px/1.7 Poppins,system-ui,sans-serif;color:var(--ink);background:#fff}
+img{max-width:100%;display:block}a{color:var(--acc)}
+header{background:var(--hd);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px 28px;padding:14px 5vw;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.logo{color:#fff;text-decoration:none;font-weight:700;font-size:20px}.logo img{height:60px;width:auto}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px}nav a{color:#fff;text-decoration:none;font-size:15px;padding:6px 0;border-bottom:2px solid transparent}nav a.on,nav a:hover{border-color:#fff}
+.hero{position:relative;min-height:72vh;display:grid;align-items:end;padding:10vh 5vw;color:#fff;background:var(--hd) center/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.05) 30%,rgba(0,0,0,.6))}
+.hero>div{position:relative;max-width:860px}.hero h1{font-size:clamp(32px,5.4vw,58px);line-height:1.08;margin:0 0 12px}.hero .sub{font-size:clamp(18px,2.2vw,24px);margin:0 0 22px}
+.btn{display:inline-block;background:var(--acc);color:#fff;padding:13px 26px;text-decoration:none;font-weight:600;border-radius:2px;margin-top:8px}
+.s{padding:clamp(40px,6vw,88px) 5vw}.s:nth-of-type(even){background:#f5f3f1}.w{max-width:1140px;margin:0 auto}
+h2{color:var(--acc);font-size:clamp(25px,3.2vw,38px);line-height:1.2;margin:0 0 16px}
+.it{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:center}.it.r>img{order:2}.it>img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:20px}figure{margin:0}figure img{width:100%;aspect-ratio:4/3;object-fit:cover}figcaption{font-weight:600;margin-top:8px}
+.rev{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}blockquote{margin:0;background:#fff;padding:24px;border-left:4px solid var(--acc)}blockquote p{margin:0 0 10px}cite{font-style:normal;font-weight:700}
+details{border-bottom:1px solid #ddd;padding:16px 0}summary{font-weight:600;cursor:pointer;font-size:18px}
+.logos{display:flex;flex-wrap:wrap;gap:36px;align-items:center;justify-content:center}.logos img{height:70px;width:auto;object-fit:contain}
+.cta{background:var(--acc)!important;color:#fff;text-align:center}.cta h2{color:#fff}.cta .btn{background:#fff;color:var(--acc)}
+form.enq{display:grid;gap:12px}form.enq label{display:grid;gap:4px;font-size:15px;font-weight:600}
+form.enq input,form.enq select,form.enq textarea{font:inherit;font-weight:400;padding:12px;border:1px solid #bbb;border-radius:2px;width:100%}
+form.enq button{font:inherit;font-weight:600;background:var(--acc);color:#fff;border:0;padding:14px;cursor:pointer}
+.hp{position:absolute;left:-9999px}.thanks{font-size:20px;font-weight:600;color:var(--acc)}
+footer{background:var(--hd);color:#fff;padding:40px 5vw;font-size:15px}footer a{color:#fff}footer .w{display:grid;grid-template-columns:2fr 1fr;gap:24px}
+@media(max-width:760px){.it,footer .w{grid-template-columns:1fr}.it.r>img{order:0}header{position:static}nav{gap:2px 16px}}`;
+}
+/* mode "pv": shown in the preview here; "ex": the real files (img: id → file name) */
+function buildPage(i, md, names) {
+  const st = S.settings, p = S.pages[i];
+  const src = (id) => (md === "pv" ? "/_blob/" + encodeURIComponent(id) : "images/" + (names[id] || ""));
+  const go = (pid) => {
+    const j = S.pages.findIndex((x) => x.id === pid);
+    if (j < 0) return ` href="#"`;
+    return md === "pv" ? ` href="#" data-pg="${j}"` : ` href="${e(fileOf(j))}"`;
+  };
+  const btn = (s) => (s.button ? `<a class="btn"${go(s.link)}>${e(s.button)}</a>` : "");
+  const h2 = (s) => (s.heading ? `<h2>${e(s.heading)}</h2>` : "");
+  const sec = (s) => {
+    const items = (s.items || []);
+    switch (s.type) {
+      case "hero": return `<section class="hero"${s.img ? ` style="background-image:url('${src(s.img)}')"` : ""}><div><h1>${e(s.heading)}</h1>${s.sub ? `<p class="sub">${e(s.sub)}</p>` : ""}${btn(s)}</div></section>`;
+      case "text": return `<section class="s"><div class="w">${h2(s)}${paras(s.body)}</div></section>`;
+      case "imgtext": return `<section class="s"><div class="w it${s.side === "right" ? " r" : ""}">${s.img ? `<img src="${src(s.img)}" alt="${e(s.heading)}">` : "<div></div>"}<div>${h2(s)}${paras(s.body)}${btn(s)}</div></div></section>`;
+      case "gallery": return `<section class="s"><div class="w">${h2(s)}${paras(s.body)}<div class="gal">${items.filter((x) => x.img).map((x) => `<figure><img loading="lazy" src="${src(x.img)}" alt="${e(x.caption)}">${x.caption ? `<figcaption>${e(x.caption)}</figcaption>` : ""}</figure>`).join("")}</div></div></section>`;
+      case "reviews": return `<section class="s"><div class="w">${h2(s)}<div class="rev">${items.map((x) => `<blockquote>${paras(x.text)}<cite>${e(x.name)}</cite></blockquote>`).join("")}</div></div></section>`;
+      case "faq": return `<section class="s"><div class="w">${h2(s)}${items.map((x) => `<details><summary>${e(x.q)}</summary>${paras(x.a)}</details>`).join("")}</div></section>`;
+      case "logos": return `<section class="s"><div class="w">${h2(s)}<div class="logos">${items.filter((x) => x.img).map((x) => `<img loading="lazy" src="${src(x.img)}" alt="${e(x.caption)}">`).join("")}</div></div></section>`;
+      case "cta": return `<section class="s cta"><div class="w">${h2(s)}${paras(s.body)}${btn(s)}</div></section>`;
+      case "contact": {
+        const ty = String(s.types || "").split("\n").map((x) => x.trim()).filter(Boolean);
+        return `<section class="s" id="contact"><div class="w it"><div>${h2(s)}${paras(s.body)}<p>${st.phone ? `<strong>Phone</strong> <a href="tel:${e(st.phone.replace(/\s/g, ""))}">${e(st.phone)}</a><br>` : ""}${st.email ? `<strong>Email</strong> <a href="mailto:${e(st.email)}">${e(st.email)}</a>` : ""}</p></div>
+<form class="enq"><label>Your name<input name="name" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Phone<input name="phone" type="tel" autocomplete="tel"></label><label>Where is the work?<input name="location"></label>${ty.length ? `<label>Type of job<select name="project-type"><option value="">Choose…</option>${ty.map((t) => `<option>${e(t)}</option>`).join("")}</select></label>` : ""}<label>Tell us about it<textarea name="message" rows="5" required></textarea></label><input class="hp" name="company-website" tabindex="-1" autocomplete="off" aria-hidden="true"><button type="submit">Send</button></form></div></section>`;
+      }
+    }
+    return "";
+  };
+  const nav = S.pages.map((x, j) => (x.hidden ? "" : `<a${go(x.id)}${j === i ? ' class="on"' : ""}>${e(x.nav)}</a>`)).join("");
+  const title = p.seoTitle || `${p.nav} – ${st.name}`;
+  const api = /^https:\/\/[\w.-]+\/?$/.test(st.sitehq || "") ? st.sitehq.replace(/\/$/, "") + "/api/public/" : "";
+  const script = md === "ex" && api ? `<script>(function(){var A=${JSON.stringify(api).replace(/</g, "\\u003c")};function send(p,d){try{var b=JSON.stringify(d);if(navigator.sendBeacon&&navigator.sendBeacon(A+p,new Blob([b],{type:"text/plain"})))return;fetch(A+p,{method:"POST",mode:"no-cors",keepalive:true,headers:{"content-type":"text/plain"},body:b})}catch(x){}}
+var f="";try{f=document.referrer?new URL(document.referrer).hostname:""}catch(x){}var ins=f===location.hostname;
+if(/^https?:/.test(location.protocol))send("hit",{p:location.pathname,r:ins?"":f,m:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),n:ins?0:1});
+var F=document.querySelector("form.enq");if(F)F.addEventListener("submit",function(ev){ev.preventDefault();var d={};new FormData(F).forEach(function(v,k){d[k]=v});d.page=location.pathname;send("enquiry",d);F.innerHTML='<p class="thanks">Thank you – we will be in touch shortly.</p>'})})();<\/script>` : "";
+  return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title>${p.desc ? `<meta name="description" content="${e(p.desc)}">` : ""}${md === "ex" && st.domain ? `<link rel="canonical" href="${e(st.domain.replace(/\/$/, "") + "/" + (i ? fileOf(i) : ""))}">` : ""}
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><style>${siteCss(st)}</style></head><body>
+<header><a class="logo"${go(S.pages[0].id)}>${st.logo ? `<img src="${src(st.logo)}" alt="${e(st.name)}">` : e(st.name)}</a><nav>${nav}</nav></header><main>${p.sections.map(sec).join("")}</main>
+<footer><div class="w"><div>${paras(st.footer)}<p>${st.phone ? e(st.phone) + "<br>" : ""}${st.email ? e(st.email) : ""}</p><p>© ${new Date().getFullYear()} ${e(st.name)}</p></div><div>${S.pages.map((x) => (x.hidden ? "" : `<a${go(x.id)}>${e(x.nav)}</a><br>`)).join("")}</div></div></footer>${script}</body></html>`;
+}
+
+/* ---------- preview ---------- */
+const fr = $("fr");
+function fit() {
+  const w = $("wrap").clientWidth, h = $("wrap").clientHeight;
+  const W = mode === "pc" ? 1280 : 390, k = Math.min(1, (w - (mode === "pc" ? 0 : 24)) / W);
+  fr.style.width = W + "px";
+  fr.style.height = h / k + "px";
+  fr.style.transform = `translateX(-50%) scale(${k})`;
+}
+const fitObs = new ResizeObserver(fit);
+fitObs.observe($("wrap"));
+function preview(now) {
+  clearTimeout(pvT);
+  pvT = setTimeout(() => {
+    let y = 0;
+    try { y = fr.contentWindow.scrollY; } catch (x) {}
+    fr.onload = () => {
+      const d = fr.contentDocument;
+      if (!d) return;
+      try { fr.contentWindow.scrollTo(0, now === "top" ? 0 : y); } catch (x) {}
+      d.addEventListener("click", (ev) => {
+        const a = ev.target.closest("a");
+        if (!a) return;
+        ev.preventDefault();
+        if (a.dataset.pg != null) { cur = +a.dataset.pg; renderEditor(); preview("top"); }
+      });
+      d.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        ev.target.insertAdjacentHTML("beforeend", `<p class="thanks">In the preview nothing is sent. On the real website this goes straight into SiteHQ.</p>`);
+      });
+    };
+    fr.srcdoc = buildPage(cur, "pv");
+  }, now ? 0 : 350);
+}
+
+/* ---------- saving and undo ---------- */
+function changed(redraw) {
+  if (redraw) renderEditor();
+  preview();
+  clearTimeout(saveT);
+  status(db ? "Saving…" : "Not saved – open it on claude.ai");
+  saveT = setTimeout(save, 900);
+}
+async function save() {
+  const j = JSON.stringify(S);
+  if (j === saved) { status(db ? "Saved" : "Not saved – open it on claude.ai"); return; }
+  if (saved) { undo.push(saved); if (undo.length > 50) undo.shift(); }
+  saved = j;
+  $("undo").disabled = !undo.length;
+  if (!db) return;
+  try { await db.doc(DOC).set(JSON.parse(j)); status("Saved"); }
+  catch (x) { status("Couldn't save – check your connection"); }
+}
+$("undo").onclick = async () => {
+  if (!undo.length) return;
+  clearTimeout(saveT);
+  saved = undo.pop();
+  S = tidy(JSON.parse(saved));
+  cur = Math.min(cur, S.pages.length - 1);
+  $("undo").disabled = !undo.length;
+  renderEditor(); preview();
+  if (db) { try { await db.doc(DOC).set(JSON.parse(saved)); status("Undone"); } catch (x) { status("Couldn't save – check your connection"); } }
+};
+
+/* ---------- the editor ---------- */
+function fieldEd(def, o, at) {
+  const [k, l, kind] = def, v = o[k] ?? "";
+  const aiB = AI_KEYS.includes(k) && ai ? `<button type="button" class="ai" data-ai title="Ask Claude to write or improve this" aria-label="Ask Claude about ${e(l)}">✨</button>` : "";
+  if (kind === "img")
+    return `<div class="f"><span>${e(l)}</span><div class="img"><div class="th" style="${v ? `background-image:url('/_blob/${e(encodeURIComponent(v))}')` : ""}">${v ? "" : "No photo"}</div>${assets ? `<label class="pick">📷 ${v ? "Change" : "Add photo"}<input type="file" accept="image/*" data-img data-k="${k}" ${at}></label>` : `<span class="muted">Photos need claude.ai</span>`}${v ? `<button type="button" data-clear data-k="${k}" ${at}>Remove</button>` : ""}</div></div>`;
+  if (kind === "side")
+    return `<label class="f"><span>${e(l)}</span><select data-k="${k}" ${at}><option value="left"${v !== "right" ? " selected" : ""}>Left</option><option value="right"${v === "right" ? " selected" : ""}>Right</option></select></label>`;
+  if (kind === "link")
+    return `<label class="f"><span>${e(l)}</span><select data-k="${k}" ${at}><option value="">(no link)</option>${S.pages.map((p) => `<option value="${e(p.id)}"${p.id === v ? " selected" : ""}>${e(p.nav)}</option>`).join("")}</select></label>`;
+  const inp = kind === "area" ? `<textarea rows="${Math.min(14, Math.max(3, String(v).split("\n").length + 1))}" data-k="${k}" ${at}>${e(v)}</textarea>` : `<input data-k="${k}" value="${e(v)}" ${at}>`;
+  return `<div class="f"><span>${e(l)}</span><div class="row">${inp}${aiB}</div></div>`;
+}
+function secEd(s, si, n) {
+  const T = TYPES[s.type], at = `data-s="${si}"`;
+  const items = T.it ? `${(s.items || []).map((x, ii) => `<div class="item"><div class="sh"><b>${e(T.it.l[0].toUpperCase() + T.it.l.slice(1))} ${ii + 1}</b><button type="button" data-imv="-1" data-s="${si}" data-i="${ii}" aria-label="Move up"${ii ? "" : " disabled"}>↑</button><button type="button" data-idel data-s="${si}" data-i="${ii}" aria-label="Remove">✕</button></div>${T.it.f.map((f) => fieldEd(f, x, `${at} data-i="${ii}"`)).join("")}</div>`).join("")}<button type="button" class="add" data-iadd="${si}">+ Add ${e(T.it.l)}</button>` : "";
+  return `<section class="card" id="sec${si}"><div class="sh"><b>${e(T.l)}</b><button type="button" data-mv="-1" data-s="${si}" aria-label="Move up"${si ? "" : " disabled"}>↑</button><button type="button" data-mv="1" data-s="${si}" aria-label="Move down"${si < n - 1 ? "" : " disabled"}>↓</button><button type="button" data-del data-s="${si}" aria-label="Remove section">✕</button></div>${T.f.map((f) => fieldEd(f, s, at)).join("")}${items}</section>`;
+}
+function renderEditor() {
+  const p = page(), at = `data-scope="page"`;
+  $("ed").innerHTML = `<div class="pages">${S.pages.map((x, i) => `<button type="button" class="pg${i === cur ? " on" : ""}" data-go="${i}">${e(x.nav || "Page")}${x.hidden ? " (hidden)" : ""}</button>`).join("")}<button type="button" class="pg" id="addpg">+ Blank page</button></div>
+<details class="card" id="psd"${openPS ? " open" : ""}><summary>Page settings and Google</summary>
+${fieldEd(["nav", "Name in the menu"], p, at)}
+${cur ? fieldEd(["slug", "Web address (e.g. loft-conversions)"], p, at) : `<p class="muted">This is the home page – it opens first.</p>`}
+${fieldEd(["seoTitle", "Title Google shows (under 60 letters)"], p, at)}
+${fieldEd(["desc", "Description Google shows (under 155 letters)", "area"], p, at)}
+${ai ? `<button type="button" id="seo">✨ Let Claude write the Google words</button>` : ""}
+<label class="f"><input type="checkbox" id="hid" style="width:auto"${p.hidden ? " checked" : ""}> Hide from the menu</label>
+<div class="foot"><button type="button" id="pl" ${cur ? "" : "disabled"}>← Move</button><button type="button" id="pr" ${cur < S.pages.length - 1 ? "" : "disabled"}>Move →</button><button type="button" id="pdel" ${S.pages.length > 1 ? "" : "disabled"}>Delete page</button></div></details>
+${p.sections.map((s, si) => secEd(s, si, p.sections.length)).join("") || `<p class="muted">This page is empty. Add a section below.</p>`}
+<label class="f"><span>Add a section to this page</span><select id="newtype"><option value="">+ Choose what to add…</option>${Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${e(t.l)}</option>`).join("")}</select></label>`;
+  $("psd").ontoggle = () => (openPS = $("psd").open);
+  $("hid").onchange = () => { p.hidden = $("hid").checked; changed(true); };
+  $("addpg").onclick = () => { S.pages.push({ id: uid(), nav: "New page", slug: "", seoTitle: "", desc: "", sections: [{ type: "text", heading: "New page", body: "" }] }); cur = S.pages.length - 1; openPS = true; changed(true); preview("top"); };
+  const swap = (d) => { const a = S.pages; [a[cur], a[cur + d]] = [a[cur + d], a[cur]]; cur += d; changed(true); };
+  $("pl").onclick = () => swap(-1);
+  $("pr").onclick = () => swap(1);
+  $("pdel").onclick = () => ask(`Delete the page “${e(p.nav)}”?`, "You can bring it back with Undo.", "Delete page", () => { S.pages.splice(cur, 1); cur = Math.max(0, cur - 1); changed(true); preview("top"); });
+  if ($("seo")) $("seo").onclick = seoWords;
+  $("newtype").onchange = (ev) => {
+    const t = ev.target.value;
+    if (!t) return;
+    const s = { type: t };
+    TYPES[t].f.forEach(([k]) => (s[k] = ""));
+    if (TYPES[t].it) s.items = [];
+    if (t === "contact") { s.heading = "Get in touch"; s.types = "New build\nExtension\nLoft conversion\nRefurbishment\nSmall works\nOther"; }
+    p.sections.push(s);
+    changed(true);
+    $("sec" + (p.sections.length - 1)).scrollIntoView({ block: "start" });
+  };
+}
+/* which object an input belongs to */
+function owner(el) {
+  const d = el.dataset;
+  if (d.scope === "set") return S.settings;
+  if (d.scope === "page") return page();
+  const s = page().sections[+d.s];
+  return d.i != null ? s.items[+d.i] : s;
+}
+function wireFields(root) {
+  root.addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (!el.dataset || !el.dataset.k || el.dataset.img != null) return;
+    owner(el)[el.dataset.k] = el.value;
+    if (el.tagName === "TEXTAREA" && el.scrollHeight > el.clientHeight && el.rows < 14) el.rows++;
+    changed(el.tagName === "SELECT" && root === $("ed"));
+  });
+  root.addEventListener("change", async (ev) => {
+    const el = ev.target;
+    if (el.dataset.img == null || !el.files || !el.files[0]) return;
+    const lab = el.closest(".pick");
+    lab.firstChild.textContent = "Uploading… ";
+    try {
+      const id = await upload(el.files[0]);
+      owner(el)[el.dataset.k] = id;
+      changed(true);
+      if (root !== $("ed")) settingsDlg();
+    } catch (x) { lab.firstChild.textContent = "Couldn't upload – try again "; }
+  });
+  root.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const d = b.dataset, p = page();
+    if (d.go != null) { cur = +d.go; changed(true); preview("top"); }
+    else if (d.ai != null) aiDlg(b.closest(".f").querySelector("[data-k]"), b.closest(".f").querySelector("span").textContent);
+    else if (d.clear != null) { owner(b)[d.k] = ""; changed(true); if (root !== $("ed")) settingsDlg(); }
+    else if (d.mv) { const i = +d.s, j = i + +d.mv, a = p.sections; [a[i], a[j]] = [a[j], a[i]]; changed(true); }
+    else if (d.del != null) ask("Remove this section?", "You can bring it back with Undo.", "Remove", () => { p.sections.splice(+d.s, 1); changed(true); });
+    else if (d.iadd) { const s = p.sections[+d.iadd], o = {}; TYPES[s.type].it.f.forEach(([k]) => (o[k] = "")); s.items.push(o); changed(true); }
+    else if (d.idel != null) { p.sections[+d.s].items.splice(+d.i, 1); changed(true); }
+    else if (d.imv) { const a = p.sections[+d.s].items, i = +d.i; [a[i], a[i - 1]] = [a[i - 1], a[i]]; changed(true); }
+  });
+}
+wireFields($("ed"));
+wireFields($("box"));
+/* photos: made smaller (2000px) before they are kept; a PNG logo stays a PNG so its see-through background is kept */
+async function upload(file) {
+  let blob = file;
+  if (!(file.type === "image/png" && file.size < 1.5e6) && file.type !== "image/svg+xml") {
+    const bm = await createImageBitmap(file);
+    const k = Math.min(1, 2000 / Math.max(bm.width, bm.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+    blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+  }
+  const r = await assets.upload(blob);
+  return r.id;
+}
+
+/* ---------- dialogs ---------- */
+function dlg(html) { $("box").innerHTML = html; $("dlg").hidden = false; const f = $("box").querySelector("textarea,input,button"); if (f) f.focus(); }
+function closeDlg() { $("dlg").hidden = true; $("box").innerHTML = ""; }
+$("dlg").addEventListener("click", (ev) => { if (ev.target === $("dlg")) closeDlg(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("dlg").hidden) closeDlg(); });
+function ask(title, text, yes, fn) {
+  dlg(`<h2>${title}</h2><p>${e(text)}</p><div class="foot"><button type="button" id="no">Cancel</button><button type="button" class="main" id="yes">${e(yes)}</button></div>`);
+  $("no").onclick = closeDlg;
+  $("yes").onclick = () => { closeDlg(); fn(); };
+}
+const aiErr = (x) => x && x.code === "rate_limited" ? "Claude is busy – try again in a minute." : x && (x.code === "not_granted" || x.code === "sampling_disabled") ? "Claude isn't allowed on this page – allow it when asked." : x && x.code === "cancelled" ? "" : "Claude couldn't answer – try again.";
+const RULES = () => `You write website words for ${S.settings.name}. About the business: ${S.settings.about || "a building company"}.
+Rules: UK English. Plain, warm and professional, the way a good local builder talks – no hype, no clichés. Never make up facts, numbers, awards, prices, guarantees, reviews or accreditations: only use what is in the text below or in the business notes above.`;
+function pageText(p) {
+  return p.sections.map((s) => [s.heading, s.sub, s.body, ...(s.items || []).map((x) => [x.q, x.a, x.caption].filter(Boolean).join(" "))].filter(Boolean).join("\n")).join("\n\n").slice(0, 6000);
+}
+function aiDlg(inp, label) {
+  const p = page(), isHead = /heading|sub|seoTitle|caption/.test(inp.dataset.k) || inp.tagName === "INPUT";
+  let ctl = null;
+  dlg(`<h2>✨ Claude: ${e(label)}</h2><p class="muted">Pick what you want, or say it in your own words. Nothing changes until you tap “Use this”.</p>
+<div class="chips">${["Make it better", "Shorter", "Longer", "Friendlier", "More professional", "Write it from scratch"].map((t) => `<button type="button" data-c="${e(t)}">${e(t)}</button>`).join("")}</div>
+<div class="row"><textarea id="own" rows="2" placeholder="Or say what you want, e.g. mention we are FMB members"></textarea><button type="button" class="main" id="go">Ask</button></div>
+<div class="out" id="out" aria-live="polite">${e(inp.value) || "<span class='muted'>(empty)</span>"}</div>
+<div class="foot"><button type="button" id="stop" hidden>Stop</button><button type="button" id="cx">Cancel</button><button type="button" class="main" id="use" disabled>Use this</button></div>`);
+  const run = async (instr) => {
+    if (ctl) ctl.abort();
+    ctl = new AbortController();
+    $("out").textContent = "Thinking…";
+    $("use").disabled = true; $("stop").hidden = false;
+    const prompt = `${RULES()}
+Page: ${p.nav}. Part of the page: ${label}.${isHead ? " This is a heading or short line: keep it under 12 words." : " Separate paragraphs with a blank line."}
+The rest of the page, for context:
+${pageText(p)}
+
+What to do: ${instr}
+The current text (may be empty):
+${inp.value || "(empty)"}
+
+Reply with only the new text – no quotes, no notes, no headings unless asked.`;
+    try {
+      const { text } = await ai(prompt, { signal: ctl.signal, cache: false, onText: ({ text }) => ($("out").textContent = text) });
+      $("out").textContent = text.trim();
+      $("use").disabled = false;
+    } catch (x) { $("out").textContent = (x && x.text) || aiErr(x); if (x && x.text) $("use").disabled = false; }
+    if ($("stop")) $("stop").hidden = true;
+  };
+  $("box").querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => run(b.dataset.c)));
+  $("go").onclick = () => $("own").value.trim() && run($("own").value.trim());
+  $("stop").onclick = () => ctl && ctl.abort();
+  $("cx").onclick = () => { if (ctl) ctl.abort(); closeDlg(); };
+  $("use").onclick = () => {
+    owner(inp)[inp.dataset.k] = $("out").textContent;
+    closeDlg();
+    changed(true);
+    if (inp.dataset.scope === "set") settingsDlg();
+  };
+}
+async function seoWords() {
+  const p = page(), b = $("seo");
+  b.disabled = true; b.textContent = "✨ Writing…";
+  try {
+    const r = await ai.json(`${RULES()}
+Write the words Google shows for this web page: a title (under 60 characters, with the main job and the town or area) and a description (under 155 characters, says what we do and asks them to get in touch).
+Page: ${p.nav}
+${pageText(p)}
+Reply with only JSON: {"seoTitle": "...", "desc": "..."}`, { cache: false });
+    if (r && r.seoTitle) p.seoTitle = String(r.seoTitle).slice(0, 90);
+    if (r && r.desc) p.desc = String(r.desc).slice(0, 220);
+    openPS = true;
+    changed(true);
+  } catch (x) { b.textContent = aiErr(x) || "✨ Let Claude write the Google words"; b.disabled = false; }
+}
+function newPageDlg() {
+  if (!ai) return dlg(`<h2>✨ New page with Claude</h2><p>Claude only works when this page is open on claude.ai.</p><div class="foot"><button type="button" class="main" id="cx">OK</button></div>`), ($("cx").onclick = closeDlg);
+  dlg(`<h2>✨ New page with Claude</h2><p>Say what the page is for. Claude writes a first go using what your website already says – then you change anything and add your photos.</p>
+<textarea id="what" rows="3" placeholder="e.g. Loft conversions in Exmouth and East Devon"></textarea>
+<p class="muted" id="np-st"></p><div class="foot"><button type="button" id="cx">Cancel</button><button type="button" class="main" id="mk">Write the page</button></div>`);
+  let ctl = null;
+  $("cx").onclick = () => { if (ctl) ctl.abort(); closeDlg(); };
+  $("mk").onclick = async () => {
+    const what = $("what").value.trim();
+    if (!what) return;
+    ctl = new AbortController();
+    $("mk").disabled = true; $("np-st").textContent = "Claude is writing your page – this takes up to a minute…";
+    const all = S.pages.map((p) => `## ${p.nav}\n${pageText(p)}`).join("\n\n").slice(0, 12000);
+    try {
+      const r = await ai.json(`${RULES()}
+Write a new page for the website: ${what}
+What the website already says (use these facts; do not repeat them word for word):
+${all}
+
+Reply with only JSON in this shape:
+{"nav": "short menu name", "seoTitle": "under 60 characters", "desc": "under 155 characters",
+ "sections": [
+  {"type": "hero", "heading": "...", "sub": "...", "button": "Get a free estimate"},
+  {"type": "text", "heading": "...", "body": "paragraphs separated by a blank line"},
+  {"type": "imgtext", "heading": "...", "body": "..."},
+  {"type": "faq", "heading": "...", "items": [{"q": "...", "a": "..."}]},
+  {"type": "cta", "heading": "...", "body": "...", "button": "..."}
+ ]}
+Use 4 to 7 sections, only those types, in a sensible order.`, { signal: ctl.signal, cache: false });
+      const contact = S.pages.find((p) => p.sections.some((s) => s.type === "contact"));
+      const secs = (Array.isArray(r && r.sections) ? r.sections : []).filter((s) => s && TYPES[s.type] && s.type !== "contact").slice(0, 10).map((s) => {
+        const o = { type: s.type };
+        TYPES[s.type].f.forEach(([k, , kind]) => (o[k] = kind === "img" || kind === "link" ? "" : String(s[k] ?? "").slice(0, 4000)));
+        if (o.button !== undefined && o.button && contact) o.link = contact.id;
+        if (TYPES[s.type].it) o.items = (Array.isArray(s.items) ? s.items : []).slice(0, 15).map((x) => { const it = {}; TYPES[s.type].it.f.forEach(([k, , kind]) => (it[k] = kind === "img" ? "" : String((x && x[k]) ?? "").slice(0, 2000))); return it; });
+        return o;
+      });
+      if (!secs.length) throw { code: "empty" };
+      const nav = String(r.nav || what).slice(0, 40);
+      S.pages.push({ id: uid(), nav, slug: slugify(nav), seoTitle: String(r.seoTitle || "").slice(0, 90), desc: String(r.desc || "").slice(0, 220), sections: secs });
+      cur = S.pages.length - 1;
+      closeDlg(); changed(true); preview("top");
+    } catch (x) { if ($("np-st")) { $("np-st").textContent = aiErr(x); $("mk").disabled = false; } }
+  };
+}
+$("newpg").onclick = newPageDlg;
+function settingsDlg() {
+  const st = S.settings, at = `data-scope="set"`;
+  dlg(`<h2>⚙ Business details</h2><p class="muted">Used on every page. Changes save as you type.</p>
+${fieldEd(["name", "Business name"], st, at)}
+${fieldEd(["logo", "Logo (a PNG with a see-through background looks best)", "img"], st, at)}
+${fieldEd(["phone", "Phone"], st, at)}
+${fieldEd(["email", "Email"], st, at)}
+${fieldEd(["footer", "Words at the bottom of every page", "area"], st, at)}
+${fieldEd(["about", "About the business, for Claude (what you do, where, how long – Claude only uses facts from here and your pages)", "area"], st, at)}
+<div class="row"><label class="f" style="flex:1"><span>Main colour</span><input type="color" data-k="accent" ${at} value="${e(colour(st.accent, "#7d191c"))}"></label><label class="f" style="flex:1"><span>Top and bottom bar</span><input type="color" data-k="header" ${at} value="${e(colour(st.header, "#4f4a45"))}"></label></div>
+${fieldEd(["domain", "Your website's address"], st, at)}
+${fieldEd(["sitehq", "SiteHQ address (enquiries and visitor counts go here)"], st, at)}
+<div class="foot"><button type="button" class="main" id="cx">Done</button></div>`);
+  $("cx").onclick = closeDlg;
+}
+$("setb").onclick = settingsDlg;
+
+/* ---------- putting it live: one zip file with every page, the photos, and the files Google looks for ---------- */
+function liveDlg() {
+  dlg(`<h2>🚀 Put it live</h2>
+<ol class="steps">
+<li><b>Download your website</b> – one zip file with every page and photo.<br><button type="button" class="main" id="zip"${dl ? "" : " disabled"}>⬇ Download website (zip)</button> <span class="muted" id="zst">${dl ? "" : "Downloading works when this page is open on claude.ai."}</span></li>
+<li><b>Put it online.</b> The easy free way: on a computer, unzip it, open <b>app.netlify.com/drop</b> and drag the folder onto the page. In a minute it's online at a test address – look at it there on your phone first.</li>
+<li><b>Point jebbuilding.co.uk at it.</b> In Netlify, “Add a domain”. It tells you one or two settings to change where your domain name is kept (if you bought it through Squarespace, that's Squarespace › Domains). The padlock (https) is free and comes by itself.</li>
+<li><b>When it all works</b>, cancel the Squarespace <i>website</i> plan – but keep the domain name.</li>
+</ol>
+<p class="warn"><b>Don't touch your email.</b> Only change the website settings (the ones called A and CNAME). Leave anything marked MX alone – that's your email.</p>
+<p>Enquiries from the contact form go straight into SiteHQ (Website enquiries), and visits are counted on “Your website” – nothing extra to set up.</p>
+<p class="muted">Later, when SiteHQ is on its own hosting, a Publish button here will do steps 1–3 for you.</p>
+<div class="foot"><button type="button" id="cx">Close</button></div>`);
+  $("cx").onclick = closeDlg;
+  if (dl) $("zip").onclick = makeZip;
+}
+$("live").onclick = liveDlg;
+function loadZipLib() {
+  if (window.JSZip) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+    s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+function allImages() {
+  const ids = new Set();
+  if (S.settings.logo) ids.add(S.settings.logo);
+  S.pages.forEach((p) => p.sections.forEach((s) => { if (s.img) ids.add(s.img); (s.items || []).forEach((x) => x.img && ids.add(x.img)); }));
+  return [...ids];
+}
+async function makeZip() {
+  const b = $("zip"), st = $("zst");
+  b.disabled = true;
+  try {
+    st.textContent = "Getting ready…";
+    await loadZipLib();
+    const z = new window.JSZip(), names = {}, ids = allImages();
+    const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
+    for (let i = 0; i < ids.length; i++) {
+      st.textContent = `Adding photos ${i + 1} of ${ids.length}…`;
+      const r = await fetch("/_blob/" + encodeURIComponent(ids[i]));
+      if (!r.ok) continue;
+      const bl = await r.blob();
+      names[ids[i]] = `photo-${i + 1}.${ext[bl.type] || "jpg"}`;
+      z.file("images/" + names[ids[i]], bl);
+    }
+    S.pages.forEach((p, i) => z.file(fileOf(i), buildPage(i, "ex", names)));
+    const dom = /^https:\/\/[\w.-]+/.test(S.settings.domain || "") ? S.settings.domain.replace(/\/$/, "") : "";
+    if (dom) {
+      z.file("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${S.pages.map((p, i) => (p.hidden ? "" : `<url><loc>${e(dom + "/" + (i ? fileOf(i) : ""))}</loc></url>\n`)).join("")}</urlset>\n`);
+      z.file("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${dom}/sitemap.xml\n`);
+    }
+    z.file("README.txt", `${S.settings.name} website, made with the JEB website builder on ${new Date().toLocaleDateString("en-GB")}.\nindex.html is the home page. Put the whole folder on any web host (e.g. drag it onto app.netlify.com/drop).\n`);
+    st.textContent = "Making the zip…";
+    const blob = await z.generateAsync({ type: "blob" });
+    await dl.save({ filename: slugify(S.settings.name) + "-website.zip", data: blob });
+    st.textContent = "Done – check your downloads.";
+  } catch (x) { st.textContent = "Couldn't make the download – try again."; }
+  b.disabled = false;
+}
+
+/* ---------- top bar ---------- */
+const setMode = (m) => { mode = m; $("m-pc").classList.toggle("on", m === "pc"); $("m-ph").classList.toggle("on", m === "ph"); fit(); };
+$("m-pc").onclick = () => setMode("pc");
+$("m-ph").onclick = () => setMode("ph");
+const tab = (pv) => { document.body.classList.toggle("show-pv", pv); $("t-pv").classList.toggle("on", pv); $("t-ed").classList.toggle("on", !pv); if (pv) { fit(); preview(true); } };
+$("t-ed").onclick = () => tab(false);
+$("t-pv").onclick = () => tab(true);
+
+if (innerWidth < 600) setMode("ph");
+/* ---------- start ---------- */
+function start(data, note) {
+  if (S) return;
+  S = tidy(data);
+  saved = JSON.stringify(S);
+  status(note || "Saved");
+  renderEditor();
+  preview(true);
+}
+(async () => {
+  const late = setTimeout(() => start(null, "Couldn't open your saved website – changes won't be kept"), 10000);
+  if (!window.claude || !window.claude.use) { clearTimeout(late); return start(null, "Not saved – open it on claude.ai"); }
+  [db, assets, ai, dl] = await Promise.all(["db", "assets", "sample", "downloads"].map((n) => window.claude.use(n).catch(() => null)));
+  if (!db) { clearTimeout(late); return start(null, "Not saved – sign in on claude.ai"); }
+  try {
+    const d = await db.doc(DOC).get();
+    clearTimeout(late);
+    start(d.exists ? d.data() : null, "");
+  } catch (x) { clearTimeout(late); start(null, "Couldn't open your saved website – check your connection"); }
+})();
+}
+</script>
+</body>
+</html>
