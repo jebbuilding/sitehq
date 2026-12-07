@@ -28,7 +28,8 @@ const html='<!doctype html><html><head><meta charset=utf8><meta name=viewport co
  ok(e&&e.job==='Office'&&e.offSite===true&&e.checkIn,'signed in for the day on his timesheet at the Office');
  ok(/Signed in at Office/.test(await p.innerText('#tsi-card')),'the card shows Signed in at Office');
  await p.screenshot({path:'h825-office.png'});
- await p.click('#tsi-out');await p.waitForTimeout(1000);
+  const shut=async()=>{if(await p.evaluate(()=>!document.getElementById('sheet').hidden)){await p.click('#f-cancel').catch(()=>p.keyboard.press('Escape'));await p.waitForTimeout(300);}};
+ await p.click('#tsi-out');await p.waitForTimeout(1000);await shut();
  ok(await p.evaluate(()=>!Object.entries(window.__st).some(([k,v])=>/^sheets\/emp1\/entries\//.test(k)&&v.open)),'Sign out ends it');
  await p.selectOption('#tsi-site','tsi-other');await p.waitForTimeout(300);
  ok(await p.isVisible('#tsi-othn'),'Somewhere else asks where');
@@ -39,8 +40,10 @@ const html='<!doctype html><html><head><meta charset=utf8><meta name=viewport co
  ok(e2&&e2.job==='Training course'&&e2.offSite===true,'signed in at the place he typed');
  ok(/Signed in at Training course/.test(await p.innerText('#tsi-card')),'the card shows it');
  /* the 📍 Sign in tab has them too (James, Dec 2026: "its not giving me other options for sign in") */
- await p.click('#tsi-out').catch(()=>{});await p.waitForTimeout(800);
+ await p.waitForSelector('#tsi-out',{timeout:4000}).then(()=>p.click('#tsi-out')).catch(()=>{});await p.waitForTimeout(800);await shut();
  await p.evaluate(()=>{window.__S.tab='signin';window.render()});await p.waitForTimeout(500);
+ for(let i=0;i<3&&await p.locator('#si-tout,#si-out').count();i++){await p.click('#si-tout,#si-out');await p.waitForTimeout(800);await shut();await p.evaluate(()=>window.render());await p.waitForTimeout(300);}
+ ok(await p.locator('#si-in').count()===1,'signed out, the tab offers Sign in now');
  const o2=await p.$$eval('#ci-site optgroup[label="Not on a site"] option',o=>o.map(x=>x.value));
  ok(['Office','Yard','Merchant run'].every(v=>o2.includes(v))&&await p.locator('#ci-site option[value=__other]').count()===1,'the 📍 Sign in tab lists Office, Yard, Merchant run and Other (type it in)');
  await p.selectOption('#ci-site','Yard');await p.screenshot({path:'h825-tab.png'});
