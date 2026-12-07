@@ -27,6 +27,15 @@ function tsiDist(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const tsiSites = () => (S.sites || []).filter((x) => x.name && !x.archived);
+/* not on a site (James, Dec 2026: "why cant i put into sigin that im office or something like that"): signing in at
+   the office, the yard or out collecting – it counts on the timesheet like any day, with no site induction, and the
+   place is kept as the day's job (entries.job / signins.site) with offSite: true on a timesheet day */
+const TSI_OFF = [
+  ["Office", "🏢 Office"],
+  ["Yard", "🏗 Yard"],
+  ["Merchant run", "🚚 Merchant run / collecting"],
+];
+const tsiOffPlace = (site) => !tsiSites().some((x) => x.name === site);
 /* the nearest site with a map pin, and how far */
 function tsiNearest() {
   if (!tsiPos || tsiPos.lat == null) return null;
@@ -56,9 +65,10 @@ const tsiDone = () =>
     .pop();
 /* signing in at a site for the first time: its site induction first, then signed in (James, Nov 2026: "everytime
    someone starts at a new job by geo position in signin make them take the induction") */
-const tsiIn0 = (site) => (tsiTs() ? checkInAt(site) : SIGNIN.signIn(site));
+const tsiIn0 = (site) =>
+  tsiTs() ? checkInAt(site, tsiOffPlace(site) ? { offSite: true } : {}) : SIGNIN.signIn(site);
 const tsiIn = async (site) => {
-  const ind = !ownerMode() && indFor(site);
+  const ind = !ownerMode() && !tsiOffPlace(site) && indFor(site);
   if (ind && !myInd(ind)) {
     toast("First time at " + siteLabel(site) + " – do the site induction, then you're signed in");
     openInduction(ind, false, 0, async () => {
@@ -116,13 +126,13 @@ function tsiCardHtml() {
   else {
     const n = tsiNearest();
     const sites = tsiSites().map((x) => x.name);
-    const pick = `<label class="tsi-pick" for="tsi-site">Or choose the site<select id="tsi-site"><option value="">Choose…</option>${sites.map((s) => `<option value="${esc(s)}"${n && s === n.site ? " selected" : ""}>${esc(siteLabel(s))}</option>`).join("")}</select></label>`;
+    const pick = `<label class="tsi-pick" for="tsi-site">Or choose the site<select id="tsi-site"><option value="">Choose…</option>${sites.length ? `<optgroup label="Sites">${sites.map((s) => `<option value="${esc(s)}"${n && s === n.site ? " selected" : ""}>${esc(siteLabel(s))}</option>`).join("")}</optgroup>` : ""}<optgroup label="Not on a site">${TSI_OFF.map(([v, t]) => `<option value="${esc(v)}">${t}</option>`).join("")}<option value="tsi-other">✏️ Somewhere else…</option></optgroup></select></label><div class="tsi-oth" id="tsi-oth" hidden><label for="tsi-othn">Where are you?<input id="tsi-othn" maxlength="60" placeholder="e.g. Training course, Hire shop"></label><button type="button" class="btn primary nl-wide" id="tsi-othb">Sign in there</button></div>`;
     if (n && n.d <= TSI_NEAR_M)
       body = `<div class="tsi-st"><span class="who">📡 You're at</span>${siteHeadHtml(n.site)}<span class="who">${Math.round(n.d)} m away</span></div>
         <button type="button" class="btn primary nl-wide" id="tsi-in" data-site="${esc(n.site)}">📍 Sign in at ${esc(siteLabel(n.site))}</button>${pick}`;
     else if (!tsiPos || tsiAsking) body = `<div class="who">📡 Finding where you are…</div>${pick}`;
     else
-      body = `<div class="who">${tsiPos.err === "denied" ? "📡 Location is turned off for this app – choose the site instead." : tsiPos.err ? "📡 Couldn't find where you are – choose the site instead." : "📡 You're not at one of our sites yet – choose it below."}</div>${pick}<button type="button" class="btn nl-wide" id="tsi-again">📡 Try again</button>`;
+      body = `<div class="who">${tsiPos.err === "denied" ? "📡 Location is turned off for this app – choose the site instead." : tsiPos.err ? "📡 Couldn't find where you are – choose the site instead." : "📡 You're not at one of our sites – choose the site below, or Office, Yard or somewhere else."}</div>${pick}<button type="button" class="btn nl-wide" id="tsi-again">📡 Try again</button>`;
   }
   const dn = !open && tsiDone();
   if (dn && !dn.ot)
@@ -142,7 +152,24 @@ function tsiWire() {
     $("tsi-site").onchange = async () => {
       const s = $("tsi-site").value;
       if (!s) return;
+      if (s === "tsi-other") {
+        $("tsi-oth").hidden = false;
+        $("tsi-othn").focus();
+        return;
+      }
+      $("tsi-oth").hidden = true;
       await tsiIn(s);
+      tsiRefresh();
+    };
+  if ($("tsi-othb"))
+    $("tsi-othb").onclick = async () => {
+      const v = $("tsi-othn").value.trim();
+      if (!v) {
+        toast("Type where you are first");
+        return;
+      }
+      $("tsi-othb").disabled = true;
+      await tsiIn(v);
       tsiRefresh();
     };
   if ($("tsi-out"))

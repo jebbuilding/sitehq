@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 394 files, 7685 KB, 174549 lines.
-- 3420 names declared at the top level (the shared scope); 1661 of them are used by a file other than the one that declares them.
+- 394 files, 7687 KB, 174576 lines.
+- 3422 names declared at the top level (the shared scope); 1661 of them are used by a file other than the one that declares them.
 - 4127 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 341 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -1637,7 +1637,7 @@ TRADES' LOOK: the trades' app in the new look – a Today page, five buttons alo
 
 TRADES' SIGN IN BY LOCATION: on Today and Sites, the phone finds the site you're at and signs you in with one tap
 
-- 181 lines, 7.9 KB. Declares 17 names, 3 used elsewhere.
+- 208 lines, 9.4 KB. Declares 19 names, 3 used elsewhere.
 - **Used elsewhere:** `tsiCardHtml` (1), `tsiSitesTop` (1), `tsiWire` (1)
 - **Uses names from 8 files:** `core/helpers.js` (5), `safety/site-inductions.js` (3), `core/state.js` (2), `sites/job-details.js` (2), `sites/sign-in-book.js` (2), `timesheets/time.js` (2), `core/tabs-week.js` (1), `timesheets/overtime.js` (1)
 - **Used by 2 files**

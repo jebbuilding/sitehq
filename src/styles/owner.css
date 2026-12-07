@@ -349,3 +349,4 @@ body.nl-on input,body.nl-on select,body.nl-on textarea{border-radius:12px}
 /* ✍️ Write a report: the pick list at the top of Reports (owner/reports-home.js) */
 .rep-wl{display:block;font-weight:600;margin:4px 0 10px}
 .rep-wl select{min-height:44px;margin-top:4px}
+.tsi-oth{margin-top:10px;display:flex;flex-direction:column;gap:8px}.tsi-oth[hidden]{display:none}
