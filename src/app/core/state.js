@@ -2,6 +2,7 @@
 import { addDays, iso, monday, store } from "./helpers.js";
 import { acMySites } from "../people/access.js";
 import { isPolDoc } from "../safety/policies-insurance.js";
+import { docSeen } from "../sites/doc-visibility.js";
 import { same } from "../sites/project-pages.js";
 export {
   RAW,
@@ -108,11 +109,7 @@ function applyGone() {
     S.docs = (RAW.docs || [])
       .concat(RAW.privDocs || [])
       .filter(
-        (d) =>
-          !isPolDoc(d) &&
-          !siteGone(d.site) &&
-          !holdHid(d.site) &&
-          (S.owner || !(d.who || []).length || (d.who || []).includes(S.me)),
+        (d) => !isPolDoc(d) && !siteGone(d.site) && !holdHid(d.site) && (S.owner || docSeen(d)),
       );
     S.policies = (RAW.docs || []).filter(isPolDoc);
   }

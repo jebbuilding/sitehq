@@ -1,5 +1,6 @@
 /* ================= QUICK COSTING: a simple costing sheet for smaller jobs – lines in, everything totalled, then the estimate ================= */
 import { apField } from "../clients/address-parts.js";
+import { clPostLines } from "../clients/stages-planner.js";
 import { $, esc, gbp, store, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -101,9 +102,7 @@ function qcsClient(D, c) {
   D.client = c.name || "";
   D.cPhone = c.phone || "";
   D.cEmail = c.email || "";
-  D.cAddr = [String(c.address || "").replace(/\s*\n\s*/g, ", "), c.postcode]
-    .filter(Boolean)
-    .join(", ");
+  D.cAddr = clPostLines(c).join(", ");
 }
 /* the list: on 📐 Estimating */
 function qcsListHtml() {

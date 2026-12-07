@@ -197,6 +197,7 @@ function jprOpen(c0) {
       type: "estimate",
       clientId: c.id,
       client: c.name || "",
+      business: c.business || "",
       email: c.email || "",
       address: [String(c.address || "").replace(/\s*,\s*/g, "\n"), c.postcode]
         .filter(Boolean)

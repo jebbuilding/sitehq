@@ -46,7 +46,7 @@ function clConCard(x) {
   return `<div class="clcon"><b>${esc(x.name || "Contact")}</b>${x.role ? ` <span class="who">${esc(x.role)}</span>` : ""}<div class="clconl">${x.phone ? `<a href="tel:${esc(t)}">📞 ${esc(x.phone)}</a><a href="sms:${esc(t)}">💬 Text</a>` : ""}${x.email ? `<a href="mailto:${esc(x.email)}">✉ ${esc(x.email)}</a>` : ""}</div></div>`;
 }
 function clMainHtml(c) {
-  return `<div class="flabel" style="margin-top:10px">Main contact</div><div class="clcons">${clConCard({ name: c.name, role: "Main contact", phone: c.phone, email: c.email })}</div>`;
+  return `${c.business ? `<div class="flabel" style="margin-top:10px">Business</div><div class="clcon"><b>🏢 ${esc(c.business)}</b></div>` : ""}<div class="flabel" style="margin-top:10px">Main contact</div><div class="clcons">${clConCard({ name: c.name, role: c.contactRole ? c.contactRole + " · main contact" : "Main contact", phone: c.phone, email: c.email })}</div>`;
 }
 function clContactsHtml(c) {
   const cs = (c.contacts || []).filter((x) => x.name || x.phone || x.email);

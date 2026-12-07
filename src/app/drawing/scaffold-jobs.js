@@ -808,6 +808,7 @@ async function scfToEst(k, name, meta) {
             date: iso(new Date()),
             clientId: c ? c.id : "",
             client: c ? c.name : "",
+            business: c ? c.business || "" : "",
             email: c ? c.email || "" : "",
             address: c ? [c.address, c.postcode].filter(Boolean).join("\n") : "",
             title: "Scaffolding" + (name ? " – " + name : ""),

@@ -12,7 +12,7 @@ import { BIN_DAYS, binDelete, binIsImg } from "../owner/deleted-items.js";
 import { allTeam, nameOf, teamIds } from "../owner/owner.js";
 import { viewRa } from "../safety/rams.js";
 import { sigPad } from "../safety/site-inductions.js";
-import { cdmShare, docMove } from "./doc-visibility.js";
+import { cdmShare, docMove, docWhoTag } from "./doc-visibility.js";
 import { siteLabel } from "./job-details.js";
 import { empSitesView, plansView0 } from "./trade-sites.js";
 export {
@@ -61,7 +61,7 @@ function signStatus(d) {
 function docRow(d, owner) {
   const s = !owner && d.cat === "rams" ? mySign(d.id) : null;
   return `<div class="entry doc" data-d="${esc(d.id)}">${owner ? `<label class="dpick" title="Select"><input type="checkbox" class="d-pick" aria-label="Select ${esc(d.title || d.fileName || "document")}"></label>` : ""}<div class="main">
-    <div class="job"><span class="tag ${d.cat === "plans" ? "day" : d.cat === "rams" ? "bad" : ""}">${esc(catName(d.cat))}</span>${s ? '<span class="tag ok">Signed</span>' : ""}${d._priv ? '<span class="tag" title="Only you can see this">🔒 Only me</span>' : ""}${(d.who || []).length && !d._priv ? `<span class="tag" title="${esc(d.who.map(nameOf).join(", "))}">👤 ${d.who.length} trade${d.who.length === 1 ? "" : "s"}</span>` : ""}${d.clientShared ? '<span class="tag" title="Sent to the client portal">🏡 Client</span>' : ""}${esc(d.title || d.fileName)}</div>
+    <div class="job"><span class="tag ${d.cat === "plans" ? "day" : d.cat === "rams" ? "bad" : ""}">${esc(catName(d.cat))}</span>${s ? '<span class="tag ok">Signed</span>' : ""}${d._priv ? '<span class="tag" title="Only you can see this">🔒 Only me</span>' : ""}${!d._priv ? docWhoTag(d) : ""}${d.clientShared ? '<span class="tag" title="Sent to the client portal">🏡 Client</span>' : ""}${esc(d.title || d.fileName)}</div>
     <div class="sub">${esc(siteLabel(d.site) || "General")}${docPath(d) ? " › " + esc(docPath(d).split("/").join(" › ")) : ""} · ${esc(d.fileName || "")}${d.size ? ` · ${fsize(d.size)}` : ""} · added ${stamp(d.uploaded)}</div>
     ${owner && d.cat === "rams" && RAMS_SIGN ? signStatus(d) : ""}
     ${s ? `<div class="sub">You signed this on ${stamp(s.signedAt)}</div>` : ""}

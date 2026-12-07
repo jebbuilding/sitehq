@@ -168,7 +168,7 @@ async function sdReceiptPdf(d, i) {
   const M = 25;
   let y = 68;
   doc.setTextColor(20, 20, 20);
-  [d.client]
+  [d.client, d.business]
     .concat(String(d.address || "").split(/\s*\n\s*/))
     .filter(Boolean)
     .forEach((t) => {

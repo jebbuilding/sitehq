@@ -9,6 +9,7 @@ import { EST } from "./enquiry-steps.js";
 import { gdprAfterSave, gdprFormHtml, gdprFormRead, gdprFormWire } from "./gdpr-consent.js";
 import { JBN } from "./job-notes.js";
 import { CKW } from "./known-warn.js";
+import { mjEdit } from "./more-jobs.js";
 import { ptCl } from "./portal.js";
 import { VISIT_REMIND_MIN, cfVisitBook, cfVisitRead, viewClient } from "./quick-enquiry.js";
 import { clientPdf } from "./record-pdf.js";
@@ -51,6 +52,7 @@ export {
   clAddNote,
   clInitials,
   clList,
+  clNewJobFor,
   clStage,
   newEnquiryFor,
   nmParts,
@@ -244,7 +246,7 @@ function newEnquiryFor() {
           (b.onclick = () => {
             const c = cls.find((x) => x.id === b.dataset.id);
             closeForm();
-            setTimeout(() => openClientForm(c, "enquiry"), 120);
+            setTimeout(() => clNewJobFor(c), 120);
           }),
       );
   };
@@ -255,6 +257,19 @@ function newEnquiryFor() {
     setTimeout(() => openClientForm(null), 120);
   };
   $("f-save").hidden = true;
+}
+/* a new enquiry for someone already in the address book (James, Dec 2026: "i need to be able to add another job for
+   someone who may already have a job as that have different job information"): if they've a job on already, it's
+   another job for them (their first one is left as it is), otherwise the enquiry starts on their record */
+const clHasLiveJob = (c) =>
+  !!c &&
+  !["contact", "done", "lost"].includes(c.stage) &&
+  !!(c.work || c.desc || c.quote || c.jobName);
+function clNewJobFor(c) {
+  if (clHasLiveJob(c)) {
+    toast(c.name + " already has a job on – this adds another one");
+    mjEdit(c, null, true);
+  } else openClientForm(c, "enquiry");
 }
 /* New enquiry for someone already known: show or hide their details (name, phone, address, keys…) in the same form */
 function cfShowCon(on) {
@@ -339,7 +354,7 @@ function openClientForm(c, mode) {
   openSheet(
     `<h3 id="sheettitle">${conOnly ? (ed ? "Edit client details" : "New client – details") : enqOnly ? (fresh ? "New enquiry" : "Edit enquiry") + (c.name ? " – " + esc(c.name) : "") : ed ? "Edit client" : "New enquiry"}</h3>
     ${enqOnly ? `<div class="cf-sum"><button type="button" class="btn" id="cf-showcon" aria-expanded="false">✎ Edit / add details</button></div>` : ""}
-    ${enqOnly ? `<div class="who" style="margin-bottom:6px">👤 ${esc([c.name, c.phone || c.email, [String(c.address || "").replace(/\s*\n\s*/g, ", "), c.postcode].filter(Boolean).join(" ")].filter(Boolean).join(" · "))}</div>` : ""}
+    ${enqOnly ? `<div class="who" style="margin-bottom:6px">👤 ${esc([c.business, c.name, c.phone || c.email, [String(c.address || "").replace(/\s*\n\s*/g, ", "), c.postcode].filter(Boolean).join(" ")].filter(Boolean).join(" · "))}</div>` : ""}
     ${conOnly && !ed ? `<div class="who" style="margin-bottom:6px">Just their contact details for your address book. Add an enquiry whenever they ask for a job – from their page, tap <b>📝 New enquiry</b>.</div>` : ""}
     ${conOnly ? "" : EST.html()}
     <div id="cf-top" class="cfsec cf-top" ${conOnly ? "hidden" : ""}>
@@ -356,12 +371,14 @@ function openClientForm(c, mode) {
       )
       .join("")}</div>
     </div>
+    <!-- commercial: the business name, at the top near the name and address (James, Dec 2026) -->
+    <div id="cf-bizbox" class="cf-biz" ${(fresh ? "" : c.clientType || "") === "commercial" || c.business ? "" : "hidden"}><label for="cf-biz">🏢 Business name<span class="who">Goes at the top of their address on estimates and invoices.</span><input id="cf-biz" maxlength="100" autocomplete="organization" value="${esc(c.business || "")}" placeholder="e.g. Exe Valley Care Homes Ltd"></label></div>
     <div id="cf-consec" class="cfsec" ${enqOnly ? "hidden" : ""}>
     <div class="flabel" style="margin-top:4px">Main contact</div>
     <datalist id="nm-titles">${NM_TITLES.filter((t) => t !== "Mr and Mrs")
       .map((t) => `<option value="${esc(t)}">`)
       .join("")}</datalist>
-    <div class="cfcon cfmain" id="cf-main">${nmInputs("cfm", nmParts(c), "Client")}<div class="grid2"><input id="cf-phone" type="tel" maxlength="30" placeholder="Phone" value="${esc(c.phone || "")}" aria-label="Phone"><input id="cf-email" type="email" maxlength="120" placeholder="Email" value="${esc(c.email || "")}" aria-label="Email"></div></div>
+    <div class="cfcon cfmain" id="cf-main">${nmInputs("cfm", nmParts(c), "Client")}<label for="cf-role" id="cf-rolebox" class="cf-role" ${(fresh ? "" : c.clientType || "") === "commercial" || c.contactRole ? "" : "hidden"}>Their position in the company<input id="cf-role" maxlength="80" autocomplete="organization-title" value="${esc(c.contactRole || "")}" placeholder="e.g. Facilities Manager"></label><div class="grid2"><input id="cf-phone" type="tel" maxlength="30" placeholder="Phone" value="${esc(c.phone || "")}" aria-label="Phone"><input id="cf-email" type="email" maxlength="120" placeholder="Email" value="${esc(c.email || "")}" aria-label="Email"></div></div>
     ${!ed ? CKW.boxHtml() : ""}
     <div class="flabel" style="margin-top:4px">Other contacts <span class="who">(partner, tenant, letting agent, site contact…)</span></div>
     <div id="cf-contacts"></div><button type="button" class="btn" id="cf-addc" style="align-self:flex-start">+ Add another contact</button>
@@ -487,6 +504,8 @@ function openClientForm(c, mode) {
         email: $("cf-email").value.trim(),
         address: $("cf-addr").value.trim(),
         addr: apRead("cf"),
+        business: $("cf-bizbox") && !$("cf-bizbox").hidden ? $("cf-biz").value.trim() : "",
+        contactRole: $("cf-rolebox") && !$("cf-rolebox").hidden ? $("cf-role").value.trim() : "",
         postcode: $("cf-pc").value.trim().toUpperCase(),
         jobName: $("cf-jn") ? $("cf-jn").value.trim().replace(/\s+/g, " ") : c.jobName || "",
         clientType: $("cf-ctype")
@@ -761,6 +780,11 @@ function openClientForm(c, mode) {
             .querySelectorAll("button")
             .forEach((x) => x.setAttribute("aria-pressed", "false"));
           b.setAttribute("aria-pressed", String(on));
+          /* commercial: ask for the business name and the contact's position */
+          const com = on && b.dataset.v === "commercial";
+          $("cf-bizbox").hidden = !com;
+          $("cf-rolebox").hidden = !com;
+          if (com && !$("cf-biz").value) $("cf-biz").focus();
         }),
     );
   if (visOn) vdWire($("cf-vdiary"), "cf-vd", "cf-vt", "cf-vlen");

@@ -20,7 +20,35 @@ import { indFor } from "../safety/site-inductions.js";
 import { goSite } from "./go-site.js";
 import { siteFull, siteLabel } from "./job-details.js";
 import { same } from "./project-pages.js";
-export { cdmShare, docFolders, docMove, drawShare, hsView };
+export { cdmShare, docFolders, docMove, docSeen, docWhoTag, drawShare, hsView };
+/* James (Dec 2026): "allow me to hide a document in sites from trades allow managers to see it still": a document's who
+   can hold DOC_MGR – then anyone set as a Manager in Setup › People & access sees it, and no other trade does */
+const DOC_MGR = "@managers";
+const docIsMgr = (uid) =>
+  ((((S.settings || {}).access || {}).office || {}).people || {})[uid] === "manager";
+/* can this trade see a site document? */
+function docSeen(d) {
+  const w = (d && d.who) || [];
+  return !w.length || w.includes(S.me) || (w.includes(DOC_MGR) && docIsMgr(S.me));
+}
+/* the tag on a document in the owner's list */
+function docWhoTag(d) {
+  const w = (d.who || []).filter((x) => x !== DOC_MGR);
+  return (
+    ((d.who || []).includes(DOC_MGR)
+      ? '<span class="tag" title="Hidden from the trades – your managers see it">👔 Managers</span>'
+      : "") +
+    (w.length
+      ? '<span class="tag" title="' +
+        esc(w.map(nameOf).join(", ")) +
+        '">👤 ' +
+        w.length +
+        " trade" +
+        (w.length === 1 ? "" : "s") +
+        "</span>"
+      : "")
+  );
+}
 const docFolders = (site, cat) => {
   const set = new Set();
   (S.docs || [])
@@ -76,8 +104,9 @@ function audienceHtml(cur, site) {
   const cid = cur.clientId || (sc && sc.id) || "";
   return `<div class="flabel">Who can see it? <span class="who">(tick as many as you like. Nothing ticked = only you)</span></div>
     <label class="tick"><input type="checkbox" id="au-all" ${cur.all ? "checked" : ""}> <span>👷 All trades on the site</span></label>
-    <label class="tick"><input type="checkbox" id="au-some" ${!cur.all && (cur.who || []).length ? "checked" : ""}> <span>👤 Only the trades I pick</span></label>
-    <div id="au-list" class="aulist" ${!cur.all && (cur.who || []).length ? "" : "hidden"}>${tids.map((id) => `<label class="tick"><input type="checkbox" class="au-t" value="${esc(id)}" ${(cur.who || []).includes(id) ? "checked" : ""}> <span>${esc(nameOf(id))}</span></label>`).join("") || '<div class="who">No trades on the app yet.</div>'}</div>
+    <label class="tick"><input type="checkbox" id="au-mgr" ${!cur.all && (cur.who || []).includes(DOC_MGR) ? "checked" : ""}> <span>👔 Managers – hidden from the trades, but anyone you've made a Manager (Setup › People &amp; access) still sees it</span></label>
+    <label class="tick"><input type="checkbox" id="au-some" ${!cur.all && (cur.who || []).some((x) => x !== DOC_MGR) ? "checked" : ""}> <span>👤 Only the trades I pick</span></label>
+    <div id="au-list" class="aulist" ${!cur.all && (cur.who || []).some((x) => x !== DOC_MGR) ? "" : "hidden"}>${tids.map((id) => `<label class="tick"><input type="checkbox" class="au-t" value="${esc(id)}" ${(cur.who || []).includes(id) ? "checked" : ""}> <span>${esc(nameOf(id))}</span></label>`).join("") || '<div class="who">No trades on the app yet.</div>'}</div>
     <label class="tick"><input type="checkbox" id="au-cl" ${cur.client ? "checked disabled" : ""}> <span>🏡 The client, in their portal${cur.client ? " (already sent)" : ""}</span></label>
     <div id="au-clbox" hidden><label>Client<select id="au-cid">${cls.map((c) => `<option value="${esc(c.id)}" ${c.id === cid ? "selected" : ""}>${esc(c.name)}${c.site ? " · " + esc(siteFull(c.site)) : ""}</option>`).join("")}</select></label><label class="tick"><input type="checkbox" id="au-ask"> <span>✍ Ask them to sign / approve it (the signed copy is filed here automatically)</span></label></div>
     <div class="who" id="au-sum"></div>`;
@@ -90,7 +119,10 @@ function audienceWire() {
       cl = $("au-cl").checked;
     const parts = [];
     if (a) parts.push("all the trades on the site");
-    else if (sm && n) parts.push(n + " trade" + (n === 1 ? "" : "s"));
+    else {
+      if ($("au-mgr").checked) parts.push("your managers");
+      if (sm && n) parts.push(n + " trade" + (n === 1 ? "" : "s"));
+    }
     if (cl) parts.push("the client");
     $("au-sum").textContent =
       "Who will see it: you" + (parts.length ? ", " + parts.join(", ") : " only") + ".";
@@ -98,8 +130,13 @@ function audienceWire() {
   $("au-all").onchange = () => {
     if ($("au-all").checked) {
       $("au-some").checked = false;
+      $("au-mgr").checked = false;
       $("au-list").hidden = true;
     }
+    sum();
+  };
+  $("au-mgr").onchange = () => {
+    if ($("au-mgr").checked) $("au-all").checked = false;
     sum();
   };
   $("au-some").onchange = () => {
@@ -116,10 +153,11 @@ function audienceWire() {
 }
 const audienceVal = () => {
   const all = $("au-all").checked;
-  const who =
+  const who = (
     !all && $("au-some").checked
       ? [...document.querySelectorAll(".au-t:checked")].map((c) => c.value)
-      : [];
+      : []
+  ).concat(!all && $("au-mgr").checked ? [DOC_MGR] : []);
   return {
     all,
     who,
@@ -377,7 +415,7 @@ function hsView() {
         list
           .map(
             (d) =>
-              `<div class="hsmade" data-d="${esc(d.id)}"><span><b>${esc(d.title || d.fileName)}</b><br><span class="who">${d.uploaded ? esc(ukDate(iso(new Date(d.uploaded)))) : ""} · ${d._priv ? "🔒 Only me" : "👷 Trades can see"}${d.signedRecord ? " · ✍ Signed by the client" : ""}${cdmSignState(d)}</span></span><button type="button" class="btn hm-open">Open</button>${cdm ? '<button type="button" class="btn hm-share">Share</button>' : ""}<button type="button" class="linkdanger hm-del">Delete</button></div>`,
+              `<div class="hsmade" data-d="${esc(d.id)}"><span><b>${esc(d.title || d.fileName)}</b><br><span class="who">${d.uploaded ? esc(ukDate(iso(new Date(d.uploaded)))) : ""} · ${d._priv ? "🔒 Only me" : (d.who || []).includes(DOC_MGR) && d.who.length === 1 ? "👔 Managers only" : "👷 Trades can see"}${d.signedRecord ? " · ✍ Signed by the client" : ""}${cdmSignState(d)}</span></span><button type="button" class="btn hm-open">Open</button>${cdm ? '<button type="button" class="btn hm-share">Share</button>' : ""}<button type="button" class="linkdanger hm-del">Delete</button></div>`,
           )
           .join("")
       : `<div class="who" style="margin-top:8px">Nothing ${cdm ? "made" : "saved"} for this site yet.</div>`;

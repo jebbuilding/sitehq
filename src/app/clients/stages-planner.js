@@ -18,6 +18,7 @@ export {
   clNextPlan,
   clPlanListHtml,
   clPlans,
+  clPostLines,
   clStepsHtml,
   wireClSteps,
 };
@@ -78,6 +79,14 @@ function clAddrLines(c) {
   if (pc && !parts.some((p) => p.toUpperCase().replace(/\s+/g, "") === pc.replace(/\s+/g, "")))
     parts.push(pc);
   return parts;
+}
+/* the address for a letter, estimate or invoice: a business's name on top (James, Dec 2026: "allow me to include
+   business name that also go at the top of the address") */
+function clPostLines(c) {
+  const L = clAddrLines(c),
+    b = String(c.business || "").trim();
+  if (b && !L.some((x) => x.toLowerCase() === b.toLowerCase())) L.unshift(b);
+  return L;
 }
 function clAddr(c) {
   return [c.address && c.address.split("\n").join(", "), c.postcode].filter(Boolean).join(", ");

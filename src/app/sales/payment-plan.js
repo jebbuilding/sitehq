@@ -213,6 +213,7 @@ async function pplInvoice(e, sid) {
       date: iso(new Date()),
       clientId: e.clientId || "",
       client: e.client,
+      business: e.business || "",
       email: e.email || "",
       address: e.address || "",
       title: e.title || "",

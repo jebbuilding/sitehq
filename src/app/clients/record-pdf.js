@@ -167,6 +167,11 @@ async function clientPdf(c, btn, o) {
   kv("Client", c.name);
   kv("Phone", c.phone);
   kv("Email", c.email);
+  if (c.business)
+    kv(
+      "Business",
+      c.business + (c.contactRole ? " – " + (c.name || "") + ", " + c.contactRole : ""),
+    );
   kv("Property address", [c.address, c.postcode].filter(Boolean).join("\n"));
   (c.contacts || []).forEach((x, i) =>
     kv(

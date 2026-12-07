@@ -327,7 +327,9 @@ function clDetailsBox(c) {
   const tel = String(c.phone || "").replace(/\s+/g, "");
   const lines = clAddrLines(c);
   return `<div class="card cldet"><div class="flabel" style="margin:0 0 6px">👤 Client details</div>
+    ${c.business ? `<div class="cldet-row"><span class="who">Business</span><b>🏢 ${esc(c.business)}</b></div>` : ""}
     <div class="cldet-row"><span class="who">Name</span><b>${esc(c.name || "")}</b></div>
+    ${c.contactRole ? `<div class="cldet-row"><span class="who">Position</span><span>${esc(c.contactRole)}</span></div>` : ""}
     <div class="cldet-row"><span class="who">Phone</span>${tel ? `<a href="tel:${esc(tel)}">📞 ${esc(c.phone)}</a>` : '<span class="who">Not added</span>'}</div>
     <div class="cldet-row"><span class="who">Email</span>${c.email ? `<a href="mailto:${esc(c.email)}" class="cldet-mail">✉ ${esc(c.email)}</a>` : '<span class="who">Not added</span>'}</div>
     <div class="cldet-row"><span class="who">Address</span>${lines.length ? `<span class="cldet-addr">${lines.map(esc).join("<br>")}</span>` : '<span class="who">Not added</span>'}</div></div>`;

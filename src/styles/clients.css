@@ -364,3 +364,4 @@ textarea.jbn-text{width:100%;min-height:42vh;font-size:16px;line-height:1.5;resi
 .trp-up{position:relative;overflow:hidden}
 .trp-up input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .trp-ph{padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:72px;height:72px;background:#fff}.trp-ph img{width:100%;height:100%;object-fit:cover}
+.cf-biz[hidden],.cf-role[hidden]{display:none}

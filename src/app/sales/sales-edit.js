@@ -221,6 +221,7 @@ function sdEdit(d0) {
       <label for="sd-client">Name<input id="sd-client" maxlength="120" value="${esc(d.client || "")}" placeholder="e.g. Mrs A Smith"></label>
       <label for="sd-email">Email<input id="sd-email" type="email" maxlength="120" value="${esc(d.email || "")}"></label>
     </div>
+    <label for="sd-biz">Business name (optional)<span class="who">For a commercial client – printed under their name, at the top of the address.</span><input id="sd-biz" maxlength="100" autocomplete="organization" value="${esc(d.business || "")}" placeholder="e.g. Exe Valley Care Homes Ltd"></label>
     ${apField("Address", d.address || "", { id: "sd-addr", sep: "\n" })}
     <div class="grid2">
       <label for="sd-title">Re: (the job)<input id="sd-title" maxlength="120" value="${esc(d.title || "")}" placeholder="e.g. Rear extension"></label>
@@ -327,6 +328,7 @@ function sdEdit(d0) {
       date: $("sd-date").value || iso(new Date()),
       clientId: $("sd-cl") ? $("sd-cl").value : d.clientId || "",
       client: $("sd-client").value.trim(),
+      business: $("sd-biz") ? $("sd-biz").value.trim() : d.business || "",
       email: $("sd-email").value.trim(),
       address: $("sd-addr").value.trim(),
       title: $("sd-title").value.trim(),
@@ -592,6 +594,7 @@ function sdEdit(d0) {
       $("sd-lines").innerHTML = fl.lines.map((l, i) => sdLineRow(l, i, set)).join("");
       if (!$("sd-client").value) {
         $("sd-client").value = e.client || "";
+        $("sd-biz").value = e.business || "";
         $("sd-addr").value = e.address || "";
         $("sd-email").value = e.email || "";
         $("sd-title").value = e.title || "";
@@ -627,6 +630,7 @@ function sdEdit(d0) {
       const c = clients.find((x) => x.id === $("sd-cl").value);
       if (!c) return;
       $("sd-client").value = c.name || "";
+      $("sd-biz").value = c.business || "";
       $("sd-email").value = c.email || "";
       $("sd-addr").value = [String(c.address || "").replace(/\s*,\s*/g, "\n"), c.postcode]
         .filter(Boolean)
@@ -1062,6 +1066,7 @@ function sdToInvoice(e) {
           date: iso(new Date()),
           clientId: e.clientId || "",
           client: e.client,
+          business: e.business || "",
           email: e.email || "",
           address: e.address || "",
           title: e.title || "",

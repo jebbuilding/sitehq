@@ -113,6 +113,7 @@ function cmyWire(c) {
       type,
       clientId: c.id,
       client: c.name || "",
+      business: c.business || "",
       address: [c.address, c.postcode].filter(Boolean).join("\n"),
       email: c.email || "",
       site: c.site || clientSites(c)[0] || "",

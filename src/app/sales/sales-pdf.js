@@ -350,7 +350,9 @@ async function sdPdf(d) {
   };
   head();
   ink();
-  const addrLines = [d.client].concat(String(d.address || "").split(/\s*\n\s*/)).filter(Boolean);
+  const addrLines = [d.client, d.business]
+    .concat(String(d.address || "").split(/\s*\n\s*/))
+    .filter(Boolean);
   if (est) {
     addrLines.forEach((t) => para(t, { gap: 0, lh: 4.9 }));
     y += 4.3;

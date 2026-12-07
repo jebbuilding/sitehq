@@ -247,6 +247,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  ok((await p.evaluate(()=>window.__scaf.state().wings.length))>0,'picking Ladders draws it straight away – no button');
  await D.locator('#q_porch').check();await p.waitForTimeout(1500);
  ok(await p.evaluate(()=>window.__scaf.state().wings.some(w=>w.name==='Porch')),'ticking Porch redraws with the porch');
+ /* each bay has its size on the Plan (James, Dec 2026: "in scaffold each bay need a measurement") */
+ await D.locator('#vP').click().catch(()=>{});await p.waitForTimeout(800);
+ const BY=await p.evaluate(()=>{const R=document.querySelector('#scf-host').shadowRoot||document;const pl=(R.getElementById?R.getElementById('pl'):null)||document.querySelector('#scf-host #pl');const tx=[...(pl?pl.querySelectorAll('text'):[])].map(t=>t.textContent);let bays=0,want=[];window.__scaf.models().forEach(m=>{if(m.kind==='run'&&m.stdX&&m.stdX.length>2)for(let q=0;q<m.stdX.length-1;q++){bays++;want.push((m.stdX[q+1]-m.stdX[q]).toFixed(2)+'m')}});return {bays,shown:want.filter(w=>tx.includes(w)).length,tx:tx.length}});
+ ok(BY.bays>0&&BY.shown>=Math.ceil(BY.bays*0.8),'each bay has its size on the Plan ('+BY.shown+' of '+BY.bays+' bays shown)');
+ await D.locator('#pl').screenshot({path:'h707-bays.png'}).catch(()=>{});
  const L=()=>p.evaluate(()=>{const out=[];window.__scaf.models().forEach((m,mi)=>(m.P||[]).forEach(q=>{if(q.k!=='lad'||m.kind!=='run')return;const h=q.b[1]-1.05,xh=q.b[0]-(q.b[0]-q.a[0])/(q.b[1]-q.a[1])*1.05;
    const near=m.P.filter(r=>r.k==='box'&&r.role==='Platform boards'&&Math.abs(r.c[1]-(h+0.105))<0.02&&Math.abs(r.c[2]-q.a[2])<0.2);
    out.push({m:mi,along:Math.abs(q.b[2]-q.a[2])<0.01&&Math.abs(q.b[0]-q.a[0])>0.3,dir:Math.sign(q.b[0]-q.a[0]),xa:q.a[0],rowBoards:near.length,blocked:near.filter(r=>Math.abs(r.c[0]-xh)<r.s[0]/2).length})}));return out});

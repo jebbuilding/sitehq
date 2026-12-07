@@ -95,11 +95,11 @@ function srFind(q) {
       });
   });
   (S.clients || []).forEach((c) => {
-    if (hit(c.name, c.address, c.postcode, c.phone, c.email, c.site))
+    if (hit(c.name, c.business, c.address, c.postcode, c.phone, c.email, c.site))
       out.push({
         k: "client",
         label: c.name || "Client",
-        sub: [c.address, c.postcode, c.phone].filter(Boolean).join(" · "),
+        sub: [c.business, c.address, c.postcode, c.phone].filter(Boolean).join(" · "),
         go: () => {
           closeViewer();
           viewClient(c);

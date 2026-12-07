@@ -2067,6 +2067,8 @@ function scfEngine(R, host) {
       all,
       boarded,
       liftWarn,
+      // SiteHQ: where the standards are along the run, for each bay's size on the Plan
+      stdX: stdX.slice(),
       w,
       din,
       dout,
@@ -6490,7 +6492,7 @@ function scfEngine(R, host) {
         });
         if (s * TS > 12 && b.type !== "troof") {
           const c = toW(b, [(m.x0 + m.x1) / 2, 0, (m.d0 + m.d1) / 2]);
-          g += `<text x="${PX(c[0])}" y="${PZ(c[2]) + 4}" text-anchor="middle" font-size="${11 * TS}" font-weight="600" fill="${col}" paint-order="stroke" stroke="var(--sheet)" stroke-width="3">${esc(b.name || TYPEN[b.type])}</text>`;
+          g += `<text x="${PX(c[0])}" y="${PZ(c[2]) + 4}" text-anchor="middle" font-size="${11 * TS}" font-weight="600" fill="${col}" paint-order="stroke" stroke="var(--sheet)" stroke-width="3">${esc(b.name || TYPEN[b.type])}${showD && b.type === "run" && m.stdX && m.stdX.length > 2 ? " · " + (m.x1 - m.x0 - 0.9).toFixed(2) + "m" : ""}</text>`;
         }
         g += "</g>";
       });
@@ -6515,7 +6517,7 @@ function scfEngine(R, host) {
     if (showD) {
       const fs = 12 * TS,
         DC = "#1f4e79",
-        DIM = (A, B, off, lab, ref) => {
+        DIM = (A, B, off, lab, ref, k = 1) => {
           const ax = PX(A[0]),
             ay = PZ(A[1]),
             bx = PX(B[0]),
@@ -6544,7 +6546,7 @@ function scfEngine(R, host) {
             my = (p1[1] + p2[1]) / 2;
           const tk = (p) =>
             `<line x1="${p[0] - (ux + nx) * t}" y1="${p[1] - (uy + ny) * t}" x2="${p[0] + (ux + nx) * t}" y2="${p[1] + (uy + ny) * t}" stroke="${DC}" stroke-width="1.6"/>`;
-          return `<g pointer-events="none"><line x1="${ax + nx * o * 0.15}" y1="${ay + ny * o * 0.15}" x2="${p1[0] + nx * Math.sign(o) * 5}" y2="${p1[1] + ny * Math.sign(o) * 5}" stroke="${DC}" stroke-width=".8"/><line x1="${bx + nx * o * 0.15}" y1="${by + ny * o * 0.15}" x2="${p2[0] + nx * Math.sign(o) * 5}" y2="${p2[1] + ny * Math.sign(o) * 5}" stroke="${DC}" stroke-width=".8"/><line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${DC}" stroke-width="1.1"/>${tk(p1)}${tk(p2)}<text x="${mx}" y="${my}" dy="${-fs * 0.35}" transform="rotate(${ra} ${mx} ${my})" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${DC}" paint-order="stroke" stroke="var(--sheet)" stroke-width="${3 + TS}">${lab}</text></g>`;
+          return `<g pointer-events="none"><line x1="${ax + nx * o * 0.15}" y1="${ay + ny * o * 0.15}" x2="${p1[0] + nx * Math.sign(o) * 5}" y2="${p1[1] + ny * Math.sign(o) * 5}" stroke="${DC}" stroke-width=".8"/><line x1="${bx + nx * o * 0.15}" y1="${by + ny * o * 0.15}" x2="${p2[0] + nx * Math.sign(o) * 5}" y2="${p2[1] + ny * Math.sign(o) * 5}" stroke="${DC}" stroke-width=".8"/><line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${DC}" stroke-width="1.1"/>${tk(p1)}${tk(p2)}<text x="${mx}" y="${my}" dy="${-fs * k * 0.35}" transform="rotate(${ra} ${mx} ${my})" text-anchor="middle" font-size="${fs * k}" font-weight="700" fill="${DC}" paint-order="stroke" stroke="var(--sheet)" stroke-width="${3 + TS}">${lab}</text></g>`;
         };
       const mm = (v) => (v >= 10 ? v.toFixed(1) + "m" : v.toFixed(2) + "m"),
         gap = Math.max(16, fs * 1.6);
@@ -6584,7 +6586,24 @@ function scfEngine(R, host) {
           C = toW(b, [xb, 0, inn]),
           BC = toW(b, [(xa + xb) / 2, 0, (out + inn) / 2]),
           bc = [BC[0], BC[2]];
-        g += DIM([A[0], A[2]], [B[0], B[2]], gap, mm(xb - xa), bc);
+        const bays = b.type === "run" && m.stdX && m.stdX.length > 2;
+        // with each bay sized, the run's length goes with its name instead (one line of sizes is easier to read)
+        if (!bays) g += DIM([A[0], A[2]], [B[0], B[2]], gap, mm(xb - xa), bc);
+        // SiteHQ (James, Dec 2026: "in scaffold each bay need a measurement"): each bay's length, standard to standard,
+        // along the run's outside face
+        if (bays)
+          for (let q = 0; q < m.stdX.length - 1; q++) {
+            const P = toW(b, [m.stdX[q], 0, m.d1]),
+              Q = toW(b, [m.stdX[q + 1], 0, m.d1]);
+            g += DIM(
+              [P[0], P[2]],
+              [Q[0], Q[2]],
+              gap * 0.45,
+              mm(m.stdX[q + 1] - m.stdX[q]),
+              bc,
+              0.85,
+            );
+          }
         if (b.type !== "run" || s * (out - inn) > fs * 2.2)
           g += DIM([B[0], B[2]], [C[0], C[2]], gap * 0.7, mm(out - inn), bc);
       });

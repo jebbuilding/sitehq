@@ -213,6 +213,7 @@ function jfView(j, ctx) {
       type,
       clientId: j.clientId || "",
       client: (c && c.name) || j.client || "",
+      business: (c && c.business) || "",
       email: (c && c.email) || "",
       address: c
         ? [String(c.address || "").replace(/\s*,\s*/g, "\n"), c.postcode].filter(Boolean).join("\n")

@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 394 files, 7687 KB, 174576 lines.
-- 3422 names declared at the top level (the shared scope); 1661 of them are used by a file other than the one that declares them.
-- 4127 file-to-file dependencies (file A uses at least one name from file B).
+- 394 files, 7693 KB, 174685 lines.
+- 3429 names declared at the top level (the shared scope); 1665 of them are used by a file other than the one that declares them.
+- 4130 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 341 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -323,7 +323,7 @@ CLIENT CHOICES: the client picks finishes in their portal within an allowance; o
 
 CLIENT MONEY: every estimate, variation and invoice for a client, on their page, job by job
 
-- 122 lines, 6.2 KB. Declares 4 names, 2 used elsewhere.
+- 123 lines, 6.2 KB. Declares 4 names, 2 used elsewhere.
 - **Used elsewhere:** `cmyHtml` (1), `cmyWire` (1)
 - **Uses names from 10 files:** `sales/sales-calc.js` (7), `core/helpers.js` (4), `core/state.js` (2), `clients/address-book.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `sales/sales-edit.js` (1), `sales/variations.js` (1), `sites/job-details.js` (1), `sites/project-pages.js` (1)
 - **Used by 1 files**
@@ -332,9 +332,9 @@ CLIENT MONEY: every estimate, variation and invoice for a client, on their page,
 
 CLIENTS (owner only, stored in the private todos collection as kind:"client")
 
-- 1048 lines, 47 KB. Declares 18 names, 12 used elsewhere.
-- **Used elsewhere:** `saveClient` (20), `clStage` (16), `clAddNote` (5), `openClientForm` (5), `CL_STAGES` (4), `CL_WORK` (3), `clList` (3), `newEnquiryFor` (2), `nmParts` (2), `nmSortKey` (2), `CL_SOURCE` (1), `clInitials` (1)
-- **Uses names from 38 files:** `core/sheet.js` (6), `photos/photos.js` (6), `core/helpers.js` (5), `clients/address-parts.js` (4), `clients/gdpr-consent.js` (4), `clients/quick-enquiry.js` (4), `core/state.js` (3), `files/files.js` (3), `sites/maps-pins.js` (3), `clients/source-pick.js` (2), `files/outbox.js` (2), `photos/quick-camera.js` (2), `chat/chat.js` (1), `clients/documents.js` (1), `clients/enquiry-draft.js` (1), `clients/enquiry-heat.js` (1), `clients/enquiry-house.js` (1), `clients/enquiry-steps.js` (1), `clients/job-notes.js` (1), `clients/known-warn.js` (1), `clients/portal.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/room-survey.js` (1), `clients/site-check.js` (1), `clients/visit-diary.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `drawing/paving.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/storage.js` (1), `sites/w3w.js` (1), `survey/door-window-survey.js` (1), `survey/glass-colours.js` (1), `survey/wood-samples.js` (1)
+- 1072 lines, 49 KB. Declares 20 names, 13 used elsewhere.
+- **Used elsewhere:** `saveClient` (20), `clStage` (16), `clAddNote` (5), `CL_STAGES` (4), `openClientForm` (4), `CL_WORK` (3), `clList` (3), `newEnquiryFor` (2), `nmParts` (2), `nmSortKey` (2), `CL_SOURCE` (1), `clInitials` (1), `clNewJobFor` (1)
+- **Uses names from 39 files:** `core/sheet.js` (6), `photos/photos.js` (6), `core/helpers.js` (5), `clients/address-parts.js` (4), `clients/gdpr-consent.js` (4), `clients/quick-enquiry.js` (4), `core/state.js` (3), `files/files.js` (3), `sites/maps-pins.js` (3), `clients/source-pick.js` (2), `files/outbox.js` (2), `photos/quick-camera.js` (2), `chat/chat.js` (1), `clients/documents.js` (1), `clients/enquiry-draft.js` (1), `clients/enquiry-heat.js` (1), `clients/enquiry-house.js` (1), `clients/enquiry-steps.js` (1), `clients/job-notes.js` (1), `clients/known-warn.js` (1), `clients/more-jobs.js` (1), `clients/portal.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/room-survey.js` (1), `clients/site-check.js` (1), `clients/visit-diary.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `drawing/paving.js` (1), `drawing/scaffold-jobs.js` (1), `drawing/worktop-designer.js` (1), `safety/training.js` (1), `sites/job-details.js` (1), `sites/storage.js` (1), `sites/w3w.js` (1), `survey/door-window-survey.js` (1), `survey/glass-colours.js` (1), `survey/wood-samples.js` (1)
 - **Used by 36 files**
 
 ### `clients/documents.js`
@@ -450,9 +450,9 @@ KNOWN CLIENT WARNING: New enquiry says when the person is already in the address
 MORE JOBS: a client with more than one job on the go – each with its own stage, estimate and site
 
 - 158 lines, 8.6 KB. Declares 4 names, 2 used elsewhere.
-- **Used elsewhere:** `mjEdit` (2), `mjHas` (2)
+- **Used elsewhere:** `mjEdit` (3), `mjHas` (2)
 - **Uses names from 12 files:** `clients/clients.js` (4), `core/sheet.js` (4), `clients/job-top.js` (3), `core/helpers.js` (3), `clients/source-pick.js` (2), `core/state.js` (2), `clients/address-book.js` (1), `clients/address-parts.js` (1), `clients/quick-enquiry.js` (1), `files/outbox.js` (1), `sites/job-details.js` (1), `sites/project-pages.js` (1)
-- **Used by 4 files**
+- **Used by 5 files**
 
 ### `clients/neighbours.js`
 
@@ -503,7 +503,7 @@ PROPERTY INFO: a client's services and access – stop cock, meters, fuse boards
 
 quick enquiry: a few details + the visit time, into the planner, with a reminder an hour before
 
-- 852 lines, 40 KB. Declares 12 names, 8 used elsewhere.
+- 854 lines, 40 KB. Declares 12 names, 8 used elsewhere.
 - **Used elsewhere:** `viewClient` (27), `quickEnquiry` (3), `VISIT_REMIND_MIN` (2), `cfVisitBook` (1), `cfVisitRead` (1), `initQuickEnquiry` (1), `viewClientAs` (1), `visitToPhone` (1)
 - **Uses names from 61 files:** `core/helpers.js` (8), `clients/address-book.js` (6), `clients/stages-planner.js` (6), `clients/clients.js` (4), `core/sheet.js` (4), `core/state.js` (4), `files/files.js` (4), `clients/address-parts.js` (3), `clients/job-top.js` (3), `clients/portal.js` (3), `sites/job-details.js` (3), `clients/client-money.js` (2), `clients/documents.js` (2), `clients/gdpr-consent.js` (2), `clients/sketches.js` (2), `core/viewer.js` (2), `owner/deleted-items.js` (2), `sites/maps-pins.js` (2), `chat/chat.js` (1), `clients/address-book-jobs.js` (1), `clients/before-after.js` (1), `clients/callbacks.js` (1), `clients/card-send.js` (1), `clients/enquiry-house.js` (1), `clients/handover.js` (1), `clients/job-notes.js` (1), `clients/keys-log.js` (1), `clients/more-jobs.js` (1), `clients/neighbours.js` (1), `clients/pre-visit-ask.js` (1), `clients/property-info.js` (1), `clients/record-pdf.js` (1), `clients/referrals.js` (1), `clients/reviews.js` (1), `clients/room-survey.js` (1), `clients/site-check.js` (1), `clients/test-report.js` (1), `clients/visit-diary.js` (1), `clients/web-enquiries.js` (1), `clients/weekly-update.js` (1), `core/quiet-hours.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/delete-client-site.js` (1), `planner/board.js` (1), `planner/diary.js` (1), `planner/plan-remind.js` (1), `planner/views.js` (1), `purchasing/samples.js` (1), `safety/training.js` (1), `sales/costing-sheet.js` (1), `sales/job-file.js` (1), `sales/job-pricing.js` (1), `sales/job-review.js` (1), `sales/quick-costing.js` (1), `sales/side-by-side.js` (1), `sites/go-site.js` (1), `sites/project-pages.js` (1), `survey/door-window-survey.js` (1), `survey/glass-order.js` (1)
 - **Used by 30 files**
@@ -512,7 +512,7 @@ quick enquiry: a few details + the visit time, into the planner, with a reminder
 
 CLIENT RECORD → PDF
 
-- 565 lines, 18 KB. Declares 1 names, 1 used elsewhere.
+- 570 lines, 18 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `clientPdf` (2)
 - **Uses names from 15 files:** `core/helpers.js` (6), `clients/clients.js` (2), `drawing/paving.js` (2), `files/files.js` (2), `clients/address-book.js` (1), `clients/documents.js` (1), `clients/portal.js` (1), `clients/quick-enquiry.js` (1), `core/company-names.js` (1), `core/state.js` (1), `drawing/trade-drawings.js` (1), `photos/photos.js` (1), `safety/site-inductions.js` (1), `sales/letterhead-setup.js` (1), `sites/project-pages.js` (1)
 - **Used by 2 files**
@@ -593,10 +593,10 @@ HOW THEY FOUND YOU: the enquiry's drop-down, with the firm's own choices added t
 
 CLIENT STAGES <-> PLANNER
 
-- 266 lines, 11 KB. Declares 11 names, 8 used elsewhere.
-- **Used elsewhere:** `clAddr` (24), `clAddPlan` (3), `clAddrLines` (1), `clNextPlan` (1), `clPlanListHtml` (1), `clPlans` (1), `clStepsHtml` (1), `wireClSteps` (1)
+- 275 lines, 12 KB. Declares 12 names, 9 used elsewhere.
+- **Used elsewhere:** `clAddr` (24), `clAddPlan` (3), `clAddrLines` (1), `clNextPlan` (1), `clPlanListHtml` (1), `clPlans` (1), `clPostLines` (1), `clStepsHtml` (1), `wireClSteps` (1)
 - **Uses names from 12 files:** `core/helpers.js` (9), `core/sheet.js` (4), `clients/clients.js` (2), `clients/quick-enquiry.js` (2), `sites/job-details.js` (2), `clients/review-ask.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/outbox.js` (1), `planner/board.js` (1), `planner/diary.js` (1)
-- **Used by 26 files**
+- **Used by 27 files**
 
 ### `clients/test-report.js`
 
@@ -818,9 +818,9 @@ SPELL CHECK on every typing box (phone's own UK English checker)
 
 STATE
 
-- 133 lines, 4.4 KB. Declares 17 names, 15 used elsewhere.
+- 130 lines, 4.3 KB. Declares 17 names, 15 used elsewhere.
 - **Used elsewhere:** `S` (315), `ownerMode` (101), `siteNames` (45), `isArchivedSite` (13), `liveSite` (8), `inWeek` (7), `clActive` (6), `docRef` (5), `equipOf` (5), `RAW` (5), `applyGone` (3), `archivedSites` (3), `siteGone` (3), `weekDays` (3), `siteOnHold` (1)
-- **Uses names from 4 files:** `core/helpers.js` (4), `people/access.js` (1), `safety/policies-insurance.js` (1), `sites/project-pages.js` (1)
+- **Uses names from 5 files:** `core/helpers.js` (4), `people/access.js` (1), `safety/policies-insurance.js` (1), `sites/doc-visibility.js` (1), `sites/project-pages.js` (1)
 - **Used by 318 files**
 
 ### `core/tabs-week.js`
@@ -1088,7 +1088,7 @@ ROOM SKETCH: draw a room by hand, straighten it, measure it, make it to scale
 
 SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a plan, in 3D and as elevations, the parts list, picking list and client PDFs
 
-- 10029 lines, 388 KB. Declares 3 names, 3 used elsewhere.
+- 10048 lines, 389 KB. Declares 3 names, 3 used elsewhere.
 - **Used elsewhere:** `SCF_CSS` (1), `SCF_HTML` (1), `scfEngine` (1)
 - **Uses names from 0 files:** none
 - **Used by 1 files**
@@ -1097,7 +1097,7 @@ SCAFFOLD DESIGNER: James's scaffold designer – the building and scaffold on a 
 
 SCAFFOLD JOBS: the scaffold designer on each job – opening it, one design saved per job, the firm's scaffold settings
 
-- 845 lines, 37 KB. Declares 28 names, 6 used elsewhere.
+- 846 lines, 37 KB. Declares 28 names, 6 used elsewhere.
 - **Used elsewhere:** `scfDesign` (2), `scfHome` (2), `scfAll` (1), `scfBlank` (1), `scfForClient` (1), `scfOther` (1)
 - **Uses names from 21 files:** `core/helpers.js` (5), `files/files.js` (4), `files/in-app-files.js` (4), `sales/sales-calc.js` (4), `core/state.js` (3), `drawing/scaffold-designer.js` (3), `sales/letterhead-setup.js` (3), `photos/photos.js` (2), `sites/project-pages.js` (2), `core/company-names.js` (1), `core/viewer.js` (1), `drawing/house-render.js` (1), `drawing/trade-drawings.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `purchasing/orders.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 6 files**
@@ -2420,7 +2420,7 @@ KIT PHOTO: a photo of each van, digger, trailer and machine, shown with its chec
 
 POLICIES & INSURANCE
 
-- 330 lines, 15 KB. Declares 9 names, 3 used elsewhere.
+- 334 lines, 15 KB. Declares 9 names, 3 used elsewhere.
 - **Used elsewhere:** `isPolDoc` (1), `myPolTodo` (1), `policiesView` (1)
 - **Uses names from 12 files:** `core/helpers.js` (6), `core/sheet.js` (4), `core/state.js` (3), `files/files.js` (3), `files/outbox.js` (2), `owner/company-details.js` (2), `owner/owner.js` (2), `safety/expiry-dates.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `safety/company-docs.js` (1)
 - **Used by 2 files**
@@ -2807,7 +2807,7 @@ JOB COSTS: what each job costs, what's been charged and the profit; cost-plus jo
 
 JOB FILE: every document, plan, price and photo for a job, in folders, tied to the client
 
-- 320 lines, 15 KB. Declares 11 names, 6 used elsewhere.
+- 321 lines, 15 KB. Declares 11 names, 6 used elsewhere.
 - **Used elsewhere:** `jfSave` (5), `jfFolderName` (4), `jfFor` (4), `JF_FOLDERS` (2), `jfOpen` (2), `jfOpenClient` (2)
 - **Uses names from 15 files:** `core/helpers.js` (7), `sales/sales-calc.js` (7), `core/sheet.js` (4), `files/files.js` (2), `sales/sales-edit.js` (2), `clients/clients.js` (1), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/state.js` (1), `core/viewer.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `safety/training.js` (1), `sales/job-pricing.js` (1)
 - **Used by 9 files**
@@ -2816,7 +2816,7 @@ JOB FILE: every document, plan, price and photo for a job, in folders, tied to t
 
 JOB PRICING: one page to price a job – what it is, every price from suppliers and trades, then the estimate
 
-- 354 lines, 18 KB. Declares 11 names, 3 used elsewhere.
+- 355 lines, 18 KB. Declares 11 names, 3 used elsewhere.
 - **Used elsewhere:** `jprOpen` (2), `jprCosts` (1), `jprCounts` (1)
 - **Uses names from 15 files:** `core/sheet.js` (5), `core/helpers.js` (4), `sales/est-docs.js` (2), `sales/job-file.js` (2), `sales/sales-calc.js` (2), `clients/stages-planner.js` (1), `core/state.js` (1), `core/viewer.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `safety/training.js` (1), `sales/drawing-qty.js` (1), `sales/estimating.js` (1), `sales/sales-edit.js` (1)
 - **Used by 3 files**
@@ -2879,7 +2879,7 @@ PAY PLAN: how the client will pay, on the estimate – deposit, stages, the bala
 
 PAYMENT PLAN: an estimate paid in percentages – deposit, stages, final – each one a tap to invoice
 
-- 252 lines, 11 KB. Declares 11 names, 4 used elsewhere.
+- 253 lines, 11 KB. Declares 11 names, 4 used elsewhere.
 - **Used elsewhere:** `pplHtml` (1), `pplRows` (1), `pplTermsText` (1), `pplWire` (1)
 - **Uses names from 7 files:** `sales/sales-calc.js` (11), `core/helpers.js` (6), `core/sheet.js` (4), `sales/variations.js` (4), `core/state.js` (1), `files/outbox.js` (1), `sales/sales-edit.js` (1)
 - **Used by 3 files**
@@ -2906,9 +2906,9 @@ PRICE LESSONS: what finished jobs say about your prices – labour and materials
 
 QUICK COSTING: a simple costing sheet for smaller jobs – lines in, everything totalled, then the estimate
 
-- 451 lines, 20 KB. Declares 21 names, 5 used elsewhere.
+- 450 lines, 20 KB. Declares 21 names, 5 used elsewhere.
 - **Used elsewhere:** `qcsClient` (1), `qcsForClient` (1), `qcsForSite` (1), `qcsListHtml` (1), `qcsListWire` (1)
-- **Uses names from 11 files:** `core/helpers.js` (5), `sales/sales-calc.js` (4), `core/state.js` (2), `core/viewer.js` (2), `sales/side-by-side.js` (2), `clients/address-parts.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
+- **Uses names from 12 files:** `core/helpers.js` (5), `sales/sales-calc.js` (4), `core/state.js` (2), `core/viewer.js` (2), `sales/side-by-side.js` (2), `clients/address-parts.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `sales/sales-edit.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1)
 - **Used by 4 files**
 
 ### `sales/quote-watch.js`
@@ -2951,7 +2951,7 @@ SALES WORD IMPORT: bring in an estimate written in Word (client, number, wording
 
 SALES EDIT: one estimate or invoice, full screen – client, lines with amounts and VAT, totals
 
-- 1150 lines, 53 KB. Declares 9 names, 3 used elsewhere.
+- 1155 lines, 53 KB. Declares 9 names, 3 used elsewhere.
 - **Used elsewhere:** `sdEdit` (13), `sdPayment` (1), `sdToInvoice` (1)
 - **Uses names from 23 files:** `sales/sales-calc.js` (27), `core/helpers.js` (7), `core/sheet.js` (4), `sales/pay-plan.js` (3), `sales/sales-sign.js` (3), `core/viewer.js` (2), `drawing/scaffold-jobs.js` (2), `sales/est-docs.js` (2), `sales/job-file.js` (2), `sales/payment-plan.js` (2), `sales/sales-pdf.js` (2), `sales/terms-setup.js` (2), `clients/address-parts.js` (1), `clients/room-survey.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `owner/company-details.js` (1), `purchasing/orders.js` (1), `sales/est-files.js` (1), `sales/est-layout.js` (1), `sales/est-preview.js` (1), `sales/quote-watch.js` (1), `sales/sales-email.js` (1)
 - **Used by 13 files**
@@ -2969,7 +2969,7 @@ SALES EMAIL: send an estimate, invoice or statement as an email with its PDF att
 
 SALES PDF: estimates as a letter on the letterhead, invoices with totals, VAT and CIS
 
-- 892 lines, 32 KB. Declares 10 names, 6 used elsewhere.
+- 894 lines, 32 KB. Declares 10 names, 6 used elsewhere.
 - **Used elsewhere:** `sdImgData` (12), `sdHeadLines` (5), `sdLongDate` (5), `sdPdf` (4), `sdSavePdf` (1), `sdVatNo` (1)
 - **Uses names from 11 files:** `sales/sales-calc.js` (16), `core/helpers.js` (4), `sales/letterhead-setup.js` (4), `files/in-app-files.js` (2), `core/state.js` (1), `owner/company-details.js` (1), `photos/photos.js` (1), `safety/site-inductions.js` (1), `sales/payment-plan.js` (1), `sales/sales-settings.js` (1), `sales/terms-setup.js` (1)
 - **Used by 15 files**
@@ -3113,10 +3113,10 @@ SITE DOCUMENT FOLDERS: sub-folders for a site's plans, RAMS and specs – open t
 
 who can see a site document or drawing, and which folder it lives in
 
-- 464 lines, 22 KB. Declares 12 names, 5 used elsewhere.
-- **Used elsewhere:** `cdmShare` (1), `docFolders` (1), `docMove` (1), `drawShare` (1), `hsView` (1)
+- 502 lines, 24 KB. Declares 16 names, 7 used elsewhere.
+- **Used elsewhere:** `cdmShare` (1), `docFolders` (1), `docMove` (1), `docSeen` (1), `docWhoTag` (1), `drawShare` (1), `hsView` (1)
 - **Uses names from 21 files:** `core/helpers.js` (6), `core/state.js` (5), `core/sheet.js` (4), `safety/rams-maker.js` (3), `core/fields.js` (2), `owner/owner.js` (2), `safety/cdm.js` (2), `sites/job-details.js` (2), `clients/address-book.js` (1), `clients/portal.js` (1), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `files/attachment-picker.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `safety/cdm-rams.js` (1), `safety/site-inductions.js` (1), `sites/go-site.js` (1), `sites/project-pages.js` (1)
-- **Used by 4 files**
+- **Used by 5 files**
 
 ### `sites/drawing-compare.js`
 
@@ -3214,7 +3214,7 @@ PLANS & SPECS
 
 - 327 lines, 15 KB. Declares 15 names, 12 used elsewhere.
 - **Used elsewhere:** `docPath` (4), `DOC_CATS` (3), `RAMS_SIGN` (3), `docRow` (2), `docSite` (2), `mySign` (2), `openSign` (2), `unsignedRams` (2), `wireDocs` (2), `catName` (1), `docPickBar` (1), `plansView` (1)
-- **Uses names from 16 files:** `core/sheet.js` (6), `core/helpers.js` (5), `core/state.js` (3), `owner/deleted-items.js` (3), `owner/owner.js` (3), `core/viewer.js` (2), `files/in-app-files.js` (2), `sites/doc-visibility.js` (2), `sites/trade-sites.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `files/files.js` (1), `files/outbox.js` (1), `safety/rams.js` (1), `safety/site-inductions.js` (1), `sites/job-details.js` (1)
+- **Uses names from 16 files:** `core/sheet.js` (6), `core/helpers.js` (5), `core/state.js` (3), `owner/deleted-items.js` (3), `owner/owner.js` (3), `sites/doc-visibility.js` (3), `core/viewer.js` (2), `files/in-app-files.js` (2), `sites/trade-sites.js` (2), `core/company-names.js` (1), `core/tabs-week.js` (1), `files/files.js` (1), `files/outbox.js` (1), `safety/rams.js` (1), `safety/site-inductions.js` (1), `sites/job-details.js` (1)
 - **Used by 12 files**
 
 ### `sites/project-pages.js`

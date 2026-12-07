@@ -15,6 +15,9 @@ export { isPolDoc, myPolTodo, policiesView };
 const POL_CATS = {
   policy: "Company policies",
   insurance: "Insurance",
+  /* James (Dec 2026): "in polices and insurance add in useful documents" – a folder of his own for anything handy
+     (licences, certificates, guides, the waste carrier licence…) */
+  useful: "Useful documents",
   companydoc: "Other company documents",
   folder: "Folder",
 };
@@ -23,6 +26,7 @@ function polFolders() {
   const out = [
     ["policy", "Company policies"],
     ["insurance", "Insurance"],
+    ["useful", "Useful documents"],
   ];
   const extra = [
     ...new Set(

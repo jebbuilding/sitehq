@@ -1,5 +1,5 @@
 /* ================= KNOWN CLIENT WARNING: New enquiry says when the person is already in the address book ================= */
-import { clStage, openClientForm } from "./clients.js";
+import { clNewJobFor, clStage } from "./clients.js";
 import { $, esc } from "../core/helpers.js";
 import { closeForm } from "../core/sheet.js";
 import { S } from "../core/state.js";
@@ -92,7 +92,7 @@ const CKW = (() => {
             const c = (S.clients || []).find((x) => x.id === b.dataset.id);
             if (!c) return;
             closeForm();
-            setTimeout(() => openClientForm(c, "enquiry"), 120);
+            setTimeout(() => clNewJobFor(c), 120);
           }),
       );
       box.querySelectorAll(".ckw-no").forEach(
