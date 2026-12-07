@@ -9,6 +9,7 @@ import { openFile } from "../files/in-app-files.js";
 import { newId, submitJob } from "../files/outbox.js";
 import { companyCard, wireCompany } from "../owner/company-details.js";
 import { nameOf, teamIds } from "../owner/owner.js";
+import { BRG } from "./building-regs.js";
 import { CDOCS } from "./company-docs.js";
 import { daysTo, dueTagN } from "./expiry-dates.js";
 export { isPolDoc, myPolTodo, policiesView };
@@ -75,7 +76,7 @@ function policiesView() {
     const shown = folders.filter(([k]) => owner || list.some((d) => polFolderKey(d) === k));
     $("main").innerHTML = `${
       owner
-        ? `<div class="actions"><button class="btn primary" id="pol-add" type="button">+ Upload documents</button><button class="btn" id="pol-nf" type="button">+ New folder</button></div>`
+        ? `<div class="actions"><button class="btn primary" id="pol-add" type="button">+ Upload documents</button><button class="btn" id="pol-nf" type="button">+ New folder</button><button class="btn" id="pol-brg" type="button">📘 Building regulations</button></div>`
         : todo.length
           ? `<div class="notice warn">Please read ${todo.length === 1 ? "1 document" : todo.length + " documents"}. Open the folder marked in red.</div>`
           : ""
@@ -105,6 +106,7 @@ function policiesView() {
       );
     if ($("pol-add")) $("pol-add").onclick = () => openPolicyUpload();
     if ($("pol-nf")) $("pol-nf").onclick = openPolFolder;
+    if ($("pol-brg")) $("pol-brg").onclick = () => BRG.open();
     return;
   }
   const fl = folders.find((f) => f[0] === cur)[1],

@@ -265,11 +265,45 @@ const clHasLiveJob = (c) =>
   !!c &&
   !["contact", "done", "lost"].includes(c.stage) &&
   !!(c.work || c.desc || c.quote || c.jobName);
+/* James (Dec 2026): "i have a client that i do work for and private works for him but its not allowing me to add him
+   twice as just takes his address back to his home … I need to be able to add them even when they have the same email
+   and phone number". So picking someone already known asks what this is: a job at another address (on their record,
+   its own site), a new enquiry on their record (only when they've no job on), or a separate client with the same name,
+   phone and email filled in (e.g. his business and his own home). */
 function clNewJobFor(c) {
-  if (clHasLiveJob(c)) {
-    toast(c.name + " already has a job on – this adds another one");
-    mjEdit(c, null, true);
-  } else openClientForm(c, "enquiry");
+  const live = clHasLiveJob(c);
+  const home = String(c.address || "")
+    .replace(/\s*\n\s*/g, ", ")
+    .trim();
+  openSheet(
+    `<h3 id="sheettitle">📝 New enquiry – ${esc(c.name || "")}</h3>
+    <div class="who">${esc(c.name || "")} is already in your address book${home ? " (" + esc(home) + ")" : ""}${live ? " and has a job on" : ""}. What's this one?</div>
+    <div class="cl-njf">
+      <button type="button" class="incrow" id="njf-job"><span><b>🔨 A job at a different address</b><br><span class="who">Kept with ${esc(c.name || "")}, with its own stage, estimate and site${live ? " – their job on now is left as it is" : ""}.</span></span><span>›</span></button>
+      ${live ? "" : `<button type="button" class="incrow" id="njf-rec"><span><b>📝 New enquiry on their record</b><br><span class="who">${home ? "At " + esc(home) : "Their usual details"}.</span></span><span>›</span></button>`}
+      <button type="button" class="incrow" id="njf-sep"><span><b>➕ Add as a separate client</b><br><span class="who">A new entry, with the same name, phone and email to start with – e.g. their business and their own home kept apart.</span></span><span>›</span></button>
+    </div>
+    ${formFoot(false, "Cancel")}`,
+    () => closeForm(),
+  );
+  $("f-save").hidden = true;
+  const go = (f) => {
+    closeForm();
+    setTimeout(f, 120);
+  };
+  $("njf-job").onclick = () => go(() => mjEdit(c, null, true));
+  if ($("njf-rec")) $("njf-rec").onclick = () => go(() => openClientForm(c, "enquiry"));
+  $("njf-sep").onclick = () =>
+    go(() =>
+      openClientForm(
+        Object.assign(
+          {},
+          ...["name", "title", "first", "last", "phone", "email"]
+            .filter((k) => c[k])
+            .map((k) => ({ [k]: c[k] })),
+        ),
+      ),
+    );
 }
 /* New enquiry for someone already known: show or hide their details (name, phone, address, keys…) in the same form */
 function cfShowCon(on) {

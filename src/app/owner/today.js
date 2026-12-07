@@ -21,6 +21,7 @@ import { mnuSecHidden, mnuSecRenamed, mnuTabHidden, mnuTabRenamed } from "./menu
 import { startPreview } from "./owner.js";
 import { searchOpen } from "./search.js";
 import { SOCIAL } from "./social-posts.js";
+import { STK } from "./sticky-notes.js";
 import { tdChatCard, tdSitesCard, tdWire } from "./today-cards.js";
 import { qaOpen, tdDeskWire, tdjCard, tdoCard, tdwCard } from "./today-desk.js";
 import { pcTodayCard, pcTodayWire, wuTodayCard, wuTodayWire } from "./week-wrap.js";
@@ -32,6 +33,7 @@ import { eqmView } from "../planner/plant-care.js";
 import { TLR } from "../planner/tool-register.js";
 import { VNS } from "../planner/van-stock.js";
 import { wpCard, wpWire } from "../planner/weather-plan.js";
+import { BRG } from "../safety/building-regs.js";
 import { dueSoonCard } from "../safety/expiry-dates.js";
 import { TIPRUN } from "../safety/tip-run.js";
 import { jbTodayCard, jbTodayWire } from "../sales/job-budget.js";
@@ -219,6 +221,15 @@ const NL_SUBS = [
     "Bank and accounts",
     "profit spend per site",
     () => nlSub("accounts", { act: "jobs" }),
+  ],
+  /* every Approved Document, the latest on gov.uk and his own saved copies (James, Dec 2026) – safety/building-regs.js */
+  [
+    "bregs",
+    "📘 Building regulations",
+    "paper",
+    "Company and suppliers",
+    "approved documents building regs part a b c d e f g h j k l m o p q r s t fire stairs drainage insulation",
+    () => BRG.open(),
   ],
   /* James's scaffold designer, next to the Calculator: opens on his saved designs, with ＋ New design (Dec 2026) */
   [
@@ -682,6 +693,7 @@ function todayView() {
             )}</div>${hushed ? `<button type="button" class="linkbtn nl-qshow" id="nl-qshow">🔔 Show the quietened ones (${hushed})</button>` : ""}`
         : `<div class="nl-card who">Nothing waiting for you. 👍${hushed ? ` <button type="button" class="linkbtn nl-qshow" id="nl-qshow">🔔 Show the quietened ones (${hushed})</button>` : ""}</div>`
     }
+    ${STK.todayCard()}
     ${LWK.todayCard()}
     ${tdwCard()}
     ${jbTodayCard()}
@@ -702,6 +714,7 @@ function todayView() {
     ${OFF.todayCard()}
     ${SKL.todayCard()}
     ${JRV.todayCard()}
+    ${BRG.todayCard()}
     <div class="nl-cols">
       <div class="nl-colL">${tdjCard()}<div class="td-two">${tdChatCard()}${tdSitesCard()}</div></div>
       <div class="nl-colR">${tdoCard()}${dueSoonCard("all")}</div>
@@ -748,6 +761,8 @@ function todayView() {
   OFF.wireToday();
   SKL.wireToday();
   JRV.wireToday();
+  BRG.wireToday();
+  STK.wire($("main"));
   wpWire();
   fcvTodayWire();
   if ($("nl-web")) $("nl-web").onclick = () => webView();

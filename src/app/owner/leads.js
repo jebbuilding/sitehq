@@ -116,7 +116,11 @@ const LEADS = (() => {
     "Whimple": "EX5",
     "Woodbury": "EX5",
   };
-  const LETTER_NAME = { homeowner: "Homeowner letter", original: "Original letter" };
+  const LETTER_NAME = {
+    homeowner: "Homeowner letter",
+    original: "Original letter",
+    mailing: "Mailing list",
+  };
   /* where a lead is: its own place, else the middle of its postcode area or town */
   function llOf(r) {
     let oc = (r.postcode || "").split(" ")[0];
@@ -445,6 +449,138 @@ const LEADS = (() => {
           (b.sentDate || "").localeCompare(a.sentDate || "") || a.address.localeCompare(b.address),
       );
   }
+  /* James (Dec 2026): "when i tick and create a mailing list put them into a database of letters sent, allow an overview
+     of them and a map to go with it with different options". The Letters sent view opens with an overview of the
+     letters its filters show – how many sent, replied, quoted, won and the reply rate, then the same by month sent, by
+     type of job, by council and by letter (Homeowner / Original / Mailing list) – and 🗺️ Map of letters sent, which
+     colours each pin by how it went and can show every letter, no reply yet, replied, quoted, won, no luck, or the
+     last 3 months; a pin's card can set its outcome there and then. */
+  const OUT_PIN = {
+    "": "ldnone",
+    replied: "ldrep",
+    quoted: "ldquo",
+    won: "ldsent",
+    lost: "ldlost",
+  };
+  function overviewHtml(rows) {
+    const tally = (list) => {
+      const rep = list.filter((r) => ["replied", "quoted", "won"].includes(r.outcome)).length;
+      return {
+        n: list.length,
+        rep,
+        q: list.filter((r) => ["quoted", "won"].includes(r.outcome)).length,
+        w: list.filter((r) => r.outcome === "won").length,
+        pct: list.length ? Math.round((rep / list.length) * 100) + "%" : "–",
+      };
+    };
+    const t = tally(rows);
+    const groups = (title, keyOf, nameOf) => {
+      const by = {};
+      rows.forEach((r) => (by[keyOf(r) || ""] = by[keyOf(r) || ""] || []).push(r));
+      const ks = Object.keys(by).sort((a, b) => by[b].length - by[a].length || a.localeCompare(b));
+      const max = Math.max(...ks.map((k) => by[k].length), 1);
+      return `<div class="ld-ovg"><div class="flabel">${title}</div>${ks
+        .map((k) => {
+          const x = tally(by[k]);
+          return `<div class="ld-ovr"><span class="ld-ovn">${esc(nameOf(k))}</span><span class="ld-ovb"><i style="width:${Math.round((x.n / max) * 100)}%"></i></span><span class="ld-ovc">${x.n} sent · ${x.rep} replied${x.w ? ` · ${x.w} won` : ""}</span></div>`;
+        })
+        .join("")}</div>`;
+    };
+    const byMonth = (() => {
+      const g = groups(
+        "By month sent",
+        (r) => (r.sentDate || "").slice(0, 7),
+        (k) => (k ? monthName(k) : "No date"),
+      );
+      return g;
+    })();
+    return `<section class="card ld-ov"><div class="cardbody"><div class="ld-ovh"><b>📊 Overview</b><button type="button" class="btn" id="ld-smap">🗺️ Map of letters sent</button></div>
+      <div class="ld-ovt">${[
+        [t.n, "Letters sent"],
+        [t.rep, "Replied"],
+        [t.q, "Quoted"],
+        [t.w, "Won"],
+        [t.pct, "Reply rate"],
+      ]
+        .map(([n, l]) => `<div class="ld-ovtile"><b>${esc(String(n))}</b><span>${l}</span></div>`)
+        .join("")}</div>
+      <details class="ld-ovmore"><summary>By month, type of job, council and letter</summary>${byMonth}${groups(
+        "By type of job",
+        (r) => r.category,
+        (k) => (CAT[k] || [0, k || "Other"])[1],
+      )}${groups(
+        "By council",
+        (r) => r.council,
+        (k) => k || "–",
+      )}${groups(
+        "By letter",
+        (r) => r.letter,
+        (k) => LETTER_NAME[k] || "Not recorded",
+      )}</details></div></section>`;
+  }
+  function sentMap(rows) {
+    const pts = rows.map((r) => {
+      const c = llOf(r);
+      return {
+        lat: c ? c[0] : null,
+        lon: c ? c[1] : null,
+        st: OUT_PIN[r.outcome || ""] || "ldnone",
+        name: r.address,
+        r,
+      };
+    });
+    const since = iso(new Date(Date.now() - 92 * 864e5));
+    smOpenWith({
+      title: "🗺️ Letters sent",
+      label: "Map of the letters sent",
+      pts,
+      f: L.smapF || "all",
+      segs: [
+        ["all", "Every letter"],
+        ["none", "No reply yet"],
+        ["replied", "Replied"],
+        ["quoted", "Quoted"],
+        ["won", "Won"],
+        ["lost", "No luck"],
+        ["recent", "Last 3 months"],
+      ],
+      show: (p, f) => {
+        L.smapF = f;
+        const o = p.r.outcome || "";
+        return (
+          f === "all" ||
+          (f === "none" && !o) ||
+          (f === "replied" && ["replied", "quoted", "won"].includes(o)) ||
+          (f === "quoted" && ["quoted", "won"].includes(o)) ||
+          f === o ||
+          (f === "recent" && (p.r.sentDate || "") >= since)
+        );
+      },
+      keyHtml:
+        '<span><i class="ldk ldnone"></i> No reply yet</span><span><i class="ldk ldrep"></i> Replied</span><span><i class="ldk ldquo"></i> Quoted</span><span><i class="ldk ldsent"></i> Won</span><span><i class="ldk ldlost"></i> No luck</span><span class="who">Shows the letters the month and council above pick.</span>',
+      towns: [],
+      card: (p) => {
+        const r = p.r;
+        return `<b>${esc(r.address)}</b><div class="who">✉️ Sent ${esc(fmtLong(r.sentDate))}${r.letter ? " · " + esc(LETTER_NAME[r.letter] || "") : ""} · ${esc((CAT[r.category] || [0, ""])[1])}</div><div class="ld-mdesc">${esc(r.desc || "")}</div>
+          <label class="ld-mol">How it went<select class="ld-mout">${OUTCOMES.map(([v, t]) => `<option value="${v}" ${(r.outcome || "") === v ? "selected" : ""}>${v ? t : "No reply yet"}</option>`).join("")}</select></label>
+          <div class="actions">${r.link ? `<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">View on council site ↗</a>` : ""}</div>`;
+      },
+      wire: (p, c) => {
+        const s = c.querySelector(".ld-mout");
+        s.onchange = async () => {
+          s.disabled = true;
+          try {
+            await upd(p.r._id, { outcome: s.value });
+            p.r.outcome = s.value;
+            toast(s.value ? "Saved: " + s.options[s.selectedIndex].text : "Outcome cleared");
+          } catch (e) {
+            toast("Couldn't save the outcome");
+          }
+          s.disabled = false;
+        };
+      },
+    });
+  }
   function sentHtml(all) {
     const ms = [...new Set(all.map((r) => (r.sentDate || "").slice(0, 7)).filter(Boolean))]
       .sort()
@@ -472,6 +608,7 @@ const LEADS = (() => {
     if (!rows.length) return h + `<div class="empty">No letters match these filters.</div>`;
     return (
       h +
+      overviewHtml(rows) +
       `<div class="card" style="overflow-x:auto"><table class="ld-tbl log"><thead><tr><th>Date sent</th><th>Address</th><th>Type of job</th><th>Planning ref</th><th>Council</th><th>Letter</th><th>Planning status</th><th>Outcome</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${fmtLong(r.sentDate)}</td><td class="wrap">${esc(r.address)}<br><span class="who">${esc(r.desc)}</span></td><td>${esc(CAT[r.category]?.[1] || r.category)}</td><td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.ref)}</a>` : esc(r.ref)}</td><td>${esc(r.council)}</td><td>${esc(LETTER_NAME[r.letter] || "–")}</td><td>${esc(statusOf(r).t)}${r.statusDate && statusOf(r).k !== "wait" ? " " + fmtD(r.statusDate) : ""}</td><td><select class="ld-out" data-id="${esc(r._id)}" aria-label="Outcome">${OUTCOMES.map(([v, t]) => `<option value="${v}" ${(r.outcome || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>`
     );
   }
@@ -766,6 +903,7 @@ const LEADS = (() => {
       L.sentCouncil = e.target.value;
       render();
     };
+    if ($("ld-smap")) $("ld-smap").onclick = () => sentMap(sentRows(L.rows.filter((r) => r.sent)));
     $("ld-xlsx").onclick = async () => {
       const b = $("ld-xlsx");
       b.disabled = true;
@@ -940,6 +1078,13 @@ const LEADS = (() => {
       } catch (e) {
         showText(csv());
         toast("Copy the CSV from the box");
+      }
+      /* the mailing list goes into Letters sent too, once he says they've gone (James, Dec 2026) */
+      const unsent = (L.picked.size ? pickedRows() : filtered()).filter((r) => !r.sent);
+      if (unsent.length) {
+        L.lastStyle = "mailing";
+        L.pending = unsent.map((r) => r._id);
+        render();
       }
     };
     $("ld-all").onclick = () => {

@@ -254,3 +254,14 @@
 .pplan-row img{width:56px;height:42px;object-fit:cover;border-radius:6px}
 .pplan-n{flex:none;width:28px;height:28px;border-radius:14px;background:var(--danger);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
 .pplan-box .pplan-big{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:8px;margin:10px 0}
+/* 👷 Book trades tab on a site (sites/book-trades.js) */
+.bkt-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.bkt-day{min-height:76px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:4px;font-size:13px;overflow:hidden}
+.bkt-dh{font-weight:700;font-size:12px;opacity:.8}
+.bkt-today{border:2px solid var(--accent)}.bkt-past{opacity:.55}
+.bkt-who{display:block;padding:2px 6px;border-radius:6px;background:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkt-ppl{flex-wrap:wrap}
+.sm-pin.ldnone path{fill:#6b7280}
+.sm-pin.ldrep path{fill:#2563eb}
+.sm-pin.ldquo path{fill:#d97706}
+.sm-pin.ldlost path{fill:#9f1239}

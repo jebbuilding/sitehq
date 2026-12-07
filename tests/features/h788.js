@@ -1,4 +1,4 @@
-// The 💷 Money card on Today (James, Dec 2026 – the accounts joined up: "all"; made-up clients and figures). Owed:
+// 💷 Money on Today – one line, "N money things to look at", no figures; tapping it lists them (James, Dec 2026 – the accounts joined up: "all"; made-up clients and figures). Owed:
 // INV-31 Mrs Ash £1,200 sent 60 days ago (overdue). A CIS subbie, last month's CIS return not filed. VAT returns not
 // marked as filed. A bank statement with three payments, none sorted, one for materials with no receipt. A limited
 // company with money coming in, so there's tax to put aside. The card lists each; tapping one opens the right page.
@@ -30,23 +30,27 @@ fs.writeFileSync('h788-bank.csv',csv);
  await p.waitForTimeout(400);
  await p.click('#nl-tog');await p.waitForTimeout(600);
  if(!(await p.isVisible('.nl-today')))await p.evaluate(()=>{const S=window.__S;S.otab='today';window.render();});await p.waitForTimeout(400);
- ok(await p.isVisible('.nl-today .mny-card'),'Today has the 💷 Money card');
- const card=await p.innerText('.mny-card');
+ const note=await p.innerText('#mny-note');
+ ok(/5 money things to look at/.test(note)&&!/£/.test(note),'Today has one line, 5 money things to look at, with no figures: '+note);
+ await p.locator('#mny-note').screenshot({path:'h788-note.png'});
+ await p.click('#mny-note');await p.waitForTimeout(300);
+ const card=await p.innerText('.dimbox .mny-card');
  ok(/1 invoice overdue – £1,200\.00 owed to you/.test(card),'overdue: 1 invoice, £1,200 owed');
  ok(/CIS return for .+ – due/.test(card),'last month\'s CIS return, with its due day');
  ok(/VAT return/.test(card),'the VAT return(s) not filed');
  ok(/2 bank payments not sorted/.test(card),'2 bank payments not sorted');
  ok(/1 payment out with no receipt/.test(card),'1 payment out with no receipt');
  ok(/Put aside for tax, VAT.* so far\s*£[1-9]/.test(card),'what to put aside, in pounds: '+(card.match(/Put aside[^\n]*\n?[^\n]*/)||[''])[0]);
- await p.locator('.mny-card').screenshot({path:'h788-money.png'});
+ await p.locator('.dimbox').screenshot({path:'h788-money.png'});
  await p.click('.mny-row[data-k=od]');await p.waitForTimeout(400);
  ok(await p.evaluate(()=>window.__S.otab==='accounts'&&window.__S.f.act==='gp'),'tapping the overdue line opens Getting paid');
- await p.evaluate(()=>{const S=window.__S;S.otab='today';window.render();});await p.waitForTimeout(400);
+ await p.evaluate(()=>{const S=window.__S;S.otab='today';window.render();});await p.waitForTimeout(400);await p.click('#mny-note');await p.waitForTimeout(300);
  await p.click('.mny-row[data-k=cis]');await p.waitForTimeout(400);
  ok(await p.evaluate(()=>window.__S.otab==='cis'&&window.__S.f.cisv==='month'),'tapping the CIS line opens that month\'s CIS return');
- await p.evaluate(()=>{const S=window.__S;S.otab='today';window.render();});await p.waitForTimeout(400);
+ await p.evaluate(()=>{const S=window.__S;S.otab='today';window.render();});await p.waitForTimeout(400);await p.click('#mny-note');await p.waitForTimeout(300);
  await p.click('#mny-aside');await p.waitForTimeout(400);
  ok(await p.evaluate(()=>window.__S.otab==='accounts'&&window.__S.f.act==='tx'),'tapping put aside opens 💰 Tax');
+ ok(!(await p.locator('.dimask').count()),'and the list closes');
  }catch(e){console.log('FAIL',e.message);bad++;}
  console.log(bad?`h788: ${bad} failed`:'h788: all passed');await b.close();process.exit(bad?1:0);
 })();

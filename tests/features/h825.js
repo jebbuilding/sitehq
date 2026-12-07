@@ -38,6 +38,15 @@ const html='<!doctype html><html><head><meta charset=utf8><meta name=viewport co
  const e2=await p.evaluate(()=>Object.entries(window.__st).filter(([k,v])=>/^sheets\/emp1\/entries\//.test(k)&&v.open).map(([k,v])=>v)[0]);
  ok(e2&&e2.job==='Training course'&&e2.offSite===true,'signed in at the place he typed');
  ok(/Signed in at Training course/.test(await p.innerText('#tsi-card')),'the card shows it');
+ /* the 📍 Sign in tab has them too (James, Dec 2026: "its not giving me other options for sign in") */
+ await p.click('#tsi-out').catch(()=>{});await p.waitForTimeout(800);
+ await p.evaluate(()=>{window.__S.tab='signin';window.render()});await p.waitForTimeout(500);
+ const o2=await p.$$eval('#ci-site optgroup[label="Not on a site"] option',o=>o.map(x=>x.value));
+ ok(['Office','Yard','Merchant run'].every(v=>o2.includes(v))&&await p.locator('#ci-site option[value=__other]').count()===1,'the 📍 Sign in tab lists Office, Yard, Merchant run and Other (type it in)');
+ await p.selectOption('#ci-site','Yard');await p.screenshot({path:'h825-tab.png'});
+ await p.click('#si-in');await p.waitForTimeout(1000);
+ const e3=await p.evaluate(()=>Object.entries(window.__st).filter(([k,v])=>/^sheets\/emp1\/entries\//.test(k)&&v.open).map(([k,v])=>v)[0]);
+ ok(e3&&e3.job==='Yard'&&e3.offSite===true,'signing in from the tab at the Yard counts on his timesheet');
  }catch(e){console.log('FAIL',e.message);bad++;}
  console.log(bad?`h825: ${bad} failed`:'h825: all passed');await b.close();process.exit(bad?1:0);
 })();

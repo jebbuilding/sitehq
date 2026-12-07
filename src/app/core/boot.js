@@ -246,6 +246,8 @@ initOpening();
         S.vanStocks = all.filter((t) => t.kind === "vanstock");
         S.toolRegs = all.filter((t) => t.kind === "tool");
         S.myNumbers = all.filter((t) => t.kind === "mynumbers");
+        S.bregs = all.filter((t) => t.kind === "bregs");
+        S.stickies = all.filter((t) => t.kind === "sticky");
         S.offPacks = all.filter((t) => t.kind === "offpack");
         S.skillSets = all.filter((t) => t.kind === "skills");
         S.catchUps = all.filter((t) => t.kind === "catchup");

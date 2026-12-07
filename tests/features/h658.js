@@ -13,7 +13,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await ctx.route(/^https?:\/\//,r=>r.abort());
  try{await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
  const start=async(name)=>{await p.evaluate(()=>{const S=window.__S;S.otab='clients';S.f.clf='all';window.render()});await p.waitForTimeout(400);
-  await p.click('#cl-enq');await p.waitForTimeout(400);await p.fill('#ne-q',name);await p.waitForTimeout(300);await p.click('.ne-pick');await p.waitForTimeout(600);};
+  await p.click('#cl-enq');await p.waitForTimeout(400);await p.fill('#ne-q',name);await p.waitForTimeout(300);await p.click('.ne-pick');await p.waitForTimeout(400);await p.click('#njf-rec');await p.waitForTimeout(600);};
  await start('Sue');
  ok(await p.isVisible('#cf-showcon')&&!(await p.isVisible('#cf-consec')),'New enquiry for Sue: details folded away, ✎ Edit / add details at the top');
  const top=await p.evaluate(()=>{const b=document.getElementById('cf-showcon'),w=document.getElementById('cf-work');return b&&w?b.getBoundingClientRect().top<w.getBoundingClientRect().top:false});

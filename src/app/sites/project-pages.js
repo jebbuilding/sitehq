@@ -8,6 +8,7 @@ import { blobUrl, csvSave } from "../files/files.js";
 import { deleteSiteFlow } from "../owner/delete-client-site.js";
 import { jbJobHtml, jbMoneyHtml, jbWireJob } from "../owner/jobs-desk.js";
 import { allTeam, nameOf, teamIds } from "../owner/owner.js";
+import { STK, stkSync } from "../owner/sticky-notes.js";
 import {
   openAddFolder,
   openEditFolders,
@@ -25,6 +26,7 @@ import { CDMRA } from "../safety/cdm-rams.js";
 import { cfmSiteHtml, cfmWire } from "../safety/custom-forms.js";
 import { ramsMaker } from "../safety/rams-maker.js";
 import { indFor, indSectionWithId, wireInduction } from "../safety/site-inductions.js";
+import { BKT } from "./book-trades.js";
 import { bcHtml, bcWire } from "./building-control.js";
 import { pjdKept, pjdWire } from "./doc-folders.js";
 import { dcmOpen } from "./drawing-compare.js";
@@ -331,6 +333,8 @@ function ownerProjects() {
   const openJobs = sj.filter((j) => j.status !== "closed").length;
   const T = [
     ["overview", "Overview"],
+    /* 👷 Book trades (James, Dec 2026) – sites/book-trades.js */
+    ["book", "Book trades", BKT.count(site) + " booked"],
     [
       "rfi",
       "RFIs",
@@ -375,6 +379,7 @@ function ownerProjects() {
     ["chat", "Chat", ""],
   ];
   const ICON = {
+    book: "👷",
     hours: "⏱️",
     photos: "📷",
     docs: "📐",
@@ -392,6 +397,7 @@ function ownerProjects() {
     stages: "✅",
     money: "🧾",
   };
+  P.book = BKT.html(site);
   P.diary = sdiHtml(site);
   P.programme = pgHtml(site);
   P.bc = bcHtml(site);
@@ -403,7 +409,7 @@ function ownerProjects() {
   /* the job at a glance (stages, money, photos, who is on it, paperwork, ✍️ sign-off sheet) tops the one site page */
   /* James, Dec 2026 – from the top: the job address, front photo and the rest of that box; Money on this job (with
      🙈 Hide); how the job is going; the latest photos; then everything else */
-  P.overview = `${siteSumHtml(site, false, siteJobCard(site, true, true))}${jbMoneyHtml(site)}${jhCardHtml(site)}
+  P.overview = `${siteSumHtml(site, false, siteJobCard(site, true, true))}${STK.siteHtml(site)}${jbMoneyHtml(site)}${jhCardHtml(site)}
     ${
       photos.length
         ? `<div class="flabel pj-latest">Latest photos</div><div class="phgrid">${photos
@@ -422,7 +428,7 @@ function ownerProjects() {
       .join("")}</div>
 `;
   /* the tabs along the top of the site: the overview, RFIs and the most used folders */
-  const tabsTop = ["overview", "rfi", "diary", "photos", "plans", "programme"]
+  const tabsTop = ["overview", "book", "rfi", "diary", "photos", "plans", "programme"]
     .map((k) => T.find((t) => t[0] === k))
     .filter(Boolean);
   html += `<div class="pjtst" role="tablist" aria-label="This site">${tabsTop
@@ -440,6 +446,7 @@ function ownerProjects() {
         `<div class="actions pjback"><button type="button" class="btn" data-t="overview" id="pj-back">‹ Back to overview</button><b class="pjsec">${ICON[tab] || ""} ${esc((T.find((t) => t[0] === tab) || [])[1] || "")}</b></div>`) +
     (P[tab] || "");
   $("main").innerHTML = html;
+  if (tab === "book") BKT.wire(site);
   if (tab === "overview") {
     jhWire(site);
     jbWireJob(site);
@@ -464,6 +471,10 @@ function ownerProjects() {
     syncSiteJobs();
   }
   wireSiteSum(site);
+  if (tab === "overview") {
+    STK.wire($("main"));
+    stkSync(site);
+  }
   wireSiteNameBar(site);
   if ($("mkrams")) $("mkrams").onclick = () => ramsMaker(site);
   CDMRA.wireSite(site);

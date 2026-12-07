@@ -21,6 +21,7 @@ import { coData } from "../owner/company-details.js";
 import { BIN_DAYS } from "../owner/deleted-items.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { tlOn } from "../owner/trade-look.js";
+import { TSI_OFF, tsiOffPlace } from "../owner/trade-signin.js";
 import { EMP_TYPES } from "../people/employment-types.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
@@ -29,7 +30,7 @@ import { QRSITE } from "./qr-sign-in.js";
 import { openRollCall } from "./roll-call.js";
 import { myName } from "../survey/door-window-survey.js";
 import { CRS_EARLY_MIN } from "../timesheets/check-reasons.js";
-import { checkIn, checkOut, openEntry } from "../timesheets/time.js";
+import { checkIn, checkInAt, checkOut, openEntry } from "../timesheets/time.js";
 import { dayFor } from "../timesheets/working-day.js";
 export { SIGNIN, signOnly };
 const signOnly = (id) => {
@@ -343,7 +344,7 @@ const SIGNIN = (() => {
     else if (openT)
       h += `<div class="checkin"><b>✅ Signed in at ${esc(siteLabel(openT.job))}</b><div class="who">Since ${esc(openT.actualIn || openT.start)} today${siTs("", ", from your timesheet check-in")}</div><button class="btn danger big" type="button" id="si-tout">${siTs("Sign out now", "Check out (signs you out too)")}</button></div>`;
     else
-      h += `<div class="checkin"><b>📍 Sign in to site</b>${pickField("ci-site", "Site", siteNames(), last, "e.g. 12 High Street")}<button class="btn primary big" type="button" id="si-in">${siPlain() ? "Sign in now" : siTs("Sign in now", "Check in now (timesheet + sign-in)")}</button></div>`;
+      h += `<div class="checkin"><b>📍 Sign in to site</b>${pickField("ci-site", "Site", siteNames(), last, "e.g. 12 High Street", true, [["Not on a site", TSI_OFF.map((x) => x[0])]])}<button class="btn primary big" type="button" id="si-in">${siPlain() ? "Sign in now" : siTs("Sign in now", "Check in now (timesheet + sign-in)")}</button></div>`;
     const hist = (
       siPlain()
         ? []
@@ -382,7 +383,9 @@ const SIGNIN = (() => {
           toast("Choose the site first");
           return;
         }
+        /* Office, Yard, Merchant run or a place typed in: counts like any day, no site (James, Dec 2026) */
         if (siPlain()) await signIn(site);
+        else if (tsiOffPlace(site)) await checkInAt(site, { offSite: true });
         else await checkIn();
       };
     if ($("si-out")) $("si-out").onclick = () => signOut(openS);

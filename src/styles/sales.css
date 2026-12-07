@@ -656,3 +656,4 @@ html.dual-copy .sbs-open{display:none}
 .coa-tbl .coa-b .pillbtn{min-width:44px;min-height:44px}
 .coa-tbl tr.coa-gone td{color:var(--muted)}
 .rts-tbl .rts-calc{display:block;margin:4px 0 0 auto;min-height:44px;white-space:nowrap}
+.mny-note{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 12px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:left;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}.mny-note .mny-rl{flex:1}.mny-note .mny-chev{color:var(--muted);font-size:20px}

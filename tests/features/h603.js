@@ -30,9 +30,9 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
  let m=await p.innerText('#main');
  ok(/1 sign-off sheet still to sort/.test(m)&&/Kitchen layout go-ahead/.test(m)&&/waiting for Sue Jones/.test(m)&&/made 3 days ago/.test(m),'the site says the go-ahead sheet is still to sort, waiting for Sue Jones');
  ok(/1 RFI waiting for an answer/.test(m)&&/1 overdue/.test(m),'and that an RFI answer is overdue');
- ok(await p.evaluate(()=>{const t=[...document.querySelectorAll(".pjtst-b")].map(b=>b.dataset.t);return t[0]==="overview"&&t[1]==="rfi";}),"the site page has tabs along the top, RFIs straight after the overview");
+ ok(await p.evaluate(()=>{const t=[...document.querySelectorAll(".pjtst-b")].map(b=>b.dataset.t);return t[0]==="overview"&&t[1]==="book"&&t[2]==="rfi";}),"the site page has tabs along the top, 👷 Book trades then RFIs straight after the overview");
  ok(await p.evaluate(()=>{const b=document.querySelector(".pjtst-b[data-t=rfi]");return /RFIs/.test(b.innerText)&&/1/.test(b.querySelector(".pjtst-n").innerText);}),"the RFI tab shows how many are waiting");
- ok(await p.evaluate(()=>document.querySelector(".folders .pjtile").dataset.t==="rfi"),"the ❓ RFIs folder is the first folder on the site");
+ ok(await p.evaluate(()=>(()=>{const f=[...document.querySelectorAll(".folders .pjtile")].map(x=>x.dataset.t);return f[0]==="book"&&f[1]==="rfi"})()),"👷 Book trades then ❓ RFIs are the first folders on the site");
  await p.locator(".pjtst").scrollIntoViewIfNeeded();await p.screenshot({path:OUT+"rfi-tabs.png"});
  await p.locator(".sod").scrollIntoViewIfNeeded();await p.screenshot({path:OUT+'sod-site.png'});
  await p.evaluate(()=>{window.__S.f.projList=true;window.render()});await p.waitForTimeout(400);

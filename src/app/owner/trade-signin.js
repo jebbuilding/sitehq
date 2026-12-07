@@ -7,7 +7,7 @@ import { siteHeadHtml, siteLabel } from "../sites/job-details.js";
 import { SIGNIN, signOnly } from "../sites/sign-in-book.js";
 import { otmAsk } from "../timesheets/overtime.js";
 import { checkInAt, checkOut } from "../timesheets/time.js";
-export { tsiCardHtml, tsiSitesTop, tsiWire };
+export { TSI_OFF, tsiCardHtml, tsiOffPlace, tsiSitesTop, tsiWire };
 /* James (Nov 2026): signing in goes on the trades' Today and in Sites, using the phone's location so it's easy. The
    card asks the phone where it is (once every few minutes, not on every screen), finds the nearest site that has a
    pin on the map (Sites › the site's 📍 location, sites/{id}.lat/lon) and offers "Sign in at <site>". Further than

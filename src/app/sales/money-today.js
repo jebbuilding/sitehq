@@ -91,27 +91,53 @@ const MNY = (() => {
       });
     return out;
   }
+  /* James, Dec 2026: "dont put money on the front page just a notification to look at something" – so Today has one
+     line saying how many money things there are, with no figures; tapping it shows the list (and what to put aside). */
   function todayCard() {
     if (!S.owner || S.preview) return "";
+    const n = items().length;
+    if (!n) return "";
+    return `<button type="button" class="mny-note" id="mny-note"><span aria-hidden="true">💷</span><span class="mny-rl">${n} money thing${n === 1 ? "" : "s"} to look at</span><span class="mny-chev" aria-hidden="true">›</span></button>`;
+  }
+  function listHtml() {
     const L = items();
     const a = txAsideNow();
-    if (!L.length && !(a.aside > 0)) return "";
-    return `<section class="card mny-card"><div class="cardbody"><b>💷 Money</b>${
+    return `<section class="mny-card"><b>💷 Money</b>${
       a.aside > 0
         ? `<button type="button" class="mny-aside" id="mny-aside"><span>Put aside for tax, VAT${a.cis ? " and CIS" : ""} so far</span><b>${gbp(a.aside)}</b></button>`
         : ""
     }${L.map(
       (x, i) =>
         `<button type="button" class="mny-row${x.bad ? " mny-bad" : ""}" data-i="${i}" data-k="${x.k}"><span class="mny-rl">${esc(x.l)}</span><span class="mny-chev" aria-hidden="true">›</span></button>`,
-    ).join("")}</div></section>`;
+    ).join("")}</section>`;
+  }
+  function openList() {
+    const m = document.createElement("div");
+    m.className = "dimask";
+    m.innerHTML = `<div class="dimbox" role="dialog" aria-label="Money">${listHtml()}<div class="actions"><button type="button" class="btn" id="mny-close">Close</button></div></div>`;
+    document.body.appendChild(m);
+    const close = () => m.remove();
+    m.onclick = (e) => {
+      if (e.target === m) close();
+    };
+    $("mny-close").onclick = close;
+    const L = items();
+    m.querySelectorAll(".mny-row").forEach((b) => {
+      const x = L[+b.dataset.i];
+      if (x)
+        b.onclick = () => {
+          close();
+          x.go();
+        };
+    });
+    if ($("mny-aside"))
+      $("mny-aside").onclick = () => {
+        close();
+        go("accounts", { act: "tx" })();
+      };
   }
   function wireToday() {
-    const L = items();
-    document.querySelectorAll("#main .mny-row").forEach((b) => {
-      const x = L[+b.dataset.i];
-      if (x) b.onclick = x.go;
-    });
-    if ($("mny-aside")) $("mny-aside").onclick = go("accounts", { act: "tx" });
+    if ($("mny-note")) $("mny-note").onclick = openList;
   }
   return { todayCard, wireToday, items };
 })();

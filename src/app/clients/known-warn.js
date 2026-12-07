@@ -6,7 +6,8 @@ import { S } from "../core/state.js";
 export { CKW };
 /* James (Dec 2026): as you type a new person's name, phone, email or address, a box says "Already in your address
    book: Sue Jones" with what's known about them, and 👤 Use their record starts the enquiry on that record instead,
-   so nobody is in twice. "Someone different" hides it for that person. */
+   so nobody is in twice by mistake. ➕ Add separately anyway hides it for that person and the save goes ahead as a
+   new client – the same phone and email are allowed (James, Dec 2026: his business and his private work). */
 const CKW = (() => {
   const digits = (s) => String(s || "").replace(/\D/g, "");
   const low = (s) =>
@@ -83,8 +84,8 @@ const CKW = (() => {
           why,
         }) => `<div class="ckw-row"><div><b>⚠️ Already in your address book: ${esc(c.name || "")}</b>
           <div class="who">${esc(why.join(", "))} · ${esc([c.phone, String(c.address || "").replace(/\s*\n\s*/g, ", ")].filter(Boolean).join(" · "))}</div>
-          <div class="who">${esc(clStage(c.stage))}${c.work ? " · last job: " + esc(c.work) : ""}${c.created ? " · first added " + esc(new Date(c.created).toLocaleDateString("en-GB", { month: "short", year: "numeric" })) : ""}</div></div>
-          <div class="ckw-btns"><button type="button" class="btn primary ckw-use" data-id="${esc(c.id)}">👤 Use their record</button><button type="button" class="btn ckw-no" data-id="${esc(c.id)}">Someone different</button></div></div>`,
+          <div class="who">You can still save this as a separate client – e.g. their business and their own home.</div><div class="who">${esc(clStage(c.stage))}${c.work ? " · last job: " + esc(c.work) : ""}${c.created ? " · first added " + esc(new Date(c.created).toLocaleDateString("en-GB", { month: "short", year: "numeric" })) : ""}</div></div>
+          <div class="ckw-btns"><button type="button" class="btn primary ckw-use" data-id="${esc(c.id)}">👤 Use their record</button><button type="button" class="btn ckw-no" data-id="${esc(c.id)}">➕ Add separately anyway</button></div></div>`,
       ).join("");
       box.querySelectorAll(".ckw-use").forEach(
         (b) =>

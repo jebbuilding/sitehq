@@ -11,6 +11,7 @@ import { blobUrl, isWord, uploadErr, wordType } from "../files/files.js";
 import { keepFolder, openFile } from "../files/in-app-files.js";
 import { isNetErr } from "../files/outbox.js";
 import { nameOf, teamIds } from "../owner/owner.js";
+import { STK } from "../owner/sticky-notes.js";
 import { openPhoto, siteRec, vidExt, vidTag } from "../photos/photos.js";
 import { keyDatesFor, keyTimeline } from "../planner/board.js";
 import {
@@ -259,7 +260,7 @@ function empSitesView() {
               })()
             : ""
         }
-      ${site !== "General" ? emgHtml(site, false) : ""}
+      ${site !== "General" ? STK.tradeHtml(site) + emgHtml(site, false) : ""}
       ${ramsTodo || indDue ? `<div class="notice warn"><b>To do here:</b> ${[indDue ? "site induction" : "", ramsTodo ? ramsTodo + " RAMS to read and sign" : ""].filter(Boolean).join(" and ")}.</div>` : ""}
       <div class="folders">${T.map(([k, l, ic, c]) => `<button type="button" class="folder pjtile es-tile" data-t="${k}"><span class="ricon" aria-hidden="true">${ic}</span><span class="fname">${esc(l)}</span><span class="who">${esc(String(c))}</span>${(k === "rams" && ramsTodo) || (k === "induction" && indDue) ? '<span class="tag bad">To sign</span>' : ""}</button>`).join("")}</div>`);
   $("es-all").onclick = () => {

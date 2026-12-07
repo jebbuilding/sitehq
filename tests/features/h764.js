@@ -35,14 +35,14 @@ const JSPDF=fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8');
  ok(/Already in your address book: Sue Testknown/.test(kw)&&/same phone/.test(kw)&&/Bathroom/.test(kw),'typing a known phone number: Already in your address book: Sue Testknown (same phone, last job Bathroom)');
  await p.locator('#ckw').scrollIntoViewIfNeeded();await p.screenshot({path:'h764-known.png'});
  await p.click('.ckw-no');await p.waitForTimeout(200);
- ok(!(await p.isVisible('#ckw')),'Someone different hides it');
+ ok(!(await p.isVisible('#ckw')),'➕ Add separately anyway hides it');
  await p.fill('#cf-email','sue.testknown@example.com');await p.waitForTimeout(700);
  ok(!(await p.isVisible('#ckw')),'…and it stays hidden for her');
  await p.click('#f-cancel');await p.waitForTimeout(300);
  await p.click('#cl-enq');await p.waitForTimeout(400);await p.click('#ne-new');await p.waitForTimeout(600);
  await p.fill('#cf-main .cfm-f','Sue');await p.fill('#cf-main .cfm-l','Testknown');await p.waitForTimeout(700);
  ok(/same name/.test(await p.innerText('#ckw').catch(()=>'')),'the same name is spotted too');
- await p.click('.ckw-use');await p.waitForTimeout(900);
+ await p.click('.ckw-use');await p.waitForTimeout(500);await p.click('#njf-rec');await p.waitForTimeout(700);
  ok(await p.inputValue('#cf-phone')==='07700 900987','👤 Use their record opens the enquiry on her record');
  await p.click('#f-cancel');await p.waitForTimeout(300);
  /* 2. hot / warm / cold */
