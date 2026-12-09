@@ -7,7 +7,15 @@ import { allTeam, nameOf } from "./owner.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { KINDS, hasProblem } from "../safety/checklists.js";
 export { nfCounts, nfMarkSeenSoon, nfSeenAt, ownerFeed };
-const NF = { known: null, startAt: Date.now(), t: null, queue: [], seen: null, saveT: null };
+const NF = {
+  known: null,
+  startAt: Date.now(),
+  t: null,
+  queue: [],
+  seen: null,
+  saveT: null,
+  curTab: null,
+};
 const nfTs = (x) =>
   x.created || x.sentAt || x.signedAt || x.requestedAt || x.submittedAt || x.at || x.takenAt || 0;
 function ownerFeed() {
@@ -123,9 +131,15 @@ function nfSeenAt(tab) {
   const s = nfSeen();
   return s[tab] || s._init || 0;
 }
+/* Dec 2026: only when he opens a tab, or something new has come in on the one he's on. Marking it on every redraw
+   saved todos/_seen, whose update redrew the page, which marked it again – a save and a redraw every 4 seconds for as
+   long as the app was open (it also made taps in the tests miss). */
 function nfMarkSeenSoon(tab) {
   if (!tab) return;
   const s = nfSeen();
+  const opened = NF.curTab !== tab;
+  NF.curTab = tab;
+  if (!opened && !ownerFeed().some((f) => f.tab === tab && f.ts > nfSeenAt(tab))) return;
   if (Date.now() - (s[tab] || 0) > 3000) nfMarkSeen(tab);
 }
 function nfMarkSeen(tab) {

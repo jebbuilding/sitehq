@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 398 files, 7766 KB, 176237 lines.
+- 398 files, 7767 KB, 176251 lines.
 - 3445 names declared at the top level (the shared scope); 1673 of them are used by a file other than the one that declares them.
 - 4184 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
@@ -1394,7 +1394,7 @@ ACCOUNT SET-UP: the account holder sets up the company, its emergency contacts a
 
 NEW-ITEM ALERTS for James: a "new" count on each tab + a pop-up when something arrives
 
-- 194 lines, 6.1 KB. Declares 9 names, 4 used elsewhere.
+- 208 lines, 6.6 KB. Declares 9 names, 4 used elsewhere.
 - **Used elsewhere:** `nfCounts` (1), `nfMarkSeenSoon` (1), `nfSeenAt` (1), `ownerFeed` (1)
 - **Uses names from 7 files:** `core/helpers.js` (4), `core/state.js` (2), `core/tabs-week.js` (2), `owner/owner.js` (2), `safety/checklists.js` (2), `core/report-issue.js` (1), `purchasing/materials-receipts.js` (1)
 - **Used by 2 files**

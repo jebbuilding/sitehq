@@ -6,7 +6,9 @@ const fake=(owner)=>`<script>
 const store={}, listeners=[];
 const kids=c=>Object.keys(store).filter(k=>k.startsWith(c+"/")&&k.slice(c.length+1).indexOf("/")<0);
 const snapDoc=p=>({id:p.split("/").pop(),exists:p in store,data:()=>store[p]?JSON.parse(JSON.stringify(store[p])):undefined});
-const fire=()=>setTimeout(()=>listeners.forEach(l=>l()),0);
+/* one update for a burst of writes (Dec 2026): a programme saves a dozen planner entries at once, and an update after each
+   redrew the page hundreds of times in a row – taps then timed out. Listeners read the store when it fires, so nothing is lost. */
+let firing=false;const fire=()=>{if(firing)return;firing=true;setTimeout(()=>{firing=false;listeners.forEach(l=>l())},0)};
 function doc(p){return{id:p.split("/").pop(),get:async()=>snapDoc(p),set:async d=>{store[p]=JSON.parse(JSON.stringify(d));fire()},
  update:async d=>{store[p]=Object.assign({},store[p]||{},d);fire()},delete:async()=>{delete store[p];fire()},
  onSnapshot:(n)=>{const l=()=>n(snapDoc(p));listeners.push(l);setTimeout(l,0);return()=>{}}}}
