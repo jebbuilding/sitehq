@@ -1522,16 +1522,17 @@ function answerLeave(l, yes) {
             .forEach((x) => x.setAttribute("aria-pressed", String(x === b)))),
     );
 }
-function openLeave(owner) {
+/* pre (James, Dec 2026, "in timesheet i need to add things like sick and maternity"): { day, type } from a timesheet */
+function openLeave(owner, pre) {
   const ids = crewIds();
-  const today = iso(new Date());
+  const today = (pre && pre.day) || iso(new Date());
+  const t0 = (pre && pre.type) || "holiday";
   openSheet(
     `<h3 id="sheettitle">${owner ? "Book time off" : "Request time off"}</h3>
     ${owner ? `<label for="lv-who">For<select id="lv-who" required><option value="" disabled selected>Choose…</option>${ids.map((id) => `<option value="${esc(id)}">${esc(nameOf(id))}</option>`).join("")}</select></label>` : ""}
     <div><div class="flabel">Type</div><div class="seg" id="lv-type">${Object.entries(LEAVE_TYPES)
       .map(
-        ([k, l], i) =>
-          `<button type="button" data-v="${k}" aria-pressed="${i === 0}">${l}</button>`,
+        ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === t0}">${l}</button>`,
       )
       .join("")}</div></div>
     <div class="grid2"><label for="lv-from">First day off<input id="lv-from" type="date" required value="${today}"></label>

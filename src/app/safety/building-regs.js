@@ -21,6 +21,8 @@ export { BRG };
      changed" until he taps ✓ Got it. Where gov.uk can't be reached (no signal, or the claude.ai copy, which may block
      it) nothing changes and the page says when it last managed to check.
    – By hand: ✏️ Update by hand on any part sets the date it changed and a note (that counts like gov.uk's own date);
+     ＋ Add a document to a part keeps extra documents on that part (James, Dec 2026: "allow me to add extra documents to
+     building regs parts") – the same as ＋ Add a document, with Which part set;
      📎 Save a copy / Replace keeps his own PDF; ＋ Add a document adds anything else he wants with them (a guide, a
      British Standard, his building control's notes) – a name, what it's for, a link and/or a PDF.
    The built-in list (BRG_PARTS) has gov.uk's dates as of BRG_CHECKED; dates from gov.uk or by hand only move them on.
@@ -198,6 +200,8 @@ const BRG = (() => {
   const api = (slug) => "https://www.gov.uk/api/content/government/publications/" + slug;
   const rec = () => (S.bregs && S.bregs[0]) || {};
   const sub = (k) => rec()[k] || {};
+  /* his own documents: with a part (part: "B") they show on that part, without one under Your own documents */
+  const extras = () => (Array.isArray(rec().extra) ? rec().extra : []);
   const day = (s) =>
     s
       ? new Date(String(s).slice(0, 10) + "T12:00:00").toLocaleDateString("en-GB", {
@@ -266,6 +270,7 @@ const BRG = (() => {
   }
   function cardHtml(p) {
     const cp = sub("copies")[p[0]],
+      pd = extras().filter((x) => x.part === p[0]),
       ch = changed(p),
       nw = isNew(p);
     return `<div class="brg-card${nw ? " brg-new" : ""}" data-k="${esc(p[0])}"><div class="brg-h"><span class="brg-p">${esc(p[1])}</span><b>${esc(p[2])}</b>${nw ? '<span class="tag warn">🆕 Changed</span>' : ""}</div>
@@ -273,13 +278,18 @@ const BRG = (() => {
       <div class="who">Last changed ${esc(day(ch.at))}${ch.from === "you" ? " (you put this in)" : ""}${cp ? ` · your copy saved ${esc(day(iso(new Date(cp.at))))}` : ""}</div>
       ${ch.note ? `<div class="brg-note">${nw ? "<b>What changed:</b> " : ""}${esc(ch.note)}</div>` : ""}
       ${stale(ch.at, cp) ? `<div class="notice warn">⚠ Newer version out – it changed after your copy was saved. Open the latest and save the new one.</div>` : ""}
-      <div class="actions"><a class="btn primary" href="${esc(url(p[5]))}" target="_blank" rel="noopener">🌐 Open the latest</a>${cp ? `<button type="button" class="btn brg-open">📄 My copy</button>` : ""}<label class="btn brg-f">📎 ${cp ? "Replace my copy" : "Save a copy"}<input type="file" accept="application/pdf,.pdf" class="brg-in" aria-label="Save a copy of ${esc(p[1])}"></label>${nw ? '<button type="button" class="btn brg-seen">✓ Got it</button>' : ""}<button type="button" class="pillbtn brg-man">✏️ Update by hand</button>${cp ? `<button type="button" class="linkdanger brg-x">Remove my copy</button>` : ""}</div></div>`;
+      <div class="actions"><a class="btn primary" href="${esc(url(p[5]))}" target="_blank" rel="noopener">🌐 Open the latest</a>${cp ? `<button type="button" class="btn brg-open">📄 My copy</button>` : ""}<label class="btn brg-f">📎 ${cp ? "Replace my copy" : "Save a copy"}<input type="file" accept="application/pdf,.pdf" class="brg-in" aria-label="Save a copy of ${esc(p[1])}"></label>${nw ? '<button type="button" class="btn brg-seen">✓ Got it</button>' : ""}<button type="button" class="pillbtn brg-man">✏️ Update by hand</button>${cp ? `<button type="button" class="linkdanger brg-x">Remove my copy</button>` : ""}</div>
+      ${pd.length ? `<div class="brg-pds"><div class="flabel">Your documents for ${esc(p[1])}</div>${pd.map(docRow).join("")}</div>` : ""}<button type="button" class="pillbtn brg-padd">＋ Add a document to ${esc(p[1])}</button></div>`;
+  }
+  /* one of his documents on a part */
+  function docRow(x) {
+    return `<div class="brg-pd" data-x="${esc(x.id)}"><span class="brg-pdt"><b>📎 ${esc(x.title)}</b>${x.covers ? `<br><span class="who">${esc(x.covers)}</span>` : ""}</span>${x.url ? `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">🌐 Link</a>` : ""}${x.assetId ? `<button type="button" class="btn brg-dopen">📄 Open</button>` : ""}<button type="button" class="pillbtn brg-ded" aria-label="Change ${esc(x.title)}">✏️</button></div>`;
   }
   function extraHtml(x) {
     return `<div class="brg-card" data-x="${esc(x.id)}"><div class="brg-h"><span class="brg-p">📎</span><b>${esc(x.title)}</b></div>
       ${x.covers ? `<div class="who">${esc(x.covers)}</div>` : ""}
       <div class="who">Added ${esc(day(iso(new Date(x.at || Date.now()))))}</div>
-      <div class="actions">${x.url ? `<a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener">🌐 Open the link</a>` : ""}${x.assetId ? `<button type="button" class="btn brg-open">📄 Open</button>` : ""}<button type="button" class="pillbtn brg-xed">✏️ Change</button></div></div>`;
+      <div class="actions">${x.url ? `<a class="btn primary" href="${esc(x.url)}" target="_blank" rel="noopener">🌐 Open the link</a>` : ""}${x.assetId ? `<button type="button" class="btn brg-dopen">📄 Open</button>` : ""}<button type="button" class="pillbtn brg-ded">✏️ Change</button></div></div>`;
   }
   function listHtml(q) {
     const w = String(q || "")
@@ -287,10 +297,27 @@ const BRG = (() => {
       .trim();
     const L = BRG_PARTS.filter(
       (p) =>
-        !w || (p[1] + " " + p[2] + " " + p[3] + " " + changed(p).note).toLowerCase().includes(w),
+        !w ||
+        (
+          p[1] +
+          " " +
+          p[2] +
+          " " +
+          p[3] +
+          " " +
+          changed(p).note +
+          " " +
+          extras()
+            .filter((x) => x.part === p[0])
+            .map((x) => x.title + " " + (x.covers || ""))
+            .join(" ")
+        )
+          .toLowerCase()
+          .includes(w),
     );
-    const X = (sub("extra") || []).filter(
-      (x) => !w || ((x.title || "") + " " + (x.covers || "")).toLowerCase().includes(w),
+    const X = extras().filter(
+      (x) =>
+        !x.part && (!w || ((x.title || "") + " " + (x.covers || "")).toLowerCase().includes(w)),
     );
     const old = BRG_PARTS.filter((p) => stale(changed(p).at, sub("copies")[p[0]])).length;
     const nw = fresh().length;
@@ -366,13 +393,14 @@ const BRG = (() => {
       redraw();
     });
   }
-  function extraForm(x) {
-    const e = x || {};
+  function extraForm(x, part) {
+    const e = x || { part: part || "" };
     openSheet(
       `<h3 id="sheettitle">${x ? "✏️ Change document" : "＋ Add a document"}</h3>
       <div class="who">Anything else you want with the building regs – a guide, a British Standard, your building control's notes, the Welsh or Scottish rules.</div>
       <label for="brg-xt">Name<input id="brg-xt" maxlength="120" required value="${esc(e.title || "")}" placeholder="e.g. LABC guide to loft conversions"></label>
       <label for="brg-xc">What it's for (optional)<input id="brg-xc" maxlength="200" value="${esc(e.covers || "")}"></label>
+      <label for="brg-xp">Which part (optional)<select id="brg-xp"><option value="">None – keep it under Your own documents</option>${BRG_PARTS.map((p) => `<option value="${esc(p[0])}"${e.part === p[0] ? " selected" : ""}>${esc(p[1] + " – " + p[2])}</option>`).join("")}</select></label>
       <label for="brg-xu">Link (optional)<input id="brg-xu" type="url" maxlength="500" value="${esc(e.url || "")}" placeholder="https://…"></label>
       <label class="btn brg-f">📎 ${e.assetId ? "Replace the PDF" : "Add a PDF (optional)"}<input type="file" id="brg-xf" accept="application/pdf,.pdf"></label>
       <div class="who" id="brg-xfn">${e.assetId ? esc(e.name || "") : ""}</div>
@@ -389,6 +417,7 @@ const BRG = (() => {
           title,
           covers: $("brg-xc").value.trim(),
           url: link,
+          part: $("brg-xp").value,
           at: e.at || Date.now(),
         });
         if (f) {
@@ -401,7 +430,9 @@ const BRG = (() => {
             return showErr(uploadErr(er));
           }
         }
-        const extra = (sub("extra") || []).filter((y) => y.id !== d.id).concat([d]);
+        const extra = extras()
+          .filter((y) => y.id !== d.id)
+          .concat([d]);
         await save({ extra });
         closeForm();
         toast(title + (x ? " saved" : " added"));
@@ -415,17 +446,17 @@ const BRG = (() => {
     };
     if (x)
       armDelete(async () => {
-        await save({ extra: (sub("extra") || []).filter((y) => y.id !== x.id) });
+        await save({ extra: extras().filter((y) => y.id !== x.id) });
         closeForm();
         redraw();
       });
   }
   function wire() {
-    document.querySelectorAll("#brg-list .brg-card[data-x]").forEach((c) => {
-      const x = () => (sub("extra") || []).find((y) => y.id === c.dataset.x);
-      const ob = c.querySelector(".brg-open");
+    document.querySelectorAll("#brg-list [data-x]").forEach((c) => {
+      const x = () => extras().find((y) => y.id === c.dataset.x);
+      const ob = c.querySelector(".brg-dopen");
       if (ob) ob.onclick = () => openFile(x().assetId, x().name, x().type);
-      c.querySelector(".brg-xed").onclick = () => extraForm(x());
+      c.querySelector(".brg-ded").onclick = () => extraForm(x());
     });
     document.querySelectorAll("#brg-list .brg-card[data-k]").forEach((c) => {
       const k = c.dataset.k,
@@ -434,6 +465,7 @@ const BRG = (() => {
       const ob = c.querySelector(".brg-open");
       if (ob) ob.onclick = () => openFile(cp().assetId, cp().name, cp().type);
       c.querySelector(".brg-man").onclick = () => manForm(p);
+      c.querySelector(".brg-padd").onclick = () => extraForm(null, k);
       const sb = c.querySelector(".brg-seen");
       if (sb)
         sb.onclick = async () => {

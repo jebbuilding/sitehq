@@ -86,3 +86,6 @@
 .cnd-card .tag.cnd-st-keen{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .cnd-card .tag.cnd-st-no{opacity:.65}
 .cnd-card .actions .linkbtn.cnd-del{color:var(--danger);margin-left:auto;min-height:44px}
+/* not working for us (h837) */
+.awy-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.awy-line .pillbtn{min-height:44px}

@@ -170,3 +170,4 @@ html.dual-copy .sos-alert{display:none}
 .brg-card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--surface)}.brg-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}.brg-p{font-weight:800;color:var(--accent);white-space:nowrap}.brg-f{position:relative;overflow:hidden}.brg-f input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .brg-card a.btn{text-decoration:none}
 .brg-note{margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:.95em}.brg-new{border-color:var(--accent);border-width:2px}.brg-chk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.brg-chk .who{flex:1 1 220px}
+.brg-pds{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.brg-pd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}.brg-pdt{flex:1 1 180px}.brg-padd{margin-top:8px}

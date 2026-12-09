@@ -6,13 +6,15 @@ import { S, isArchivedSite } from "../core/state.js";
 import { OWN_TABS } from "../core/tabs-week.js";
 import { allTeam, nameOf, teamIds } from "./owner.js";
 import { QNOTE } from "./quick-notes.js";
-import { nlGo, nlOpenTab } from "./today.js";
+import { STK } from "./sticky-notes.js";
+import { NL_SUBS, nlGo, nlOpenTab } from "./today.js";
 import { openPhoto } from "../photos/photos.js";
 import { openPlanEditor } from "../planner/board.js";
 import { onDay } from "../planner/time-off.js";
 import { openIncident } from "../safety/accidents.js";
 import { sdEdit } from "../sales/sales-edit.js";
 import { vrNew } from "../sales/variations.js";
+import { BKT } from "../sites/book-trades.js";
 import { goSite } from "../sites/go-site.js";
 import { jobNameOf, siteLabel } from "../sites/job-details.js";
 import { projectSites, same } from "../sites/project-pages.js";
@@ -218,6 +220,9 @@ const QA_ITEMS = [
   ["var", "📝", "Variation"],
   ["draw", "✏️", "Drawing"],
   ["inc", "🚑", "Accident or near miss"],
+  /* James, Dec 2026: "not all tabs are in what in + add" */
+  ["sticky", "📌", "Sticky note"],
+  ["book", "👷", "Book trades"],
 ];
 const QA_DEFAULT = [
   "photo",
@@ -231,6 +236,9 @@ const QA_DEFAULT = [
   "est",
   "var",
   "draw",
+  "sticky",
+  "book",
+  "sub:bregs",
 ];
 const qaKeys = () => {
   const k = (S.settings || {}).qaItems;
@@ -239,7 +247,9 @@ const qaKeys = () => {
   const v = (S.settings || {}).qaItemsV || 0;
   const out = k.includes("newenq") || v >= 2 ? k : ["newenq"].concat(k);
   /* and 🗒️ Quick note, added Nov 2026 */
-  return out.includes("note") || v >= 3 ? out : ["note"].concat(out);
+  const o2 = out.includes("note") || v >= 3 ? out : ["note"].concat(out);
+  /* and 📌 Sticky note, 👷 Book trades and 📘 Building regulations, added Dec 2026 */
+  return v >= 4 ? o2 : o2.concat(["sticky", "book", "sub:bregs"].filter((x) => !o2.includes(x)));
 };
 /* James (Dec 2026): "i want all the tabs i have to chose from" – every tab can go in + Add too (key "tab:planner"),
    so + Add takes him straight to it */
@@ -250,7 +260,13 @@ const qaTabs = () =>
       return ["tab:" + k, m ? m[1] : "📂", m ? m[2] : l];
     },
   );
-const qaAll = () => QA_ITEMS.concat(qaTabs());
+/* …and every page inside the sections (📘 Building regulations, 🏗️ Scaffold designer, 📒 Address book…), key "sub:bregs" */
+const qaSubs = () =>
+  NL_SUBS.map(([k, l]) => {
+    const m = String(l).match(/^(\S+)\s+(.*)$/);
+    return ["sub:" + k, m ? m[1] : "📂", m ? m[2] : l];
+  });
+const qaAll = () => QA_ITEMS.concat(qaTabs(), qaSubs());
 /* Setup: tick what goes in + Add. James (Dec 2026): "every time i try to untick a box it re ticks itself" – the Setup page is
    redrawn whenever a live update comes in (settings, the forecast…), which put the boxes back to what was saved. Now what he's
    ticked is kept through a redraw (qaDraft) and each tick saves itself a moment later. */
@@ -265,17 +281,19 @@ function qaSetupCard() {
     <div class="qa-set">${QA_ITEMS.map(tick).join("")}</div>
     <div class="flabel">Open a tab</div>
     <div class="qa-set qa-tabs">${qaTabs().map(tick).join("")}</div>
+    <div class="flabel">Open a page</div>
+    <div class="qa-set qa-tabs">${qaSubs().map(tick).join("")}</div>
     <div><button class="btn primary" id="qa-save" type="button">Save + Add</button></div></div></div>`;
 }
 async function qaSaveKeys(keys) {
   try {
-    await S.db.doc("settings/app").update({ qaItems: keys, qaItemsV: 3 });
+    await S.db.doc("settings/app").update({ qaItems: keys, qaItemsV: 4 });
   } catch (e) {
     await S.db
       .doc("settings/app")
-      .set(Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 3 }));
+      .set(Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 4 }));
   }
-  S.settings = Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 3 });
+  S.settings = Object.assign({}, S.settings, { qaItems: keys, qaItemsV: 4 });
   /* saved: the next redraw can show the saved list again, unless he's ticked something else meanwhile */
   if (qaDraft && qaDraft.join() === keys.join()) qaDraft = null;
 }
@@ -331,6 +349,11 @@ function qaOpen() {
         d.remove();
         const k = b.dataset.k;
         if (k.startsWith("tab:")) nlGo(k.slice(4));
+        else if (k.startsWith("sub:")) {
+          const x = NL_SUBS.find((y) => y[0] === k.slice(4));
+          if (x) x[5]();
+        } else if (k === "sticky") STK.add();
+        else if (k === "book") BKT.pick();
         else if (k === "photo") openPhoto();
         else if (k === "note") QNOTE.open();
         else if (k === "enq") quickEnquiry();

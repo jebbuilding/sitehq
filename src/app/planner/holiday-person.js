@@ -10,7 +10,7 @@ import { holAdj, holCfg, holDays, holN, holPlanOnly, holSum } from "./holidays.j
 import { LEAVE_TYPES, leaveOf, lvTitle } from "./time-off.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { empTypeOf } from "../sites/job-details.js";
-export { hpOpen };
+export { hpEdit, hpOpen };
 /* James (Nov 2026): "sometimes they have taken them and it hasn't been input so more control is needed". Tap a person
    in 🌴 Holidays (or a holiday in the planner's Holidays tab) for their page: their figures for the holiday year,
    every holiday and time off in it (taken, booked, waiting, declined) each with ✎ Change (dates, half day, type,
@@ -153,13 +153,13 @@ async function hpUnplan(uid, pid) {
   else await ref.delete();
 }
 /* add a holiday (any dates, past ones too) or change one */
-function hpEdit(uid, l, back) {
-  const today = iso(new Date());
+function hpEdit(uid, l, back, pre) {
+  const today = (pre && pre.day) || iso(new Date());
   const v = l || {
     from: today,
     to: today,
     half: "",
-    leaveType: "holiday",
+    leaveType: (pre && pre.type) || "holiday",
     note: "",
     status: "approved",
   };
@@ -237,7 +237,10 @@ function hpEdit(uid, l, back) {
         }
         if (fromPlan) await hpUnplan(uid, fromPlan);
         toast(l ? "Changed" : "Added");
-        hpOpen(uid, back || from);
+        if (pre && pre.after) {
+          closeForm();
+          pre.after();
+        } else hpOpen(uid, back || from);
       } catch (e) {
         showErr("Couldn't save. Check your connection.");
         $("f-save").disabled = false;

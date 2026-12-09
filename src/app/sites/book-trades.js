@@ -1,7 +1,7 @@
 /* ================= BOOK TRADES: 👷 the site page's Book trades tab – who's on this site and when, and booking them in ================= */
 import { $, addDays, esc, iso, monday, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
-import { S } from "../core/state.js";
+import { S, siteNames } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId } from "../files/outbox.js";
 import { crewIds, nameOf, sheetOf } from "../owner/owner.js";
@@ -86,7 +86,7 @@ const BKT = (() => {
         )
         .forEach((p) =>
           out.push(
-            `${nameOf(id)}: ${p.type === "holiday" ? "off" : p.title + (p.site ? " at " + siteLabel(p.site) : "")} (${when(p)})`,
+            `${nameOf(id)}: ${p.away ? "not working for us" : p.type === "holiday" ? "off" : p.title + (p.site ? " at " + siteLabel(p.site) : "")} (${when(p)})`,
           ),
         );
       leaveOf(sheetOf("signoffs", id))
@@ -190,5 +190,23 @@ const BKT = (() => {
     $("bkt-from").onchange = check;
     $("bkt-to").onchange = check;
   }
-  return { html, wire, count };
+  /* ＋ Add › 👷 Book trades: which site first, then the same form (James, Dec 2026) */
+  function pick() {
+    const sites = siteNames();
+    openSheet(
+      `<h3 id="sheettitle">👷 Book trades – which site?</h3>
+      <div class="bkt-sites">${sites.map((s) => `<button type="button" class="incrow bkt-site" data-s="${esc(s)}"><span><b>${esc(siteLabel(s))}</b></span><span>›</span></button>`).join("") || '<div class="nothing">No sites yet – add one first.</div>'}</div>
+      ${formFoot(false, "Cancel")}`,
+      () => closeForm(),
+    );
+    $("f-save").hidden = true;
+    document.querySelectorAll(".bkt-site").forEach(
+      (b) =>
+        (b.onclick = () => {
+          closeForm();
+          setTimeout(() => form(b.dataset.s), 120);
+        }),
+    );
+  }
+  return { html, wire, count, pick };
 })();

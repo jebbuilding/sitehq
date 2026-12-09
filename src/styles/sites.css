@@ -265,3 +265,4 @@
 .sm-pin.ldrep path{fill:#2563eb}
 .sm-pin.ldquo path{fill:#d97706}
 .sm-pin.ldlost path{fill:#9f1239}
+.bkt-sites{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}

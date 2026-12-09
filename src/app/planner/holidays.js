@@ -110,6 +110,7 @@ const holPlanOnly = (uid) =>
     .filter(
       (p) =>
         p.type === "holiday" &&
+        !p.away &&
         !p.leaveId &&
         !/^leave-/.test(p.id || "") &&
         Array.isArray(p.people) &&

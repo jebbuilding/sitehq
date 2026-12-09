@@ -16,7 +16,7 @@ export { htHtml, htWire };
    of type "holiday" (approved requests become plan/leave-<id>; "Book time off" adds one straight away). */
 const htOff = (entries) =>
   entries
-    .filter((p) => (p.type === "holiday" || p.type === "course") && !p.pending)
+    .filter((p) => (p.type === "holiday" || p.type === "course") && !p.pending && !p.away)
     .sort((a, b) => a.from.localeCompare(b.from));
 /* the kind of time off from its planner line: "Sam Test – sick leave" → "Sick leave", "– off" → "Holiday" */
 const htKind = (p) => {

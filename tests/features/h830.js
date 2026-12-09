@@ -1,6 +1,6 @@
 // 📘 Building regulations in Paperwork (no real data): Paperwork › Company and suppliers has it; every Approved Document
 // (Parts A–T and 7) is listed with a link to the latest on gov.uk; search finds a part; Save a copy keeps a PDF, which opens;
-// a copy older than gov.uk's last change says Newer version out; Remove my copy asks Sure? first. Policies has a button too.
+// a copy older than gov.uk's last change says Newer version out; Remove my copy asks Sure? first. Policies has a button too. Each part can have its own extra documents.
 const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
@@ -40,8 +40,20 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.fill('#brg-xt','LABC loft guide');await p.fill('#brg-xu','https://example.com/loft');await p.setInputFiles('#brg-xf',{name:'loft.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 x')});await p.click('#f-save');await p.waitForTimeout(1200);
  const x=await p.evaluate(()=>window.__st['todos/bregs'].extra);
  ok(x&&x.length===1&&x[0].title==='LABC loft guide'&&x[0].assetId&&x[0].url,'＋ Add a document saves it with its link and PDF');
- ok(/Your own documents/.test(await p.innerText('#brg-list'))&&await p.locator('.brg-card[data-x] .brg-open').count()===1,'it shows under Your own documents');
+ ok(/Your own documents/.test(await p.innerText('#brg-list'))&&await p.locator('.brg-card[data-x] .brg-dopen').count()===1,'it shows under Your own documents');
  await p.locator('.brg-card[data-x]').screenshot({path:'h830-own.png'});
+ /* a document on a part (James, Dec 2026: "allow me to add extra documents to building regs parts") */
+ await p.click('.brg-card[data-k=B] .brg-padd');await p.waitForTimeout(400);
+ ok((await p.inputValue('#brg-xp'))==='B','＋ Add a document to Part B has Part B chosen');
+ await p.fill('#brg-xt','Fire door checklist');await p.setInputFiles('#brg-xf',{name:'fd.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 y')});await p.click('#f-save');await p.waitForTimeout(1200);
+ const xb=await p.evaluate(()=>window.__st['todos/bregs'].extra.find(x=>x.title==='Fire door checklist'));
+ ok(xb&&xb.part==='B'&&xb.assetId,'saved on Part B');
+ ok(/Your documents for Part B/.test(await p.innerText('.brg-card[data-k=B]'))&&await p.locator('.brg-card[data-k=B] .brg-pd .brg-dopen').count()===1,'it shows on the Part B card, with 📄 Open');
+ ok(!/Fire door checklist/.test(await p.innerText('#brg-list').then(t=>t.split('Your own documents')[1]||'')),'not under Your own documents');
+ await p.locator('.brg-card[data-k=B]').screenshot({path:'h830-partdoc.png'});
+ await p.fill('#brg-q','fire door checklist');await p.waitForTimeout(300);
+ ok(await p.locator('.brg-card[data-k]').count()===1&&(await p.getAttribute('.brg-card[data-k]','data-k'))==='B','searching for it finds Part B');
+ await p.fill('#brg-q','');await p.waitForTimeout(200);
  await p.evaluate(()=>{window.render()});await p.waitForTimeout(300);
  await p.fill('#brg-q','stairs');await p.waitForTimeout(300);
  ok(await p.locator('.brg-card').count()===1&&(await p.getAttribute('.brg-card','data-k'))==='K','searching "stairs" finds Part K');

@@ -38,6 +38,7 @@ import { newId, sentToast, submitJob } from "../files/outbox.js";
 import { nameOf } from "../owner/owner.js";
 import { proxyFor, setProxyFor } from "../people/foreman.js";
 import { myTrade, siteRec } from "../photos/photos.js";
+import { openLeave } from "../planner/board.js";
 import { dueSoonCard } from "../safety/expiry-dates.js";
 import { empIndTodo, indFor, myInd, openInduction } from "../safety/site-inductions.js";
 import { shrinkImage } from "../safety/training.js";
@@ -235,7 +236,7 @@ function empTime() {
     chsTradeHtml() +
     clockCard() +
     dueSoonCard("mine") +
-    `<div class="actions"><button class="btn primary" id="addH" type="button">+ Timesheet</button><button class="btn hv" id="addJ" type="button">+ Day work / job time</button></div>
+    `<div class="actions"><button class="btn primary" id="addH" type="button">+ Timesheet</button><button class="btn hv" id="addJ" type="button">+ Day work / job time</button><button class="btn" id="addOff" type="button">🤒 Off sick / leave</button></div>
     <div class="seg tsmode" style="margin-top:10px"><button type="button" data-v="ts" aria-pressed="${(S.f.tsmode || "ts") === "ts"}">📅 Timesheet</button><button type="button" data-v="full" aria-pressed="${S.f.tsmode === "full"}">📋 Full timesheet</button><button type="button" data-v="dw" aria-pressed="${S.f.tsmode === "dw"}">🧱 Day work sheet</button></div>` +
     (S.f.tsmode === "dw"
       ? dwTradeSheet(ym, wk)
@@ -283,6 +284,7 @@ function empTime() {
         }),
     );
   $("addH").onclick = () => openEntry("hours");
+  if ($("addOff")) $("addOff").onclick = () => openLeave(false, { type: "sick" });
   $("addJ").onclick = () => openEntry("job");
   wireTsPaper($("main"), null, render);
   wireTsFull($("main"));

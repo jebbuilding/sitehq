@@ -248,6 +248,7 @@ initOpening();
         S.myNumbers = all.filter((t) => t.kind === "mynumbers");
         S.bregs = all.filter((t) => t.kind === "bregs");
         S.stickies = all.filter((t) => t.kind === "sticky");
+        S.chsOffs = all.filter((t) => t.kind === "chsoff");
         S.offPacks = all.filter((t) => t.kind === "offpack");
         S.skillSets = all.filter((t) => t.kind === "skills");
         S.catchUps = all.filter((t) => t.kind === "catchup");

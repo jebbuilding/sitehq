@@ -263,6 +263,7 @@ function empSitesView() {
       ${site !== "General" ? STK.tradeHtml(site) + emgHtml(site, false) : ""}
       ${ramsTodo || indDue ? `<div class="notice warn"><b>To do here:</b> ${[indDue ? "site induction" : "", ramsTodo ? ramsTodo + " RAMS to read and sign" : ""].filter(Boolean).join(" and ")}.</div>` : ""}
       <div class="folders">${T.map(([k, l, ic, c]) => `<button type="button" class="folder pjtile es-tile" data-t="${k}"><span class="ricon" aria-hidden="true">${ic}</span><span class="fname">${esc(l)}</span><span class="who">${esc(String(c))}</span>${(k === "rams" && ramsTodo) || (k === "induction" && indDue) ? '<span class="tag bad">To sign</span>' : ""}</button>`).join("")}</div>`);
+  STK.tradeWire($("main"));
   $("es-all").onclick = () => {
     S.f.folder = "";
     S.f.stab = "";

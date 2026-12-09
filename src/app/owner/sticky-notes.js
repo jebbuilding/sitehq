@@ -1,13 +1,17 @@
 /* ================= STICKY NOTES: 📌 notes that stay in view on Today and on a site's page until torn off ================= */
+import { bossFirst } from "../core/company-names.js";
 import { $, esc, iso, shortDay, toast } from "../core/helpers.js";
 import { armDelete, closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S, siteNames } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
-import { newId } from "../files/outbox.js";
+import { uploadErr } from "../files/files.js";
+import { newId, submitJob } from "../files/outbox.js";
 import { BIN_DAYS } from "./deleted-items.js";
+import { allTeam, nameOf } from "./owner.js";
 import { siteRec } from "../photos/photos.js";
 import { siteLabel } from "../sites/job-details.js";
 import { same } from "../sites/project-pages.js";
+import { myName } from "../survey/door-window-survey.js";
 export { STK, stkSync };
 /* James (Dec 2026): "Could we do some sort of sticky notes type thing" – on his Today page and on a site, with an
    optional day. A sticky note is a short note in a colour (yellow, pink, green, blue) that stays on show until he
@@ -17,6 +21,11 @@ export { STK, stkSync };
    Owner-only records: todos/stk-* (kind "sticky": text, col, due, site, share, created, updated). The notes the
    trades may see are copied onto the site (sites/{id}.stickies [{ id, text, col, due }]), which they can already
    read; stkSync keeps that copy in step (also after a note is put back from Deleted items). */
+/* James (Dec 2026): "allow the trades to send me a sticky note but they dont have sticky notes themselves". On a
+   site's page in the trades' app: 📌 Send James a note (text and colour). It goes in their own sheet –
+   sheets/{uid}/signoffs/stk-* (type "sticky": text, col, site, name, created), offline-safe – and shows on James's
+   Today and that site's page as a note 👷 From them, until he tears it off (✓ – Deleted items, like his own). The
+   trades only send: they have no board of their own. */
 const STK_COLS = [
   ["y", "Yellow"],
   ["p", "Pink"],
@@ -24,7 +33,17 @@ const STK_COLS = [
   ["b", "Blue"],
 ];
 const STK = (() => {
-  const all = () => S.stickies || [];
+  const own = () => S.stickies || [];
+  /* notes the trades sent James (owner only) */
+  const fromTrades = () =>
+    S.owner
+      ? allTeam("signoffs")
+          .filter((x) => x.type === "sticky" && x.who !== S.me)
+          .map((x) =>
+            Object.assign({}, x, { id: "tr~" + x.who + "~" + x.id, from: x.who, docId: x.id }),
+          )
+      : [];
+  const all = () => own().concat(fromTrades());
   const today = () => iso(new Date());
   /* where he has dragged them to (pos), else the ones with a day first */
   const order = (a, b) =>
@@ -37,8 +56,8 @@ const STK = (() => {
       : "";
   function noteHtml(n, opts = {}) {
     return `<div class="stk-note stk-${esc(n.col || "y")}${n.due && n.due <= today() ? " stk-dueday" : ""}" data-id="${esc(n.id)}">
-      ${opts.edit ? `<button type="button" class="stk-body stk-ed" aria-label="Change this note">` : '<div class="stk-body">'}${opts.site && n.site ? `<span class="stk-site">📍 ${esc(siteLabel(n.site))}</span>` : ""}<span class="stk-txt">${esc(n.text)}</span>${dueTag(n)}${opts.edit && n.site && n.share ? '<span class="stk-sh">👷 Trades see it</span>' : ""}${opts.edit ? "</button>" : "</div>"}
-      ${opts.edit ? `<button type="button" class="stk-off" aria-label="Tear off this note">✓</button><button type="button" class="stk-mv" aria-label="Hold and drag to move this note">✥</button>` : ""}</div>`;
+      ${opts.edit && !n.from ? `<button type="button" class="stk-body stk-ed" aria-label="Change this note">` : '<div class="stk-body">'}${n.from ? `<span class="stk-from">👷 From ${esc(n.name || nameOf(n.from))}</span>` : ""}${opts.site && n.site ? `<span class="stk-site">📍 ${esc(siteLabel(n.site))}</span>` : ""}<span class="stk-txt">${esc(n.text)}</span>${dueTag(n)}${opts.edit && n.site && n.share ? '<span class="stk-sh">👷 Trades see it</span>' : ""}${opts.edit && !n.from ? "</button>" : "</div>"}
+      ${opts.edit ? `<button type="button" class="stk-off" aria-label="Tear off this note">✓</button>${n.from ? "" : '<button type="button" class="stk-mv" aria-label="Hold and drag to move this note">✥</button>'}` : ""}</div>`;
   }
   const boardHtml = (list, opts, empty) =>
     `<div class="stk-board">${list.map((n) => noteHtml(n, opts)).join("") || `<div class="who">${empty}</div>`}</div>`;
@@ -46,7 +65,7 @@ const STK = (() => {
   function todayCard() {
     if (!S.owner) return "";
     const L = all()
-      .filter((n) => !n.site || (n.due && n.due <= today()))
+      .filter((n) => n.from || !n.site || (n.due && n.due <= today()))
       .sort(order);
     return `<section class="nl-card stk-card" id="stk-today"><div class="nl-cardh"><h2>📌 Sticky notes</h2><button type="button" class="pillbtn stk-add">＋ Sticky note</button></div>${boardHtml(L, { edit: true, site: true }, "Nothing stuck up. ＋ Sticky note for anything you need to keep in sight.")}</section>`;
   }
@@ -61,8 +80,50 @@ const STK = (() => {
   /* the trades' site page: only the notes James shared */
   function tradeHtml(site) {
     const L = ((siteRec(site) || {}).stickies || []).slice().sort(order);
-    if (!L.length) return "";
-    return `<div class="card stk-card"><div class="cardbody"><div class="stk-h"><b>📌 Notes for this site</b></div>${boardHtml(L, {}, "")}</div></div>`;
+    const send = `<button type="button" class="pillbtn stk-send" data-site="${esc(site)}">📌 Send ${esc(bossFirst())} a note</button>`;
+    if (!L.length) return `<div class="stk-sendrow">${send}</div>`;
+    return `<div class="card stk-card"><div class="cardbody"><div class="stk-h"><b>📌 Notes for this site</b>${send}</div>${boardHtml(L, {}, "")}</div></div>`;
+  }
+  function tradeWire(root) {
+    (root || document)
+      .querySelectorAll(".stk-send")
+      .forEach((b) => (b.onclick = () => sendForm(b.dataset.site)));
+  }
+  function sendForm(site) {
+    openSheet(
+      `<h3 id="sheettitle">📌 Note for ${esc(bossFirst())}</h3>
+      <div class="who">It sticks up on ${esc(bossFirst())}'s page as a note from you${site ? " about 📍 " + esc(siteLabel(site)) : ""}.</div>
+      <label for="stk-t">Note<textarea id="stk-t" rows="4" maxlength="500" required placeholder="e.g. Need more plasterboard Thursday · Neighbour asked about the fence"></textarea></label>
+      <div class="flabel">Colour</div><div class="stk-cols" role="radiogroup" aria-label="Colour">${STK_COLS.map(([k, l], i) => `<label class="stk-col stk-${k}"><input type="radio" name="stk-col" value="${k}"${i ? "" : " checked"}><span>${l}</span></label>`).join("")}</div>
+      ${formFoot(false, "Send to " + bossFirst())}`,
+      async () => {
+        const text = $("stk-t").value.trim();
+        if (!text) return showErr("Write the note");
+        $("f-save").disabled = true;
+        const data = {
+          type: "sticky",
+          text,
+          col: (document.querySelector("input[name=stk-col]:checked") || {}).value || "y",
+          site: site || "",
+          name: myName(),
+          created: Date.now(),
+        };
+        try {
+          const r = await submitJob({ coll: "signoffs", docId: "stk-" + newId(), data, files: [] });
+          closeForm();
+          toast(
+            r === "queued"
+              ? "Saved. It will send when you have signal."
+              : "📌 Sent to " + bossFirst(),
+          );
+          render();
+        } catch (e) {
+          showErr(uploadErr(e));
+          $("f-save").disabled = false;
+        }
+      },
+      "stk-t",
+    );
   }
   function wire(root) {
     (root || document).querySelectorAll(".stk-card").forEach((c) => {
@@ -153,8 +214,13 @@ const STK = (() => {
     };
   }
   async function tearOff(n) {
+    if (n.from) {
+      await S.db.doc("sheets/" + n.from + "/signoffs/" + n.docId).delete();
+      toast("Torn off · in Setup › Deleted items for " + BIN_DAYS + " days");
+      return render();
+    }
     await S.db.doc("todos/" + n.id).delete();
-    S.stickies = all().filter((x) => x.id !== n.id);
+    S.stickies = own().filter((x) => x.id !== n.id);
     if (n.site && n.share) await stkSync(n.site);
     toast("Torn off · in Setup › Deleted items for " + BIN_DAYS + " days");
     render();
@@ -192,7 +258,7 @@ const STK = (() => {
         else if (!n && ps.length) d.pos = Math.min(...ps) - 1;
         const id = e.id || "stk-" + newId();
         await S.db.doc("todos/" + id).set(d);
-        S.stickies = all()
+        S.stickies = own()
           .filter((x) => x.id !== id)
           .concat([Object.assign({ id }, d)]);
         /* the site it was on and the site it's on now */
@@ -206,7 +272,9 @@ const STK = (() => {
     $("stk-s").onchange = () => ($("stk-shbox").hidden = !$("stk-s").value);
     if (n) armDelete(() => tearOff(n));
   }
-  return { todayCard, siteHtml, tradeHtml, wire };
+  /* ＋ Add › 📌 Sticky note (James, Dec 2026) */
+  const add = () => form(null, "");
+  return { todayCard, siteHtml, tradeHtml, tradeWire, wire, add };
 })();
 /* keep the copy of a site's shared notes (what the trades read) the same as James's notes */
 async function stkSync(site) {

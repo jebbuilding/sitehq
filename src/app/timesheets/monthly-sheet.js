@@ -12,7 +12,8 @@ import { allIds, nameOf } from "../owner/owner.js";
 import { EMP_TYPES } from "../people/employment-types.js";
 import { avatarHtml, personPhoto } from "../people/profile-photos.js";
 import { loadImage } from "../photos/photos.js";
-import { hpOpen } from "../planner/holiday-person.js";
+import { openLeave } from "../planner/board.js";
+import { hpEdit, hpOpen } from "../planner/holiday-person.js";
 import { LEAVE_TYPES, leaveOf } from "../planner/time-off.js";
 import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { signOnly } from "../sites/sign-in-book.js";
@@ -320,11 +321,18 @@ function tsDayOwner(di, who, again) {
         )
         .join("") || '<div class="nothing">Nothing logged this day.</div>'
     }
-    <div class="formactions"><span><button type="button" class="pillbtn" id="tdo-add">+ Timesheet day</button> <button type="button" class="pillbtn" id="tdo-addj">🧱 + Day work</button></span><button type="button" class="btn" id="f-cancel">Close</button></div>`,
+    <div class="formactions"><span><button type="button" class="pillbtn" id="tdo-add">+ Timesheet day</button> <button type="button" class="pillbtn" id="tdo-addj">🧱 + Day work</button>${off ? "" : ' <button type="button" class="pillbtn" id="tdo-off">🤒 Sick / leave</button>'}</span><button type="button" class="btn" id="f-cancel">Close</button></div>`,
     () => {},
     null,
   );
   if ($("tsd-hol")) $("tsd-hol").onclick = () => hpOpen(who, di);
+  if ($("tdo-off"))
+    $("tdo-off").onclick = () =>
+      hpEdit(who, null, null, {
+        day: di,
+        type: "sick",
+        after: () => (render(), tsDayOwner(di, who)),
+      });
   document.querySelectorAll(".tdo-appr").forEach(
     (cb) =>
       (cb.onchange = async () => {
@@ -381,7 +389,7 @@ function tsDay(di) {
     ${off ? `<div class="notice" style="margin:0;background:#e9f6ec">🌴 <b>${esc(off.kind || "Time off")}${off.half ? " (half day)" : ""}</b>${off.pending ? ` · requested, waiting for ${bossFirst()}` : ""}${off.why ? " · " + esc(off.why) : ""}</div>` : ""}
     ${list.map((e) => `<button type="button" class="entry tsdayrow" data-id="${esc(e.id)}"><div class="main"><div class="job">${typeTag(e)}${e.approved ? '<span class="tag ok">Approved</span>' : ""}${esc(siteLabel(e.job) || "No site given")}</div><div class="sub">${entrySub(e)}</div></div><div class="amt">${hrs(e.hours)} h</div></button>`).join("") || '<div class="nothing">Nothing logged this day.</div>'}
     ${tsNoteOf(di) ? `<div class="notice" style="margin:8px 0 0">📝 <b>My note:</b> ${esc(tsNoteOf(di).text)}</div>` : ""}
-    <div class="actions"><button type="button" class="btn primary" id="tsd-h">+ Timesheet</button><button type="button" class="btn" id="tsd-j">🧱 + Day work / job time</button><button type="button" class="btn" id="tsd-n">📝 ${tsNoteOf(di) ? "Change my note" : "Add a note"}</button></div>
+    <div class="actions"><button type="button" class="btn primary" id="tsd-h">+ Timesheet</button><button type="button" class="btn" id="tsd-j">🧱 + Day work / job time</button><button type="button" class="btn" id="tsd-n">📝 ${tsNoteOf(di) ? "Change my note" : "Add a note"}</button>${off ? "" : '<button type="button" class="btn" id="tsd-off">🤒 Off sick / leave</button>'}</div>
     <div class="formactions"><span></span><button type="button" class="btn" id="f-cancel">Close</button></div>`,
     () => {},
     null,
@@ -395,6 +403,11 @@ function tsDay(di) {
     closeForm();
     tsNoteEdit(di);
   };
+  if ($("tsd-off"))
+    $("tsd-off").onclick = () => {
+      closeForm();
+      openLeave(false, { day: di, type: "sick" });
+    };
   $("tsd-j").onclick = () => {
     closeForm();
     S.entryDatePreset = di;

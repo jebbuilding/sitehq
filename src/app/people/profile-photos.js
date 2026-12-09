@@ -9,6 +9,7 @@ import { personPhotoDlg, personPhotoSet } from "../files/cut-outs.js";
 import { blobUrl, csvSave, uploadErr, uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
 import { companyOf, nameOf, roleOf, roleTag, startPreview, teamIds } from "../owner/owner.js";
+import { AWY } from "./away.js";
 import { EMF } from "./employee-folder.js";
 import { EMP_TYPES } from "./employment-types.js";
 import { canInvite } from "./invite.js";
@@ -350,6 +351,8 @@ function peopleView() {
         if (a.querySelector(".pp-login")) a.querySelector(".pp-login").onclick = () => lghOpen(id);
         a.querySelector(".pp-msg").onclick = () => openDM(id);
         a.querySelector(".pp-day").onclick = () => openMyDay(id);
+        a.insertAdjacentHTML("beforebegin", AWY.cardHtml(id));
+        AWY.wire(dt);
         a.insertAdjacentHTML(
           "beforeend",
           `<button type="button" class="pillbtn fm-tog" data-w="${esc(id)}">${fm ? "Remove foreman" : "Make foreman"}</button><button type="button" class="pillbtn lv-go" data-w="${esc(id)}" style="color:var(--danger)">They've left</button>`,

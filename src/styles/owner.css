@@ -382,3 +382,7 @@ div.stk-body{cursor:default;padding-right:10px}
 .ld-ovb{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.ld-ovb i{display:block;height:100%;background:var(--accent)}
 .ld-ovc{white-space:nowrap;color:var(--muted);font-size:13px}
 .ld-mol{display:block;margin:6px 0}
+/* trades send James a note (h836) */
+.stk-from{font-size:.85em;font-weight:700;opacity:.85}
+.stk-sendrow{display:flex;justify-content:flex-end;margin:6px 0 10px}
+.stk-h .stk-send{margin-left:auto}

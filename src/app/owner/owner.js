@@ -45,6 +45,7 @@ import { DOW, openPromptSender } from "../people/reminders.js";
 import { SKL } from "../people/skills.js";
 import { dscOpen } from "../photos/doc-scan.js";
 import { openEditFolders, photoTile, photoViewer, siteRec } from "../photos/photos.js";
+import { hpEdit } from "../planner/holiday-person.js";
 import { kitView } from "../planner/kit-out.js";
 import { eqmView } from "../planner/plant-care.js";
 import { TLR } from "../planner/tool-register.js";
@@ -551,13 +552,15 @@ function timeControls(id) {
       ? `<span class="tag ok">On site</span> <span class="who">${esc(siteLabel(open.job))} · in ${esc(open.start)}${open.date !== iso(new Date()) ? " on " + esc(shortDay(open.date)) : ""}</span>
       <button type="button" class="btn danger tc-stop" data-e="${esc(open.id)}">Stop (check out)</button><button type="button" class="pillbtn tc-edit" data-e="${esc(open.id)}">Change times</button>`
       : `<span class="who">Not checked in</span><button type="button" class="btn primary tc-start">Start (check in)</button>`
-  }<button type="button" class="pillbtn tc-add">+ Add a day</button><button type="button" class="pillbtn tc-job">🧱 + Day work / job time</button></div>`;
+  }<button type="button" class="pillbtn tc-add">+ Add a day</button><button type="button" class="pillbtn tc-job">🧱 + Day work / job time</button><button type="button" class="pillbtn tc-off">🤒 Sick / leave</button></div>`;
 }
 function wireTimeControls(root, id) {
   if (!root.querySelector(".tctl")) return;
   const all = () => S.data.entries[id] || [];
   const st = root.querySelector(".tc-start");
   if (st) st.onclick = () => openStartFor(id);
+  const off = root.querySelector(".tc-off");
+  if (off) off.onclick = () => hpEdit(id, null, null, { type: "sick", after: render });
   const sp = root.querySelector(".tc-stop");
   if (sp)
     sp.onclick = () => {
