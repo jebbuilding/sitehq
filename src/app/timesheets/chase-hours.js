@@ -11,7 +11,7 @@ import { onDay } from "../planner/time-off.js";
 import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { pcOff } from "./plan-check.js";
 import { openEntry } from "./time.js";
-import { dayFor } from "./working-day.js";
+import { dayFor, wdWorks } from "./working-day.js";
 export { chsCardHtml, chsTradeHtml, chsTradeWire, chsWire };
 /* James (Nov 2026): "chase missing hours automatically" – he found out about missing timesheets two weeks late.
    James: Today and Timesheets show ⏰ No hours for the last working day – everyone who normally puts hours in (any in
@@ -56,7 +56,7 @@ function chsList(d) {
       const L = chsEnts(id);
       const regular = L.some((e) => e.type === "hours" && e.date >= since && e.date < d);
       return (
-        (chsSelf(id) ? booked[id] : regular || booked[id]) &&
+        (chsSelf(id) ? booked[id] : (regular && wdWorks(id, d)) || booked[id]) &&
         !pcOff(id, d) &&
         !chsHasDay(L, d) &&
         !chsMarkedOff(id, d)
@@ -192,7 +192,9 @@ function chsTradeHtml() {
   /* self-employed: only a day they were booked for */
   const self = chsSelf(S.me);
   if (
-    (self ? chsBooked(last)[S.me] : L.some((e) => e.type === "hours" && e.date >= since)) &&
+    (self
+      ? chsBooked(last)[S.me]
+      : L.some((e) => e.type === "hours" && e.date >= since) && wdWorks(S.me, last)) &&
     !chsHasDay(L, last) &&
     !pcOff(S.me, last)
   )
@@ -202,7 +204,7 @@ function chsTradeHtml() {
   if (
     wd !== 0 &&
     wd !== 6 &&
-    (!self || chsBooked(today)[S.me]) &&
+    (self ? chsBooked(today)[S.me] : wdWorks(S.me, today)) &&
     toMin(nowHM()) >= toMin(dayFor(S.me).e) &&
     !chsHasDay(L, today) &&
     !pcOff(S.me, today)

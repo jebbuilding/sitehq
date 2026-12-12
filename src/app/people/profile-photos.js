@@ -25,7 +25,7 @@ import { loadImage } from "../photos/photos.js";
 import { holTeamHtml, holTeamWire } from "../planner/holidays.js";
 import { sdSigCard, sdWireSig } from "../sales/sig-setup.js";
 import { myName } from "../survey/door-window-survey.js";
-import { dayFor, openMyDay } from "../timesheets/working-day.js";
+import { dayFor, openMyDay, wdWeekHrs } from "../timesheets/working-day.js";
 export { avatarHtml, myDetailsView, peopleView, personPhoto };
 const personPhoto = (id) => {
   const t = (S.team || {})[id];
@@ -346,7 +346,7 @@ function peopleView() {
         const fm = !!S.team[id].foreman;
         a.insertAdjacentHTML(
           "afterbegin",
-          `<button type="button" class="btn pp-msg" data-w="${esc(id)}">💬 Message</button><button type="button" class="btn pp-day" data-w="${esc(id)}" title="${esc(dayLine(dayFor(id)))}">⏰ Working day${dayFor(id).own ? " (" + esc(dayFor(id).s) + "–" + esc(dayFor(id).e) + ")" : ""}</button>${lghCanUse() ? `<button type="button" class="btn pp-login" data-w="${esc(id)}">🔑 Login</button>` : ""}`,
+          `<button type="button" class="btn pp-msg" data-w="${esc(id)}">💬 Message</button><button type="button" class="btn pp-day" data-w="${esc(id)}" title="${esc(dayLine(dayFor(id)))}">⏰ Working day${dayFor(id).own ? " (" + esc(dayFor(id).s) + "–" + esc(dayFor(id).e) + " · " + wdWeekHrs(id) + " h a week)" : ""}</button>${lghCanUse() ? `<button type="button" class="btn pp-login" data-w="${esc(id)}">🔑 Login</button>` : ""}`,
         );
         if (a.querySelector(".pp-login")) a.querySelector(".pp-login").onclick = () => lghOpen(id);
         a.querySelector(".pp-msg").onclick = () => openDM(id);

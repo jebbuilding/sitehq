@@ -24,7 +24,7 @@ import { dwRate } from "./day-work.js";
 import { openPaySummary } from "./pay-summary.js";
 import { sumH } from "./time.js";
 import { WGB } from "./wage-bank.js";
-import { dayFor } from "./working-day.js";
+import { dayFor, wdWeekHrs } from "./working-day.js";
 export { wkcOpen, wkcRec };
 /* James (Nov 2026): "close the week and pay in one go". Timesheets › ✅ Close the week, for the week shown:
    1. Check: days never checked out, days still to approve, and ✅ Approve everything (open check-ins are left – they
@@ -111,7 +111,7 @@ function wkcHtml() {
     ${
       people.length
         ? `<div class="tablewrap"><table class="wkc-tbl"><thead><tr><th>Who</th><th class="num">Hours</th><th class="num">£ / hour</th><th class="num">Gross</th><th class="num">CIS off</th><th class="num">To pay</th></tr></thead><tbody>
-      ${people.map((r) => `<tr><td><b>${esc(nameOf(r.id))}</b><div class="who">${r.cis ? "CIS subcontractor · " + r.pc + "%" : esc(EMP_TYPES[((S.team[r.id] || {}).details || {}).empType] || "Employee / not set")}</div></td><td class="num">${hrs(r.hours)}</td><td class="num"><input class="wkc-rate" data-w="${esc(r.id)}" inputmode="decimal" value="${r.rate ? esc(String(r.rate)) : ""}" placeholder="0.00" aria-label="Hourly rate for ${esc(nameOf(r.id))}"></td><td class="num">${gbp(r.gross)}</td><td class="num">${r.cis ? gbp(r.ded) : "–"}</td><td class="num"><b>${r.cis ? gbp(r.net) : gbp(r.gross) + '<div class="who">before tax/NI</div>'}</b>${WGB.paidOf(iso(S.week), r.id) ? `<div class="who wgb-paid">✓ paid ${esc(shortDay(WGB.paidOf(iso(S.week), r.id).date))}</div>` : ""}</td></tr>`).join("")}
+      ${people.map((r) => `<tr><td><b>${esc(nameOf(r.id))}</b><div class="who">${r.cis ? "CIS subcontractor · " + r.pc + "%" : esc(EMP_TYPES[((S.team[r.id] || {}).details || {}).empType] || "Employee / not set")}</div></td><td class="num">${hrs(r.hours)}${r.cis ? "" : `<div class="who">normal ${hrs(wdWeekHrs(r.id))}${r.hours > wdWeekHrs(r.id) + 0.01 ? ` · <b>${hrs(r.hours - wdWeekHrs(r.id))} over</b>` : ""}</div>`}</td><td class="num"><input class="wkc-rate" data-w="${esc(r.id)}" inputmode="decimal" value="${r.rate ? esc(String(r.rate)) : ""}" placeholder="0.00" aria-label="Hourly rate for ${esc(nameOf(r.id))}"></td><td class="num">${gbp(r.gross)}</td><td class="num">${r.cis ? gbp(r.ded) : "–"}</td><td class="num"><b>${r.cis ? gbp(r.net) : gbp(r.gross) + '<div class="who">before tax/NI</div>'}</b>${WGB.paidOf(iso(S.week), r.id) ? `<div class="who wgb-paid">✓ paid ${esc(shortDay(WGB.paidOf(iso(S.week), r.id).date))}</div>` : ""}</td></tr>`).join("")}
       <tr class="wkc-tot"><td><b>Total</b></td><td class="num"><b>${hrs(tot("hours"))}</b></td><td></td><td class="num"><b>${gbp(tot("gross"))}</b></td><td class="num"><b>${gbp(tot("ded"))}</b></td><td class="num"><b>${gbp(tot("net"))}</b></td></tr></tbody></table></div>
       <div class="actions"><button type="button" class="btn" id="wkc-copy">📋 Copy the pay list</button><button type="button" class="btn" id="wkc-pdf">📄 Pay summary PDF</button></div>`
         : ""

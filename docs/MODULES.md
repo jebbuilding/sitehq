@@ -6,8 +6,8 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 399 files, 7783 KB, 176606 lines.
-- 3448 names declared at the top level (the shared scope); 1674 of them are used by a file other than the one that declares them.
+- 399 files, 7786 KB, 176663 lines.
+- 3453 names declared at the top level (the shared scope); 1676 of them are used by a file other than the one that declares them.
 - 4192 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 346 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
@@ -1810,7 +1810,7 @@ PROFILE PHOTOS
 
 - 548 lines, 24 KB. Declares 11 names, 4 used elsewhere.
 - **Used elsewhere:** `avatarHtml` (7), `personPhoto` (2), `myDetailsView` (1), `peopleView` (1)
-- **Uses names from 27 files:** `core/helpers.js` (6), `owner/owner.js` (6), `people/personal-documents.js` (5), `files/files.js` (4), `people/leavers.js` (4), `people/personal-details.js` (4), `people/reminders.js` (3), `chat/chat.js` (2), `files/cut-outs.js` (2), `people/login-help.js` (2), `planner/holidays.js` (2), `sales/sig-setup.js` (2), `timesheets/working-day.js` (2), `core/company-names.js` (1), `core/privacy-notice.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/away.js` (1), `people/employee-folder.js` (1), `people/employment-types.js` (1), `people/invite.js` (1), `people/subcontractor-agreement.js` (1), `people/team-map.js` (1), `people/want-to-work.js` (1), `photos/photos.js` (1), `survey/door-window-survey.js` (1)
+- **Uses names from 27 files:** `core/helpers.js` (6), `owner/owner.js` (6), `people/personal-documents.js` (5), `files/files.js` (4), `people/leavers.js` (4), `people/personal-details.js` (4), `people/reminders.js` (3), `timesheets/working-day.js` (3), `chat/chat.js` (2), `files/cut-outs.js` (2), `people/login-help.js` (2), `planner/holidays.js` (2), `sales/sig-setup.js` (2), `core/company-names.js` (1), `core/privacy-notice.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/away.js` (1), `people/employee-folder.js` (1), `people/employment-types.js` (1), `people/invite.js` (1), `people/subcontractor-agreement.js` (1), `people/team-map.js` (1), `people/want-to-work.js` (1), `photos/photos.js` (1), `survey/door-window-survey.js` (1)
 - **Used by 8 files**
 
 ### `people/reminders.js`
@@ -3518,9 +3518,9 @@ ALL WEEKS: team hours over recent weeks, and every timesheet a trade has sent
 
 CHASE HOURS: missing timesheets found the next morning, reminders in one tap, and a nudge on the trade's phone
 
-- 227 lines, 9.9 KB. Declares 15 names, 4 used elsewhere.
+- 229 lines, 10.0 KB. Declares 15 names, 4 used elsewhere.
 - **Used elsewhere:** `chsCardHtml` (2), `chsWire` (2), `chsTradeHtml` (1), `chsTradeWire` (1)
-- **Uses names from 13 files:** `core/helpers.js` (8), `owner/owner.js` (2), `sites/job-details.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `people/away.js` (1), `people/employment-types.js` (1), `planner/time-off.js` (1), `timesheets/plan-check.js` (1), `timesheets/time.js` (1), `timesheets/working-day.js` (1)
+- **Uses names from 13 files:** `core/helpers.js` (8), `owner/owner.js` (2), `sites/job-details.js` (2), `timesheets/working-day.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `people/away.js` (1), `people/employment-types.js` (1), `planner/time-off.js` (1), `timesheets/plan-check.js` (1), `timesheets/time.js` (1)
 - **Used by 3 files**
 
 ### `timesheets/check-reasons.js`
@@ -3689,16 +3689,16 @@ WAGES FROM THE TIMESHEETS: a closed week's pay found on the bank statement
 
 WEEK CLOSE: Friday's close – approve the week, pay with CIS taken off, day work to bill
 
-- 228 lines, 10 KB. Declares 8 names, 2 used elsewhere.
+- 228 lines, 11 KB. Declares 8 names, 2 used elsewhere.
 - **Used elsewhere:** `wkcOpen` (1), `wkcRec` (1)
-- **Uses names from 14 files:** `core/helpers.js` (11), `owner/owner.js` (3), `sales/cis-returns.js` (3), `core/viewer.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `people/employment-types.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1), `timesheets/day-work.js` (1), `timesheets/pay-summary.js` (1), `timesheets/time.js` (1), `timesheets/wage-bank.js` (1), `timesheets/working-day.js` (1)
+- **Uses names from 14 files:** `core/helpers.js` (11), `owner/owner.js` (3), `sales/cis-returns.js` (3), `core/viewer.js` (2), `timesheets/working-day.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `people/employment-types.js` (1), `sites/job-details.js` (1), `sites/summary.js` (1), `timesheets/day-work.js` (1), `timesheets/pay-summary.js` (1), `timesheets/time.js` (1), `timesheets/wage-bank.js` (1)
 - **Used by 1 files**
 
 ### `timesheets/working-day.js`
 
 WORKING DAY: each person's usual start, finish and lunch, or the standard day if they haven't set one
 
-- 75 lines, 3.7 KB. Declares 4 names, 4 used elsewhere.
-- **Used elsewhere:** `dayFor` (8), `WE` (3), `openMyDay` (2), `WS` (2)
+- 130 lines, 6.6 KB. Declares 9 names, 6 used elsewhere.
+- **Used elsewhere:** `dayFor` (8), `WE` (3), `openMyDay` (2), `wdWeekHrs` (2), `WS` (2), `wdWorks` (1)
 - **Uses names from 6 files:** `core/helpers.js` (5), `core/sheet.js` (4), `core/company-names.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `owner/owner.js` (1)
 - **Used by 10 files**
