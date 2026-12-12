@@ -1,6 +1,7 @@
 /* ================= NEW LOOK (owner): Today home screen, five sections, bottom bar on phones / side menu on big screens ================= */
 import { clShowBook, clShowToSee } from "../clients/address-book.js";
 import { CBK } from "../clients/callbacks.js";
+import { GML } from "../clients/group-email.js";
 import { KEY } from "../clients/keys-log.js";
 import { NBR } from "../clients/neighbours.js";
 import { RFL } from "../clients/referrals.js";
@@ -221,6 +222,15 @@ const NL_SUBS = [
     "Bank and accounts",
     "profit spend per site",
     () => nlSub("accounts", { act: "jobs" }),
+  ],
+  /* one email to a chosen list, everyone in BCC (James, Dec 2026) – clients/group-email.js */
+  [
+    "gml",
+    "📧 Group email",
+    "jobs",
+    "Clients",
+    "email newsletter mailing list bcc everyone all clients news send lots",
+    () => GML.open(),
   ],
   /* every Approved Document, the latest on gov.uk and his own saved copies (James, Dec 2026) – safety/building-regs.js */
   [
