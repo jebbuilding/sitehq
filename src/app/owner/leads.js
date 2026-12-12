@@ -504,7 +504,7 @@ const LEADS = (() => {
       ]
         .map(([n, l]) => `<div class="ld-ovtile"><b>${esc(String(n))}</b><span>${l}</span></div>`)
         .join("")}</div>
-      <details class="ld-ovmore"><summary>By month, type of job, council and letter</summary>${byMonth}${groups(
+      <details class="ld-ovmore"${L.ovOpen ? " open" : ""}><summary>By month, type of job, council and letter</summary>${byMonth}${groups(
         "By type of job",
         (r) => r.category,
         (k) => (CAT[k] || [0, k || "Other"])[1],
@@ -888,6 +888,9 @@ const LEADS = (() => {
   }
   function wireSent() {
     const m = $("main");
+    /* stays open when the page redraws */
+    const om = m.querySelector(".ld-ovmore");
+    if (om) om.ontoggle = () => (L.ovOpen = om.open);
     m.querySelectorAll(".ld-tabs .pillbtn").forEach(
       (b) =>
         (b.onclick = () => {

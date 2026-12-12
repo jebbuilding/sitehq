@@ -6,7 +6,7 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 398 files, 7767 KB, 176251 lines.
+- 398 files, 7767 KB, 176254 lines.
 - 3445 names declared at the top level (the shared scope); 1673 of them are used by a file other than the one that declares them.
 - 4184 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
@@ -1502,7 +1502,7 @@ JOBS DESK: Jobs & clients as in the layout picture – the jobs down the side, t
 
 PLANNING LEADS (owner only): moved in from the Devon Planning Leads page
 
-- 1167 lines, 49 KB. Declares 2 names, 1 used elsewhere.
+- 1170 lines, 49 KB. Declares 2 names, 1 used elsewhere.
 - **Used elsewhere:** `LEADS` (1)
 - **Uses names from 7 files:** `core/helpers.js` (5), `core/company-names.js` (4), `core/state.js` (2), `core/tabs-week.js` (2), `owner/backup.js` (1), `owner/company-details.js` (1), `sites/sites-map.js` (1)
 - **Used by 1 files**

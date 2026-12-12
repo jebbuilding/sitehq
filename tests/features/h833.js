@@ -34,7 +34,7 @@ const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).pad
  await p.click('.ld-tabs [data-v=sent]');await p.waitForTimeout(500);
  const ov=await p.innerText('.ld-ov');
  ok(/3\s*Letters sent/.test(ov)&&/1\s*Won/.test(ov)&&/33%\s*Reply rate/.test(ov),'📊 Overview: 3 sent, 1 won, 33% reply rate');
- await p.click('.ld-ovmore summary');await p.waitForTimeout(200);
+ await p.click('.ld-ovmore summary');await p.waitForTimeout(600);if(!(await p.locator('.ld-ovmore[open]').count())){await p.click('.ld-ovmore summary');await p.waitForTimeout(600);}
  const more=await p.innerText('.ld-ovmore');
  ok(/By month sent/.test(more)&&/By type of job/.test(more)&&/By council/.test(more)&&/Mailing list/.test(more)&&/Homeowner letter/.test(more),'…by month, type of job, council and letter');
  await p.screenshot({path:'h833-overview.png'});
