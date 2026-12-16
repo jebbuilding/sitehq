@@ -1,17 +1,20 @@
 /* ================= SALES EMAIL: send an estimate, invoice or statement as an email with its PDF attached ================= */
-import { $, esc, gbp, stamp, toast } from "../core/helpers.js";
+import { $, esc, gbp, stamp, store, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { getFileBlob } from "../files/in-app-files.js";
+import { isTouch } from "../files/print.js";
 import { coData } from "../owner/company-details.js";
 import { jfFolderName, jfFor } from "./job-file.js";
 import { SD_IK, sdCalc, sdDueDate, sdIk, sdIsPf, sdNo, sdSet } from "./sales-calc.js";
 import { sdLongDate, sdPdf } from "./sales-pdf.js";
 import { sdLetterheadAsk } from "./sales-settings.js";
+import { dlgEsc } from "../survey/glass-colours.js";
 export { SD_MAILT, sdEmail, sdShareMail };
 /* The app has no mail server of its own, so it hands the email to James's own email app. On an iPad or phone the
-   share sheet opens with the PDF (and any files ticked from the job file) attached and the message filled in (he
-   picks Mail or Outlook, and the address is copied ready to paste). Where sharing files isn't possible (most
+   app asks how: the full Outlook email with his own signature (save the PDF, then Outlook opens with the address,
+   subject and message filled in and our sign-off left off, for him to attach it), or the share sheet with the PDF
+   (and any files ticked from the job file) already attached and the address copied ready to paste. Where sharing files isn't possible (most
    computers) the files are saved and a new email opens with the address, subject and message filled in, for him
    to attach them. The message is ready-written for each kind (estimate, new version, pro forma, deposit,
    instalment, extra work, final, one-off), from his own wording in settings where he's set it. Each email sent is
@@ -22,36 +25,119 @@ async function sdShareMail(o) {
       (m) => new File([m.blob], m.filename, { type: m.blob.type || "application/octet-stream" }),
     ),
   );
+  let canFiles = false;
   try {
-    if (navigator.canShare && navigator.canShare({ files })) {
-      if (o.to)
-        try {
-          await navigator.clipboard.writeText(o.to);
-        } catch (e) {}
-      await navigator.share({ files, title: o.subject, text: o.body });
-      if (o.to) toast("Email address copied – paste it into To");
-      return "shared";
-    }
-  } catch (e) {
-    if (e && e.name === "AbortError") return "";
-  }
+    canFiles = !!(navigator.canShare && navigator.canShare({ files }));
+  } catch (e) {}
+  /* iPad / phone: ask how (James, Dec 2026: the share sheet only gives Outlook's small pop-up, without his signature) */
+  if (canFiles && isTouch()) return smlAsk(o, files);
   for (const f of files)
     try {
       await S.dl.save({ filename: f.name, data: f });
     } catch (e) {}
-  const a = document.createElement("a");
-  a.href = `mailto:${encodeURIComponent(o.to || "")}?subject=${encodeURIComponent(o.subject)}&body=${encodeURIComponent(o.body)}`;
-  a.target = "_blank";
-  a.rel = "noopener";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  smlGo(
+    `mailto:${encodeURIComponent(o.to || "")}?subject=${encodeURIComponent(o.subject)}&body=${encodeURIComponent(o.body)}`,
+  );
   toast(
     files.length > 1
       ? `The ${files.length} files have saved – attach them to the email`
       : "The PDF has saved – attach it to the email",
   );
   return "mailto";
+}
+/* open a mail link: straight from the page on our own website, through a new-window link inside claude.ai */
+function smlGo(href) {
+  if (window.top === window) {
+    location.href = href;
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+/* take our own sign-off ("Kind regards / James / …") off the end, for an email app that adds his signature */
+function smlNoSign(body) {
+  const L = String(body || "")
+    .replace(/\s+$/, "")
+    .split("\n");
+  for (let i = L.length - 1; i >= Math.max(1, L.length - 8); i--)
+    if (
+      /^(kind regards|best regards|regards|many thanks|thanks|thank you|best wishes|yours sincerely|yours faithfully)[,.!]?$/i.test(
+        L[i].trim(),
+      )
+    )
+      return L.slice(0, i).join("\n").replace(/\s+$/, "") + "\n\n";
+  return L.join("\n");
+}
+/* the choice on an iPad: the full Outlook email with his signature (save the PDF, then attach it in Outlook), or the share sheet with the PDF already attached */
+function smlAsk(o, files) {
+  return new Promise((done) => {
+    let saved = false;
+    const pref = store.get("jeb.mailhow", "outlook");
+    const d = document.createElement("div");
+    d.className = "dimask sml-mask";
+    d.style.zIndex = "170";
+    const n = files.length;
+    const what = n > 1 ? "the " + n + " files" : "the PDF";
+    d.innerHTML = `<div class="dimbox sml-box" role="dialog" aria-labelledby="sml-h"><b id="sml-h">📧 How do you want to send it?</b>
+      <div class="sml-opt${pref === "outlook" ? " sml-on" : ""}"><b>📧 In Outlook – the full email, with your signature</b>
+        <div class="who">Two taps: save ${what}, then open Outlook. In Outlook, tap 📎 › Attach a file › Files › Downloads to add it.</div>
+        <div class="sml-steps"><button type="button" class="btn${pref === "outlook" ? " primary" : ""}" id="sml-save">⬇️ 1. Save ${esc(what)}</button><button type="button" class="btn" id="sml-ol">📧 2. Open Outlook</button></div>
+        <button type="button" class="linkbtn" id="sml-mail">✉️ Use Apple Mail instead</button></div>
+      <div class="sml-opt${pref === "share" ? " sml-on" : ""}"><b>📎 Share with ${esc(what)} already attached</b>
+        <div class="who">Quickest, but Outlook only opens a small window and leaves your signature off, so the message ends with your name and number instead.${o.to ? " The email address is copied, ready to paste into To." : ""}</div>
+        <button type="button" class="btn${pref === "share" ? " primary" : ""}" id="sml-share">📎 Share…</button></div>
+      <div class="dimbtns"><button type="button" class="btn" id="sml-x">Cancel</button></div></div>`;
+    document.body.appendChild(d);
+    dlgEsc(d);
+    const q = (id) => d.querySelector("#" + id);
+    const end = (v) => {
+      d.remove();
+      done(v);
+    };
+    const full = (href) => {
+      store.set("jeb.mailhow", "outlook");
+      if (!saved) toast("Remember to save " + what + " to attach it");
+      smlGo(href);
+      end("mailto");
+    };
+    q("sml-x").onclick = () => end("");
+    q("sml-save").onclick = async () => {
+      for (const f of files)
+        try {
+          await S.dl.save({ filename: f.name, data: f });
+        } catch (e) {}
+      saved = true;
+      q("sml-save").classList.remove("primary");
+      q("sml-save").textContent = "✅ Saved";
+      q("sml-ol").classList.add("primary");
+    };
+    const qs = (k) => encodeURIComponent(k);
+    q("sml-ol").onclick = () =>
+      full(
+        `ms-outlook://compose?to=${qs(o.to || "")}&subject=${qs(o.subject)}&body=${qs(smlNoSign(o.body))}`,
+      );
+    q("sml-mail").onclick = () =>
+      full(`mailto:${qs(o.to || "")}?subject=${qs(o.subject)}&body=${qs(smlNoSign(o.body))}`);
+    q("sml-share").onclick = async () => {
+      store.set("jeb.mailhow", "share");
+      try {
+        if (o.to)
+          try {
+            await navigator.clipboard.writeText(o.to);
+          } catch (e) {}
+        await navigator.share({ files, title: o.subject, text: o.body });
+        if (o.to) toast("Email address copied – paste it into To");
+        end("shared");
+      } catch (e) {
+        if (!(e && e.name === "AbortError")) toast("Couldn't open the share sheet – try Outlook");
+      }
+    };
+  });
 }
 /* the standard wording for each kind; {words} are filled in */
 const SD_MAILT = {
@@ -146,7 +232,7 @@ async function sdEmail(d, onSent) {
     }
     <div class="se-extra" id="se-extra"></div>
     <span class="btn sd-filebtn">📎 Add a file from this device<input type="file" class="se-file" multiple aria-label="Add a file to the email"></span>
-    <div class="who">This opens your own email (Mail or Outlook) with the PDF${jitems.length ? " and the ticked files" : ""} attached, for you to check and press Send. On a computer the files save and the email opens: attach them before sending.</div>
+    <div class="who">This opens your own email with the message filled in, for you to check and press Send. On the iPad you choose: the full Outlook email with your signature, or the share sheet with the PDF${jitems.length ? " and the ticked files" : ""} already attached. On a computer the files save and the email opens: attach them before sending.</div>
     ${(d.emails || []).length ? `<div class="who">Emailed before: ${d.emails.map((e) => esc(stamp(e.at)) + (e.to ? " to " + esc(e.to) : "")).join(", ")}</div>` : ""}
     ${formFoot(false, "Open in my email")}`,
     async () => {

@@ -24,7 +24,8 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('#nl-tog');await p.waitForTimeout(500);
  await p.evaluate(async()=>{const S=window.__S;const h={start:'01-01',days:28,bankIn:false,people:{emp1:20}};await S.db.doc('settings/app').update({holidays:h});S.settings=Object.assign({},S.settings,{holidays:h});S.otab='planner';S.f.pmode='hol';window.render()});await p.waitForTimeout(600);
  const row=await p.innerText('.hol-row[data-w=emp1]');
- ok(/2 taken/.test(row)&&/2 booked/.test(row),'holidays put straight on the planner count in Sam\'s days ('+row.replace(/\s+/g,' ')+')');
+ /* late December: a seeded booking can fall after 1 January, in next year's holidays */
+ ok(/2 taken/.test(row)&&(/2 booked/.test(row)||(new Date().getMonth()===11&&/1 booked/.test(row))),'holidays put straight on the planner count in Sam\'s days ('+row.replace(/\s+/g,' ')+')');
  await p.click('.hol-row[data-w=emp1]');await p.waitForTimeout(400);
  ok(await p.locator('.hp-row[data-l="plan:hpo1"]').count()===1&&/Put on the planner/.test(await p.innerText('.hp-row[data-l="plan:hpo1"]')),'his holiday page lists it, marked "Put on the planner"');
  await p.click('.hp-row[data-l="plan:hpo1"] .hp-ed');await p.waitForTimeout(300);

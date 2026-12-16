@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 399 files, 7786 KB, 176663 lines.
-- 3453 names declared at the top level (the shared scope); 1676 of them are used by a file other than the one that declares them.
-- 4192 file-to-file dependencies (file A uses at least one name from file B).
+- 399 files, 7791 KB, 176749 lines.
+- 3456 names declared at the top level (the shared scope); 1677 of them are used by a file other than the one that declares them.
+- 4194 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 346 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -54,8 +54,8 @@ The de facto shared API: names used by the most files.
 | `siteNames` | `core/state.js` | 47 files |
 | `siteFull` | `sites/job-details.js` | 46 files |
 | `sdR2` | `sales/sales-calc.js` | 42 files |
+| `store` | `core/helpers.js` | 41 files |
 | `pdfLogo` | `photos/photos.js` | 40 files |
-| `store` | `core/helpers.js` | 40 files |
 | `getFileBlob` | `files/in-app-files.js` | 37 files |
 | `armDelete` | `core/sheet.js` | 33 files |
 
@@ -729,7 +729,7 @@ GENERIC FIELDS
 HELPERS: page lookups, dates, money and hours formatting, toast, working-day times, local storage
 
 - 123 lines, 3.3 KB. Declares 21 names, 20 used elsewhere.
-- **Used elsewhere:** `esc` (322), `$` (298), `toast` (262), `iso` (180), `shortDay` (128), `gbp` (84), `parse` (75), `stamp` (74), `addDays` (68), `store` (40), `hrs` (25), `monday` (20), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
+- **Used elsewhere:** `esc` (322), `$` (298), `toast` (262), `iso` (180), `shortDay` (128), `gbp` (84), `parse` (75), `stamp` (74), `addDays` (68), `store` (41), `hrs` (25), `monday` (20), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
 - **Uses names from 0 files:** none
 - **Used by 350 files**
 
@@ -1367,10 +1367,10 @@ SENDING (keeps work when signal drops)
 
 PRINT: every PDF can be printed (share sheet on the tab, print dialog on a computer)
 
-- 131 lines, 5.0 KB. Declares 4 names, 3 used elsewhere.
-- **Used elsewhere:** `printBlob` (10), `pdfSavedBar` (2), `printAsset` (2)
+- 131 lines, 5.0 KB. Declares 4 names, 4 used elsewhere.
+- **Used elsewhere:** `printBlob` (10), `pdfSavedBar` (2), `printAsset` (2), `isTouch` (1)
 - **Uses names from 4 files:** `core/helpers.js` (2), `files/in-app-files.js` (2), `core/state.js` (1), `files/file-it.js` (1)
-- **Used by 12 files**
+- **Used by 13 files**
 
 ### `files/scale-ruler.js`
 
@@ -2996,9 +2996,9 @@ SALES EDIT: one estimate or invoice, full screen – client, lines with amounts 
 
 SALES EMAIL: send an estimate, invoice or statement as an email with its PDF attached
 
-- 199 lines, 9.7 KB. Declares 5 names, 3 used elsewhere.
+- 285 lines, 14 KB. Declares 8 names, 3 used elsewhere.
 - **Used elsewhere:** `sdShareMail` (9), `SD_MAILT` (1), `sdEmail` (1)
-- **Uses names from 9 files:** `sales/sales-calc.js` (7), `core/helpers.js` (5), `core/sheet.js` (4), `sales/job-file.js` (2), `sales/sales-pdf.js` (2), `core/state.js` (1), `files/in-app-files.js` (1), `owner/company-details.js` (1), `sales/sales-settings.js` (1)
+- **Uses names from 11 files:** `sales/sales-calc.js` (7), `core/helpers.js` (6), `core/sheet.js` (4), `sales/job-file.js` (2), `sales/sales-pdf.js` (2), `core/state.js` (1), `files/in-app-files.js` (1), `files/print.js` (1), `owner/company-details.js` (1), `sales/sales-settings.js` (1), `survey/glass-colours.js` (1)
 - **Used by 11 files**
 
 ### `sales/sales-pdf.js`
@@ -3456,9 +3456,9 @@ DOOR & WINDOW SURVEY: designs, sizes, add-ons → schedule / order request PDF
 GLASS COLOURS: pick a glass colour from the RAL chart or from photos of real coloured glass
 
 - 461 lines, 21 KB. Declares 2 names, 2 used elsewhere.
-- **Used elsewhere:** `dlgEsc` (10), `GLC` (4)
+- **Used elsewhere:** `dlgEsc` (11), `GLC` (4)
 - **Uses names from 8 files:** `files/files.js` (3), `survey/ral-colours.js` (3), `core/helpers.js` (2), `core/state.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `owner/deleted-items.js` (1), `safety/training.js` (1)
-- **Used by 14 files**
+- **Used by 15 files**
 
 ### `survey/glass-order.js`
 

@@ -3,7 +3,7 @@ import { esc, toast } from "../core/helpers.js";
 import { ownerMode } from "../core/state.js";
 import { fileItSheet } from "./file-it.js";
 import { getFileBlob, loadPdfJs } from "./in-app-files.js";
-export { pdfSavedBar, printAsset, printBlob };
+export { isTouch, pdfSavedBar, printAsset, printBlob };
 const isTouch = () =>
   /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
