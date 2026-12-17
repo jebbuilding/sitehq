@@ -17,6 +17,7 @@ import { jfFor, jfOpen } from "./job-file.js";
 import { spnHtml, spnRead, spnWire } from "./pay-plan.js";
 import { pplHtml, pplWire } from "./payment-plan.js";
 import { QTW } from "./quote-watch.js";
+import { srvEdit, srvFormHtml, srvSaveUrl } from "./review-box.js";
 import {
   SD_ALLOW,
   SD_IK,
@@ -124,6 +125,57 @@ function sdLineRow(l, i, set) {
     </div>
   </div>`;
 }
+/* 📑 Make a copy of an estimate or invoice (James, Dec 2026: "in invoices and estimates allow me to do copies"): the
+   wording, lines, terms and client come across; the copy gets the next number, today's date and starts as a draft, with
+   nothing of the old one's sending, signing, payments or versions. A final invoice copies as a one-off invoice (a final
+   is worked out from its estimate). Not saved until he presses Save. */
+const SD_COPY_KEYS = [
+  "type",
+  "ik",
+  "clientId",
+  "client",
+  "business",
+  "email",
+  "address",
+  "title",
+  "site",
+  "notes",
+  "terms",
+  "termsSet",
+  "termsUse",
+  "byName",
+  "inc",
+  "lines",
+  "addPdfs",
+  "dear",
+  "intro",
+  "validDays",
+  "incl",
+  "excl",
+  "bd",
+  "dur",
+  "plan",
+  "inclHead",
+  "costNote",
+  "closing",
+  "signoff",
+  "ref",
+  "cis",
+  "ret",
+  "part",
+  "review",
+];
+function sdCopyOf(d) {
+  const o = {};
+  SD_COPY_KEYS.forEach((k) => {
+    if (d[k] !== undefined) o[k] = JSON.parse(JSON.stringify(d[k]));
+  });
+  if (o.type === "invoice" && sdIk(o) === "final") o.ik = "oneoff";
+  o.copyOf = d.type === "estimate" ? d.number : sdNo(d);
+  o.status = "draft";
+  o.date = iso(new Date());
+  return o;
+}
 function sdEdit(d0) {
   const set = sdSet();
   const est = d0.type === "estimate";
@@ -174,6 +226,7 @@ function sdEdit(d0) {
     .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   openViewer(`<div class="sd-ed">
     <div class="sd-edtop"><h3 style="margin:0">${est ? "📝 Estimate " + esc(d.number) + ((+d.ver || 1) > 1 ? " · version " + d.ver + (d.firstNo && d.firstNo !== d.number ? " (first sent as " + esc(d.firstNo) + ")" : "") : "") : "🧾 " + esc(SD_IK[sdIk(d)]) + " " + esc(sdNo(d))}</h3>${d0.id ? sdTag(d) : ""}</div>
+    ${d.copyOf && !d0.id ? `<div class="notice sd-copynote">📑 A copy of ${est ? "estimate" : "invoice"} ${esc(d.copyOf)}, as number ${esc(d.number)}. Change who it's for and anything else, then Save.</div>` : ""}
     ${est ? QTW.editNotice(d) : ""}
     ${est && (d.versions || []).length ? `<div class="who sd-vers">Earlier versions: ${d.versions.map((v, i) => `<button type="button" class="pillbtn sd-vpdf" data-i="${i}">v${v.ver} · ${esc(shortDay(v.date || ""))} · ${gbp(v.net || 0)} 📄</button>`).join(" ")}</div>` : ""}
     ${
@@ -266,6 +319,7 @@ function sdEdit(d0) {
     }
     <label for="sd-notes">Notes on the ${est ? "estimate" : "invoice"} (optional)<textarea id="sd-notes" rows="2" maxlength="2000">${esc(d.notes || "")}</textarea></label>
     <label for="sd-by">Written by (your name under your signature)<input id="sd-by" maxlength="80" value="${esc(d.byName || "")}"></label>
+    ${est ? "" : srvFormHtml(d)}
     ${ESL.attHtml(d, est)}
     <details class="sd-tdet"><summary>📜 Terms on this ${est ? "estimate" : "invoice"}<span class="who"> – your standard terms, change them for this one if you need to</span></summary>${tms.sets.length > 1 ? `<label for="sd-tset">Which terms<select id="sd-tset">${tms.sets.map((t) => `<option value="${esc(t.id)}"${t.id === (tmsPick(d.termsSet) || {}).id ? " selected" : ""}>${esc(t.name || "Terms")}${t.id === tms.def ? " (standard)" : ""}</option>`).join("")}</select></label>` : ""}${est && tms.sets.some((t) => t.pdfId) ? `<div class="seg sd-tuse" id="sd-tuse" role="group"${(tmsPick(d.termsSet) || {}).pdfId ? "" : " hidden"}><button type="button" data-v="pdf" aria-pressed="${d.termsUse !== "typed"}">📄 My terms PDF, as uploaded</button><button type="button" data-v="typed" aria-pressed="${d.termsUse === "typed"}">✏️ The typed terms below</button></div>` : ""}<textarea id="sd-terms" rows="10" maxlength="80000">${esc(d.terms || "")}</textarea><button type="button" class="linkbtn" id="sd-tstd">↺ Put back my standard terms</button></details>
     <div class="sd-tot" id="sd-tot"></div>
@@ -284,6 +338,7 @@ function sdEdit(d0) {
           ? `<button type="button" class="btn" id="sd-sign">✍️ Ask the client to sign</button><button type="button" class="btn" id="sd-signhere">✍️ Client signs now on this device</button><button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-acc">✅ Accepted</button><button type="button" class="btn" id="sd-dec">✖ Declined</button><button type="button" class="btn" id="sd-scf">🏗️ Scaffold design</button><button type="button" class="btn" id="sd-ord">📦 Order the materials</button><button type="button" class="btn" id="sd-toinv">🧾 Make an invoice</button>`
           : `<button type="button" class="btn" id="sd-sent">📨 Mark as sent</button><button type="button" class="btn" id="sd-pay">💷 Record a payment</button>${sdIsPf(d) && d0.id && d.status !== "converted" ? `<button type="button" class="btn primary" id="sd-pfconv">✅ Client's happy – make the proper invoice</button>` : ""}`
       }
+      ${d0.id ? `<button type="button" class="btn" id="sd-copy">📑 Make a copy</button>` : ""}
       ${d0.id ? `<button type="button" class="linkdanger" id="sd-del">Delete</button>` : ""}
       <button type="button" class="btn" id="sd-close">Close</button>
     </div>
@@ -334,6 +389,7 @@ function sdEdit(d0) {
       title: $("sd-title").value.trim(),
       site: $("sd-site").value.trim(),
       notes: $("sd-notes").value.trim(),
+      review: $("sd-rev") ? $("sd-rev").checked : !!d.review,
       terms: $("sd-terms").value,
       termsSet: $("sd-tset") ? $("sd-tset").value : d.termsSet || "",
       termsUse: $("sd-tuse")
@@ -653,6 +709,9 @@ function sdEdit(d0) {
   totals();
   let cur = d0.id ? d : null;
   const save = async (patch, quiet) => {
+    try {
+      await srvSaveUrl();
+    } catch (e) {}
     const o = Object.assign(read(), patch || {});
     if (!o.client) {
       toast("Put who it's for");
@@ -818,7 +877,13 @@ function sdEdit(d0) {
     : () => {};
   $("sd-close").onclick = done;
   /* 👁 Preview: what is on the screen now, as it will print – nothing saved (sales/est-preview.js) */
-  $("sd-prev").onclick = () => epvOpen(Object.assign({}, d, cur || {}, read()));
+  if ($("srv-edit")) $("srv-edit").onclick = srvEdit;
+  $("sd-prev").onclick = async () => {
+    try {
+      await srvSaveUrl();
+    } catch (e) {}
+    epvOpen(Object.assign({}, d, cur || {}, read()));
+  };
   $("sd-pdf").onclick = async () => {
     const r = await save(null, true);
     if (r) await sdSavePdf(r);
@@ -918,6 +983,13 @@ function sdEdit(d0) {
         }),
     );
   }
+  if ($("sd-copy"))
+    $("sd-copy").onclick = () => {
+      const c = sdCopyOf(read());
+      closeViewer();
+      sdEdit(c);
+      toast("Copy made – it's not saved until you press Save");
+    };
   if ($("sd-del"))
     $("sd-del").onclick = async () => {
       try {

@@ -263,7 +263,9 @@ const jobLabel = (j) =>
         ? "Receipt"
         : j.data.kind === "materials"
           ? "Materials & tools request"
-          : "Invoice",
+          : j.data.kind === "delnote"
+            ? "Delivery note"
+            : "Invoice",
     signoffs:
       j.data.type === "todo"
         ? "To-do ticked"

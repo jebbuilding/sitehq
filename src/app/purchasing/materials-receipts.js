@@ -10,6 +10,7 @@ import { csvSave, isImg, uploadErr } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
 import { newId, submitJob } from "../files/outbox.js";
 import { allTeam, nameOf, teamIds } from "../owner/owner.js";
+import { DNT } from "./delivery-notes.js";
 import { shrinkImage } from "../safety/training.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { myJobs } from "../sites/job-sheets.js";
@@ -84,7 +85,7 @@ function rcRow(r, owner, who) {
     <div class="sub">${shortDay(r.date)}${r.site ? " · " + esc(siteLabel(r.site)) : ""}${r.vehicle ? " · " + esc(r.vehicle) : ""}${r.litres ? " · " + esc(r.litres) + " L" : ""}${r.mileage ? " · " + esc(r.mileage) + " miles" : ""} · ${esc(PAID_BY[r.paidBy] || "")}</div>
     ${r.notes ? `<div class="sub">${esc(r.notes)}</div>` : ""}
     <div class="filerow">${r.fileId ? `<button type="button" class="pillbtn rc-open">Open receipt</button>` : '<span class="who">No photo</span>'}
-      ${owner ? `<label class="inl"><input type="checkbox" class="rc-chk" ${r.checked ? "checked" : ""}>Checked</label>${r.paidBy === "own" ? `<label class="inl"><input type="checkbox" class="rc-rep" ${r.repaid ? "checked" : ""}>Paid back</label>` : ""}` : !r.checked ? `<button type="button" class="linkdanger rc-del">Delete</button>` : ""}</div></div>
+      ${owner ? `<label class="inl"><input type="checkbox" class="rc-chk" ${r.checked ? "checked" : ""}>Checked</label>${r.paidBy === "own" ? `<label class="inl"><input type="checkbox" class="rc-rep" ${r.repaid ? "checked" : ""}>Paid back</label>` : ""}<button type="button" class="linkdanger rc-del">Delete</button>` : !r.checked ? `<button type="button" class="linkdanger rc-del">Delete</button>` : ""}</div></div>
     <div class="amt">${r.amount != null && r.amount !== "" ? gbp(r.amount) : ""}</div></div>`;
 }
 const SENT_ST = {
@@ -183,9 +184,10 @@ function receiptsView() {
     const owed = list
       .filter((r) => r.paidBy === "own" && !r.repaid)
       .reduce((a, r) => a + (+r.amount || 0), 0);
-    html += `<div class="actions"><button class="btn primary" id="newRc" type="button">+ Add a receipt</button></div>
+    html += `<div class="actions"><button class="btn primary" id="newRc" type="button">+ Add a receipt</button><button class="btn" id="newDn" type="button">📦 Add a delivery note</button></div>
       ${owed ? `<div class="notice">Waiting to be paid back: <b>${gbp(owed)}</b></div>` : ""}
-      ${list.length ? `<div class="day">${list.map((r) => rcRow(r, false)).join("")}</div>` : '<div class="empty"><strong>No receipts yet</strong>Take a photo of every fuel, materials or tools receipt and add it here.</div>'}`;
+      ${list.length ? `<div class="day">${list.map((r) => rcRow(r, false)).join("")}</div>` : '<div class="empty"><strong>No receipts yet</strong>Take a photo of every fuel, materials or tools receipt and add it here.</div>'}
+      ${DNT.tradeHtml()}`;
   } else {
     const all = allTeam("invoices").filter((v) => v.kind === "receipt");
     const months = [...new Set(all.map((r) => (r.date || "").slice(0, 7)))]
@@ -226,6 +228,8 @@ function receiptsView() {
   }
   $("main").innerHTML = html;
   if ($("newRc")) $("newRc").onclick = openReceipt;
+  if ($("newDn")) $("newDn").onclick = DNT.form;
+  if (!owner) DNT.wire($("main"));
   if ($("rm"))
     $("rm").onchange = (e) => {
       S.f.rmonth = e.target.value;
@@ -286,7 +290,7 @@ function wireReceipts(pool, owner) {
           }
           try {
             await S.db.doc(path).delete();
-            toast("Deleted");
+            toast(owner ? "Deleted (in Deleted items for 30 days)" : "Deleted");
           } catch (e) {
             toast("Couldn't delete");
           }

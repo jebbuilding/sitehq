@@ -224,7 +224,13 @@ function axRows(k, from, to) {
   if (k === "trade") {
     return [["Date", "Who", "Invoice", "Site", "Amount", "Status", "Paid on"]].concat(
       allTeam("invoices")
-        .filter((v) => v.kind !== "receipt" && v.kind !== "materials" && inR(v.invDate || ""))
+        .filter(
+          (v) =>
+            v.kind !== "receipt" &&
+            v.kind !== "materials" &&
+            v.kind !== "delnote" &&
+            inR(v.invDate || ""),
+        )
         .sort((a, b) => (a.invDate || "").localeCompare(b.invDate || ""))
         .map((v) => [
           v.invDate,

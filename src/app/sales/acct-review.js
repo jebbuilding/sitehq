@@ -187,6 +187,27 @@ function acRcptView(tabs) {
   document
     .querySelectorAll("#main .ac-trf")
     .forEach((x) => (x.onclick = () => acFileTradeRc(x.dataset.k)));
+  /* 🗑 a trade's receipt that isn't wanted (sent twice, the wrong photo…): two taps, then it's in Deleted items */
+  document.querySelectorAll("#main .ac-trdel").forEach(
+    (x) =>
+      (x.onclick = async () => {
+        if (!x.dataset.armed) {
+          x.dataset.armed = "1";
+          x.textContent = "Tap again to delete";
+          return;
+        }
+        const [who, id] = String(x.dataset.k).split("|");
+        x.disabled = true;
+        try {
+          await S.db.doc("sheets/" + who + "/invoices/" + id).delete();
+          toast("Receipt deleted (in Deleted items for 30 days)");
+          render();
+        } catch (e) {
+          x.disabled = false;
+          toast("Couldn't delete");
+        }
+      }),
+  );
   document.querySelectorAll("#main .ac-repaid").forEach(
     (x) =>
       (x.onclick = async () => {
@@ -458,6 +479,13 @@ function acvWire(r, shown) {
       try {
         if (r.tx) await acUpdateTx({ [r.tx]: { rcpt: "" } });
         await S.db.doc("todos/" + r.id).delete();
+        /* a receipt filed from a trade's app: their copy goes too, or it came straight back under "From your
+           trades" (James, Dec 2026: "its not deleting receipts from trades when i ask it to") */
+        const src = String(r.src || "").split("|");
+        if (src.length === 2 && src[0] && src[1])
+          try {
+            await S.db.doc("sheets/" + src[0] + "/invoices/" + src[1]).delete();
+          } catch (e) {}
         ACV.draft = null;
         S.f.acsel = "";
         toast("Receipt deleted (in Deleted items for 30 days)");

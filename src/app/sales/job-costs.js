@@ -89,7 +89,8 @@ function jcData(site) {
   const cp = j.mode === "costplus";
   const items = [];
   const subInv = allTeam("invoices").filter(
-    (v) => v.kind !== "receipt" && same(v.site, site) && v.status !== "rejected",
+    (v) =>
+      v.kind !== "receipt" && v.kind !== "delnote" && same(v.site, site) && v.status !== "rejected",
   );
   const invoicers = new Set(subInv.map((v) => v.who));
   /* labour, from the timesheets */
@@ -323,7 +324,9 @@ function jcLoose() {
       }),
     );
   allTeam("invoices")
-    .filter((v) => v.kind !== "receipt" && !v.site && v.status !== "rejected")
+    .filter(
+      (v) => v.kind !== "receipt" && v.kind !== "delnote" && !v.site && v.status !== "rejected",
+    )
     .forEach((v) =>
       out.push({
         t: "i",

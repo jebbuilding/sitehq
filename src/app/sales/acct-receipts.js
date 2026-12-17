@@ -274,7 +274,7 @@ function acTradeRcptsHtml() {
       .slice(0, 30)
       .map(
         (v) =>
-          `<div class="jf-item">${v.fileId ? `<img src="${esc(blobUrl(v.fileId))}" alt="" loading="lazy">` : '<span class="jf-ic">🧾</span>'}<span class="jf-nm"><b>${esc(nameOf(v.who))} · ${esc(AC_RC_TYPE[v.type] || "Receipt")}${v.amount != null ? " · " + gbp(v.amount) : ""}</b><small>${esc([shortDay(v.date), v.supplier, v.site, v.paidBy === "own" ? "their own money – pay them back" : "company card / account"].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn primary ac-trf" data-k="${esc(v.who + "|" + v.id)}">File it</button></div>`,
+          `<div class="jf-item">${v.fileId ? `<img src="${esc(blobUrl(v.fileId))}" alt="" loading="lazy">` : '<span class="jf-ic">🧾</span>'}<span class="jf-nm"><b>${esc(nameOf(v.who))} · ${esc(AC_RC_TYPE[v.type] || "Receipt")}${v.amount != null ? " · " + gbp(v.amount) : ""}</b><small>${esc([shortDay(v.date), v.supplier, v.site, v.paidBy === "own" ? "their own money – pay them back" : "company card / account"].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn primary ac-trf" data-k="${esc(v.who + "|" + v.id)}">File it</button><button type="button" class="linkdanger ac-trdel" data-k="${esc(v.who + "|" + v.id)}">🗑 Delete</button></div>`,
       )
       .join("")}
   </div></section>`

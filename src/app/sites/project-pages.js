@@ -20,6 +20,7 @@ import {
 import { keyDatesFor, keyTimeline, openKeyDates, openPlanEditor } from "../planner/board.js";
 import { pgHtml, pgRec, pgWire } from "../planner/programme.js";
 import { planEntries } from "../planner/time-off.js";
+import { DNT } from "../purchasing/delivery-notes.js";
 import { invCard, wireInvoices } from "../purchasing/invoices.js";
 import { isInv, matCard, openMat, rcRow, wireReceipts } from "../purchasing/materials-receipts.js";
 import { CDMRA } from "../safety/cdm-rams.js";
@@ -355,6 +356,8 @@ function ownerProjects() {
         : 0,
     ],
     ["specs", "Specs & docs", dSpecs.length],
+    /* 📦 delivery notes the trades send, always against a job (James, Dec 2026) – purchasing/delivery-notes.js */
+    ["delnotes", "Delivery notes", DNT.siteList(site).length],
     ["induction", "Induction", ind ? "Set up" : "Not set up"],
     ["jobs", "Jobs & snags", openJobs ? openJobs + " open" : sj.length],
     ["dates", "Key dates", kd.length],
@@ -386,6 +389,7 @@ function ownerProjects() {
     plans: "📐",
     rams: "📝",
     specs: "📄",
+    delnotes: "📦",
     induction: "🦺",
     jobs: "✅",
     dates: "📅",
@@ -401,6 +405,7 @@ function ownerProjects() {
   P.diary = sdiHtml(site);
   P.programme = pgHtml(site);
   P.bc = bcHtml(site);
+  P.delnotes = DNT.siteHtml(site);
   P.rfi = rfiHtml(site);
   P.stages = stgHtml(site);
   let tab = S.f.pjtab || "overview";
@@ -608,6 +613,7 @@ function ownerProjects() {
   DWTYPE.wireSite(site);
   wireInduction();
   wireReceipts(rcs, true);
+  DNT.wire($("main"));
   $("main")
     .querySelectorAll(".pj-up")
     .forEach(

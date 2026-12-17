@@ -64,3 +64,5 @@
 /* ⬆ Bring in a spreadsheet: the file input over the button, not hidden (iPad) */
 .smp-up{position:relative;overflow:hidden}
 .smp-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dnt-h{margin-top:18px}
+.dnt-none{margin:6px 2px 12px}

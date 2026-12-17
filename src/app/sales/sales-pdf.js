@@ -7,6 +7,7 @@ import { BRGB } from "../photos/photos.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhLogoId, lhPics, lhPutBot, lhPutTop } from "./letterhead-setup.js";
 import { pplTermsText } from "./payment-plan.js";
+import { srvQr, srvUrl, srvWords } from "./review-box.js";
 import {
   SD_VATC,
   sdAlTxt,
@@ -729,6 +730,77 @@ async function sdPdf(d) {
       y += 6;
       para("Terms", { st: "bold", gap: 2 });
       paras(terms, { gap: 3 });
+    }
+    /* ⭐ the Google review box: his words, a QR code and a link to tap (sales/review-box.js) */
+    if (d.review && srvUrl()) {
+      const url = srvUrl();
+      const w = srvWords();
+      const qr = w.qr ? await srvQr(url) : null;
+      const qs = 34,
+        pad = 5,
+        tw = R - M - 2 * pad - (qr ? qs + 8 : 0);
+      const body = w.text.map((t) => t.replace(/\{company\}/g, co.name || "us"));
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      const bl = body.map((t) => doc.splitTextToSize(t, tw));
+      const pl = w.points.map((t) => doc.splitTextToSize(t, tw - 4));
+      const hl = w.head ? doc.splitTextToSize(w.head, tw) : [];
+      let h =
+        pad +
+        4 +
+        hl.length * 6.5 +
+        bl.reduce((a, L) => a + L.length * 4.3 + 1.6, 0) +
+        pl.reduce((a, L) => a + L.length * 4.2, 0) +
+        (w.link && w.tap ? 9 : 2) +
+        pad;
+      if (qr) h = Math.max(h, qs + 2 * pad + 8);
+      need(h + 8);
+      y += 8;
+      const top = y;
+      doc.setDrawColor(...brand);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(M, top, R - M, h, 3, 3);
+      let ty = top + pad + 4.5;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12.5);
+      red();
+      hl.forEach((t) => {
+        doc.text(t, M + pad, ty);
+        ty += 6.5;
+      });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      ink();
+      bl.forEach((L) => {
+        L.forEach((t) => {
+          doc.text(t, M + pad, ty);
+          ty += 4.3;
+        });
+        ty += 1.6;
+      });
+      pl.forEach((L) => {
+        doc.text("•", M + pad + 0.5, ty);
+        L.forEach((t) => {
+          doc.text(t, M + pad + 4, ty);
+          ty += 4.2;
+        });
+      });
+      ty += 4;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.5);
+      red();
+      if (w.link && w.tap) doc.textWithLink(w.tap, M + pad, ty, { url });
+      if (qr) {
+        const qx = R - pad - qs,
+          qy = top + (h - qs - 6) / 2;
+        doc.addImage(qr, "GIF", qx, qy, qs, qs);
+        doc.link(qx, qy, qs, qs, { url });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        ink();
+        if (w.scan) doc.text(w.scan, qx + qs / 2, qy + qs + 4.5, { align: "center" });
+      }
+      y = top + h + 4;
     }
   }
   /* footer on every page */

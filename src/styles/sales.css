@@ -661,3 +661,11 @@ html.dual-copy .sbs-open{display:none}
 .sml-box .sml-on{border-color:var(--accent)}
 .sml-box .sml-steps{display:flex;gap:8px;flex-wrap:wrap}
 .sml-box .sml-steps .btn{min-height:44px}
+.srv-f{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}
+.srv-f .srv-url{margin-top:6px}
+.aow summary{cursor:pointer;list-style:none;min-height:44px;align-items:center}
+.aow summary::-webkit-details-marker{display:none}
+.aow .aow-who{display:flex;justify-content:space-between;margin:8px 0 2px;padding-top:6px;border-top:1px solid var(--line)}
+.aow .aow-it{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:4px 0;color:var(--ink);text-align:left;font:inherit}
+.aow .aow-it small{display:block;opacity:.7;font-size:12px}
+.aow .aow-late{color:var(--danger)}

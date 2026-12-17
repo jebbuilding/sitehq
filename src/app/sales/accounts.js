@@ -5,6 +5,7 @@ import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId } from "../files/outbox.js";
 import { allTeam, nameOf } from "../owner/owner.js";
+import { invDetail } from "../purchasing/invoices.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { acgHtml, acgWire } from "./acct-charts.js";
 import { coaView } from "./acct-coa.js";
@@ -56,7 +57,8 @@ import { FXA } from "./fixed-assets.js";
 import { gpView } from "./getting-paid.js";
 import { jcView } from "./job-costs.js";
 import { PYR } from "./payroll.js";
-import { sdCalc, sdR2, sdSales, sdSaveRec, sdStatus, sdTaxYear } from "./sales-calc.js";
+import { sdCalc, sdNo, sdR2, sdSales, sdSaveRec, sdStatus, sdTaxYear } from "./sales-calc.js";
+import { sdEdit } from "./sales-edit.js";
 import { sdReceipt } from "./sales-sign.js";
 import { txView } from "./tax-aside.js";
 import { appView } from "./valuations.js";
@@ -141,13 +143,54 @@ function acOverView(tabs) {
   const [from, to, lab] = acPeriod();
   const s = acSums(from, to);
   const cfg = acCfg();
-  const owedToYou = sdSales()
+  /* each one listed under its figure, tap to open it (James, Dec 2026: "it has owed but i should be able to click on
+     it to see who and what is owed") */
+  const toYouL = sdSales()
     .filter((d) => d.type === "invoice" && ["awaiting", "part", "overdue"].includes(sdStatus(d)))
-    .reduce((a, d) => a + sdCalc(d).balance, 0);
-  const owedByYou = allTeam("invoices")
+    .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const owedToYou = toYouL.reduce((a, d) => a + sdCalc(d).balance, 0);
+  const byYouL = allTeam("invoices")
     .filter(isInv)
-    .filter((v) => (v.status || "sent") !== "paid")
-    .reduce((a, v) => a + (+v.amount || 0), 0);
+    .filter((v) => (v.status || "sent") !== "paid" && v.status !== "rejected")
+    .sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
+  const owedByYou = byYouL.reduce((a, v) => a + (+v.amount || 0), 0);
+  const aowGroups = (list, who, amt) => {
+    const g = {};
+    list.forEach((x) => (g[who(x)] = g[who(x)] || []).push(x));
+    return Object.entries(g)
+      .map(([n, l]) => [n, l, l.reduce((a, x) => a + amt(x), 0)])
+      .sort((a, b) => b[2] - a[2]);
+  };
+  const toYouHtml = aowGroups(
+    toYouL,
+    (d) => d.client || "No name",
+    (d) => sdCalc(d).balance,
+  )
+    .map(
+      ([n, l, t]) =>
+        `<div class="aow-who"><b>${esc(n)}</b><b>${gbp(t)}</b></div>${l
+          .map(
+            (d) =>
+              `<button type="button" class="aow-it aow-sale" data-id="${esc(d.id)}"><span>${esc(sdNo(d))}${d.title ? " · " + esc(d.title) : ""}<small>${esc(shortDay(d.date))}${sdStatus(d) === "overdue" ? ' · <span class="aow-late">overdue</span>' : sdStatus(d) === "part" ? " · part paid" : ""}</small></span><span>${gbp(sdCalc(d).balance)} ›</span></button>`,
+          )
+          .join("")}`,
+    )
+    .join("");
+  const byYouHtml = aowGroups(
+    byYouL,
+    (v) => nameOf(v.who),
+    (v) => +v.amount || 0,
+  )
+    .map(
+      ([n, l, t]) =>
+        `<div class="aow-who"><b>${esc(n)}</b><b>${gbp(t)}</b></div>${l
+          .map(
+            (v) =>
+              `<button type="button" class="aow-it aow-tinv" data-id="${esc(v.id)}" data-w="${esc(v.who)}"><span>${esc(v.number ? "Invoice " + v.number : "Invoice")}${v.site ? " · " + esc(v.site) : ""}<small>${v.sentAt ? "sent " + esc(shortDay(iso(new Date(v.sentAt)))) : ""}${v.status && v.status !== "sent" ? " · " + esc(v.status) : ""}</small></span><span>${gbp(+v.amount || 0)} ›</span></button>`,
+          )
+          .join("")}`,
+    )
+    .join("");
   /* month bars: in vs out (moves left out) */
   const months = [];
   for (
@@ -226,8 +269,8 @@ function acOverView(tabs) {
           <div class="who">A guide only, for the period above. Your VAT return is for your VAT quarter, and needs every receipt's VAT.</div>
         </div></section>
         <section class="card"><div class="cardbody"><b>Owed</b>
-          <div class="drow"><span>Customers owe you</span><b>${gbp(owedToYou)}</b></div>
-          <div class="drow"><span>You owe trades (invoices not paid)</span><b>${gbp(owedByYou)}</b></div>
+          <details class="aow"${S.open.has("__aow1") ? " open" : ""} data-k="__aow1"><summary class="drow"><span>Customers owe you${toYouL.length ? ` <small class="who">(${toYouL.length}) – tap to see who</small>` : ""}</span><b>${gbp(owedToYou)}</b></summary>${toYouHtml || '<div class="who">Nothing owed.</div>'}</details>
+          <details class="aow"${S.open.has("__aow2") ? " open" : ""} data-k="__aow2"><summary class="drow"><span>You owe trades (invoices not paid)${byYouL.length ? ` <small class="who">(${byYouL.length}) – tap to see who</small>` : ""}</span><b>${gbp(owedByYou)}</b></summary>${byYouHtml || '<div class="who">Nothing owed.</div>'}</details>
         </div></section>
         <section class="card"><div class="cardbody"><b>🔗 Linking to your bank</b>
           <div class="who">A live link to your bank (payments appear by themselves, like Xero) uses Open Banking, which has to run on our own server. That's on Jasper's list. Until then, download a statement as a CSV file from your online banking and bring it in on the Bank tab: it takes a minute and nothing is typed twice.</div>
@@ -238,6 +281,27 @@ function acOverView(tabs) {
   </div>`;
   ahcWire();
   acgWire();
+  document.querySelectorAll("#main details.aow").forEach(
+    (x) =>
+      (x.ontoggle = () => {
+        if (x.open) S.open.add(x.dataset.k);
+        else S.open.delete(x.dataset.k);
+      }),
+  );
+  document.querySelectorAll("#main .aow-sale").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = sdSales().find((x) => x.id === b.dataset.id);
+        if (d) sdEdit(d);
+      }),
+  );
+  document.querySelectorAll("#main .aow-tinv").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const v = allTeam("invoices").find((x) => x.id === b.dataset.id && x.who === b.dataset.w);
+        if (v) invDetail(v, true, v.who);
+      }),
+  );
   $("ac-per")
     .querySelectorAll("button")
     .forEach(

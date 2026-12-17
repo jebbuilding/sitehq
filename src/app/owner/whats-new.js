@@ -56,6 +56,10 @@ function wnOpener(f) {
     if (x.kind === "receipt")
       return x.fileId ? () => openFile(x.fileId, x.fileName || "receipt", x.contentType) : null;
     if (x.kind === "materials") return () => openMat(x);
+    if (x.kind === "delnote")
+      return x.fileId
+        ? () => openFile(x.fileId, x.fileName || "delivery note", x.contentType)
+        : null;
     return () => invDetail(x, true, x.who);
   }
   if (f.coll === "s") {

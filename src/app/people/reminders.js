@@ -197,7 +197,15 @@ function promptForJob(j) {
   if (j.coll === "checks") return ["check-" + (d.kind || "vehicle")];
   if (j.coll === "photos") return ["photos"];
   if (j.coll === "invoices")
-    return [d.kind === "receipt" ? "receipt" : d.kind === "materials" ? "materials" : "invoice"];
+    return [
+      d.kind === "receipt"
+        ? "receipt"
+        : d.kind === "materials"
+          ? "materials"
+          : d.kind === "delnote"
+            ? "delnote"
+            : "invoice",
+    ];
   if (j.coll === "signoffs") {
     if (d.type === "induction") return ["induction", d.inductionId];
     if (d.type === "talk") return ["talk", d.talkId];
