@@ -252,6 +252,7 @@ initOpening();
         S.gmlTpls = all.filter((t) => t.kind === "gmltpl");
         S.gmlSent = all.filter((t) => t.kind === "gmlsent");
         S.gmlOut = all.find((t) => t.kind === "gmlout") || null;
+        S.ahcOff = all.find((t) => t.kind === "ahcoff") || null;
         S.offPacks = all.filter((t) => t.kind === "offpack");
         S.skillSets = all.filter((t) => t.kind === "skills");
         S.catchUps = all.filter((t) => t.kind === "catchup");

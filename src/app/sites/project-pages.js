@@ -41,6 +41,7 @@ import {
   syncSiteJobs,
   wireSiteNameBar,
   wireSiteSum,
+  wireSjOwner,
 } from "./job-details.js";
 import { jkOpen } from "./job-pack.js";
 import { jphActive, jphBar, jphGrid, jphWire } from "./job-photos.js";
@@ -489,6 +490,7 @@ function ownerProjects() {
   if ($("sq-new2")) $("sq-new2").onclick = () => sqOpen(site);
   if ($("sq-map")) $("sq-map").onclick = () => sqMap(site);
   if ($("sj-edit")) $("sj-edit").onclick = () => editSiteJob(site);
+  wireSjOwner(site);
   SEI.wire(site);
   if ($("sj-perm")) $("sj-perm").onclick = () => editSiteVis(site);
   if ($("pj-site"))

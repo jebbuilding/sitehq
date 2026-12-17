@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 401 files, 7816 KB, 177321 lines.
-- 3469 names declared at the top level (the shared scope); 1684 of them are used by a file other than the one that declares them.
-- 4220 file-to-file dependencies (file A uses at least one name from file B).
+- 401 files, 7820 KB, 177392 lines.
+- 3473 names declared at the top level (the shared scope); 1686 of them are used by a file other than the one that declares them.
+- 4222 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 348 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -21,7 +21,7 @@ The de facto shared API: names used by the most files.
 | `esc` | `core/helpers.js` | 324 files |
 | `S` | `core/state.js` | 322 files |
 | `$` | `core/helpers.js` | 300 files |
-| `toast` | `core/helpers.js` | 264 files |
+| `toast` | `core/helpers.js` | 265 files |
 | `render` | `core/tabs-week.js` | 197 files |
 | `closeForm` | `core/sheet.js` | 182 files |
 | `iso` | `core/helpers.js` | 181 files |
@@ -504,9 +504,9 @@ ASK BEFORE THE VISIT: a ready-written message asking the client for photos and d
 PROPERTY INFO: a client's services and access – stop cock, meters, fuse boards, boiler, parking, skip
 
 - 225 lines, 11 KB. Declares 1 names, 1 used elsewhere.
-- **Used elsewhere:** `PROP` (2)
+- **Used elsewhere:** `PROP` (3)
 - **Uses names from 4 files:** `core/helpers.js` (3), `files/files.js` (3), `files/in-app-files.js` (1), `safety/training.js` (1)
-- **Used by 2 files**
+- **Used by 3 files**
 
 ### `clients/quick-enquiry.js`
 
@@ -674,7 +674,7 @@ phone / browser Back button: steps back through the app (closes the top pop-up, 
 
 BOOT: get the platform (database, user, files, downloads), work out who is signed in, start the app
 
-- 440 lines, 16 KB. Declares 0 names, 0 used elsewhere.
+- 441 lines, 16 KB. Declares 0 names, 0 used elsewhere.
 - **Used elsewhere:** nothing
 - **Uses names from 50 files:** `files/outbox.js` (5), `chat/chat.js` (4), `core/tabs-week.js` (4), `core/data.js` (3), `core/state.js` (3), `clients/portal.js` (2), `core/now-bar.js` (2), `core/site-moved.js` (2), `files/in-app-files.js` (2), `calculators/roofing.js` (1), `chat/chat-seen.js` (1), `clients/address-parts.js` (1), `clients/callbacks.js` (1), `clients/job-story.js` (1), `clients/quick-enquiry.js` (1), `clients/sign-offs.js` (1), `clients/web-enquiries.js` (1), `core/ask-claude.js` (1), `core/back-button.js` (1), `core/dictation.js` (1), `core/dual-screen.js` (1), `core/helpers.js` (1), `core/live-feed.js` (1), `core/opening-screen.js` (1), `core/report-issue.js` (1), `core/sheet.js` (1), `core/spell-check.js` (1), `core/viewer.js` (1), `drawing/construction-details.js` (1), `drawing/paving.js` (1), `drawing/symbols-more.js` (1), `files/files.js` (1), `files/print.js` (1), `files/scale-ruler.js` (1), `owner/deleted-items.js` (1), `people/foreman.js` (1), `photos/photo-test.js` (1), `photos/photos.js` (1), `photos/select-zip.js` (1), `planner/day-brief.js` (1), `planner/own-weather.js` (1), `planner/tool-register.js` (1), `purchasing/suppliers.js` (1), `safety/expiry-dates.js` (1), `safety/sos.js` (1), `sales/acct-data.js` (1), `sites/hs-qr.js` (1), `sites/maps-pins.js` (1), `sites/site-diary.js` (1), `timesheets/lone-work.js` (1)
 - **Used by 0 files**
@@ -729,7 +729,7 @@ GENERIC FIELDS
 HELPERS: page lookups, dates, money and hours formatting, toast, working-day times, local storage
 
 - 123 lines, 3.3 KB. Declares 21 names, 20 used elsewhere.
-- **Used elsewhere:** `esc` (324), `$` (300), `toast` (264), `iso` (181), `shortDay` (129), `gbp` (84), `parse` (75), `stamp` (74), `addDays` (68), `store` (41), `hrs` (25), `monday` (20), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
+- **Used elsewhere:** `esc` (324), `$` (300), `toast` (265), `iso` (181), `shortDay` (129), `gbp` (84), `parse` (75), `stamp` (74), `addDays` (68), `store` (41), `hrs` (25), `monday` (20), `toMin` (11), `nowHM` (9), `dayLabel` (6), `calcHours` (5), `fsize` (4), `lunchBreak` (4), `dayLine` (3), `pad` (3)
 - **Uses names from 0 files:** none
 - **Used by 352 files**
 
@@ -836,9 +836,9 @@ STATE
 
 TABS & WEEK
 
-- 816 lines, 30 KB. Declares 12 names, 8 used elsewhere.
+- 818 lines, 30 KB. Declares 12 names, 8 used elsewhere.
 - **Used elsewhere:** `render` (197), `curTab` (9), `empTabs` (6), `OWN_TABS` (6), `EMP_TABS` (3), `refreshJobDetail` (2), `initTabsWeek` (1), `renderTabs` (1)
-- **Uses names from 69 files:** `people/reminders.js` (11), `core/helpers.js` (7), `owner/owner.js` (7), `owner/todo-lists.js` (6), `owner/trade-look.js` (6), `owner/today.js` (4), `chat/chat.js` (3), `clients/portal.js` (3), `owner/whats-new.js` (3), `people/personal-details.js` (3), `purchasing/materials-receipts.js` (3), `safety/training.js` (3), `core/state.js` (2), `files/outbox.js` (2), `owner/alerts.js` (2), `owner/reports-home.js` (2), `people/foreman.js` (2), `people/profile-photos.js` (2), `safety/custom-forms.js` (2), `safety/policies-insurance.js` (2), `safety/site-inductions.js` (2), `sites/job-sheets.js` (2), `sites/plans-specs.js` (2), `sites/sign-in-book.js` (2), `survey/door-window-survey.js` (2), `timesheets/day-work.js` (2), `calculators/calculator.js` (1), `clients/address-book.js` (1), `clients/portal-calendar.js` (1), `clients/sign-offs.js` (1), `core/company-names.js` (1), `core/dual-screen.js` (1), `core/hide-money.js` (1), `core/now-bar.js` (1), `core/report-issue.js` (1), `core/site-moved.js` (1), `drawing/drawings-tab.js` (1), `drawing/sign-off-sheet.js` (1), `drawing/trade-drawings.js` (1), `owner/biz-costs.js` (1), `owner/leads.js` (1), `owner/menus.js` (1), `owner/trade-signin.js` (1), `people/access.js` (1), `people/companies.js` (1), `people/induction-matrix.js` (1), `people/wage-calc.js` (1), `photos/photos.js` (1), `photos/select-zip.js` (1), `planner/board.js` (1), `purchasing/invoices.js` (1), `purchasing/samples.js` (1), `purchasing/suppliers.js` (1), `safety/accident-book.js` (1), `safety/check-items.js` (1), `safety/checklists.js` (1), `safety/expiry-dates.js` (1), `safety/sos.js` (1), `sales/accounts.js` (1), `sales/acct-rates.js` (1), `sales/acct-receipts.js` (1), `sales/cis-returns.js` (1), `sales/estimating.js` (1), `sales/sales.js` (1), `sites/doc-visibility.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/storage.js` (1), `timesheets/time.js` (1)
+- **Uses names from 70 files:** `people/reminders.js` (11), `core/helpers.js` (7), `owner/owner.js` (7), `owner/todo-lists.js` (6), `owner/trade-look.js` (6), `owner/today.js` (4), `chat/chat.js` (3), `clients/portal.js` (3), `owner/whats-new.js` (3), `people/personal-details.js` (3), `purchasing/materials-receipts.js` (3), `safety/training.js` (3), `core/state.js` (2), `files/outbox.js` (2), `owner/alerts.js` (2), `owner/reports-home.js` (2), `people/foreman.js` (2), `people/profile-photos.js` (2), `safety/custom-forms.js` (2), `safety/policies-insurance.js` (2), `safety/site-inductions.js` (2), `sites/job-sheets.js` (2), `sites/plans-specs.js` (2), `sites/sign-in-book.js` (2), `survey/door-window-survey.js` (2), `timesheets/day-work.js` (2), `calculators/calculator.js` (1), `clients/address-book.js` (1), `clients/portal-calendar.js` (1), `clients/sign-offs.js` (1), `core/company-names.js` (1), `core/dual-screen.js` (1), `core/hide-money.js` (1), `core/now-bar.js` (1), `core/report-issue.js` (1), `core/site-moved.js` (1), `drawing/drawings-tab.js` (1), `drawing/sign-off-sheet.js` (1), `drawing/trade-drawings.js` (1), `owner/biz-costs.js` (1), `owner/leads.js` (1), `owner/menus.js` (1), `owner/trade-signin.js` (1), `people/access.js` (1), `people/companies.js` (1), `people/induction-matrix.js` (1), `people/wage-calc.js` (1), `photos/photos.js` (1), `photos/select-zip.js` (1), `planner/board.js` (1), `purchasing/invoices.js` (1), `purchasing/samples.js` (1), `purchasing/suppliers.js` (1), `safety/accident-book.js` (1), `safety/check-items.js` (1), `safety/checklists.js` (1), `safety/expiry-dates.js` (1), `safety/sos.js` (1), `sales/accounts.js` (1), `sales/acct-health.js` (1), `sales/acct-rates.js` (1), `sales/acct-receipts.js` (1), `sales/cis-returns.js` (1), `sales/estimating.js` (1), `sales/sales.js` (1), `sites/doc-visibility.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/storage.js` (1), `timesheets/time.js` (1)
 - **Used by 199 files**
 
 ### `core/viewer.js`
@@ -2609,10 +2609,10 @@ ACCOUNTS EXPORT: CSV files for a month, a tax year, a year or any dates
 
 ACCOUNTS HEALTH CHECK: everything the accounts are missing, in one list, each a tap from being put right
 
-- 143 lines, 5.1 KB. Declares 3 names, 2 used elsewhere.
-- **Used elsewhere:** `ahcCardHtml` (1), `ahcWire` (1)
-- **Uses names from 11 files:** `core/helpers.js` (5), `sales/cis-returns.js` (5), `sales/sales-calc.js` (4), `sales/vat-return.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/owner.js` (1), `purchasing/materials-receipts.js` (1), `sales/acct-data.js` (1), `sales/acct-receipts.js` (1), `sales/acct-reconcile.js` (1)
-- **Used by 1 files**
+- 172 lines, 6.7 KB. Declares 5 names, 3 used elsewhere.
+- **Used elsewhere:** `ahcCardHtml` (1), `ahcHidden` (1), `ahcWire` (1)
+- **Uses names from 11 files:** `core/helpers.js` (6), `sales/cis-returns.js` (5), `sales/sales-calc.js` (4), `sales/acct-receipts.js` (2), `sales/vat-return.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `owner/owner.js` (1), `purchasing/materials-receipts.js` (1), `sales/acct-data.js` (1), `sales/acct-reconcile.js` (1)
+- **Used by 2 files**
 
 ### `sales/acct-rates.js`
 
@@ -2628,7 +2628,7 @@ PEOPLE'S RATES: what each person is paid, what they're charged out at, what they
 ACCOUNTS RECEIPTS: snap a receipt, Claude reads it, it's matched to the bank payment
 
 - 369 lines, 15 KB. Declares 15 names, 11 used elsewhere.
-- **Used elsewhere:** `acReceipts` (11), `acRcptParts` (7), `acSaveRcpt` (5), `acLinkRcpt` (3), `acAddRcpts` (1), `acFileTradeRc` (1), `acMatchWaiting` (1), `acPdfPicture` (1), `acRcptMatch` (1), `acTradeRcpts` (1), `acTradeRcptsHtml` (1)
+- **Used elsewhere:** `acReceipts` (11), `acRcptParts` (7), `acSaveRcpt` (5), `acLinkRcpt` (3), `acTradeRcpts` (2), `acAddRcpts` (1), `acFileTradeRc` (1), `acMatchWaiting` (1), `acPdfPicture` (1), `acRcptMatch` (1), `acTradeRcptsHtml` (1)
 - **Uses names from 12 files:** `core/helpers.js` (7), `sales/acct-data.js` (3), `files/files.js` (2), `files/in-app-files.js` (2), `owner/owner.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/outbox.js` (1), `safety/training.js` (1), `sales/acct-review.js` (1), `sales/receipt-smarts.js` (1), `sales/sales-calc.js` (1)
 - **Used by 14 files**
 
@@ -3212,9 +3212,9 @@ H&S QR: a QR poster per site that opens its health and safety page – emergency
 
 JOB DETAILS FOR TRADES (kept on the site record, which trades can read)
 
-- 1046 lines, 42 KB. Declares 52 names, 25 used elsewhere.
-- **Used elsewhere:** `siteLabel` (119), `siteFull` (46), `empTypeOf` (18), `jobNameOf` (8), `sjMaster` (5), `syncSiteJobs` (4), `siteHeadHtml` (3), `editSiteJob` (2), `siteJobCard` (2), `wireSjPhotos` (2), `clientJobCard` (1), `editSiteVis` (1), `ensureSiteRec` (1), `siteFromClient` (1), `siteFront` (1), `siteHead` (1), `siteNameBar` (1), `siteNameSheet` (1), `siteSumHtml` (1), `sjClientOK` (1), `sjCopy` (1), `sjEffective` (1), `sjPayload` (1), `wireSiteNameBar` (1), `wireSiteSum` (1)
-- **Uses names from 17 files:** `core/helpers.js` (5), `clients/clients.js` (4), `core/sheet.js` (4), `clients/address-book.js` (3), `files/files.js` (3), `owner/owner.js` (3), `core/state.js` (2), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `safety/training.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
+- 1083 lines, 43 KB. Declares 54 names, 26 used elsewhere.
+- **Used elsewhere:** `siteLabel` (119), `siteFull` (46), `empTypeOf` (18), `jobNameOf` (8), `sjMaster` (5), `syncSiteJobs` (4), `siteHeadHtml` (3), `editSiteJob` (2), `siteJobCard` (2), `wireSjPhotos` (2), `clientJobCard` (1), `editSiteVis` (1), `ensureSiteRec` (1), `siteFromClient` (1), `siteFront` (1), `siteHead` (1), `siteNameBar` (1), `siteNameSheet` (1), `siteSumHtml` (1), `sjClientOK` (1), `sjCopy` (1), `sjEffective` (1), `sjPayload` (1), `wireSiteNameBar` (1), `wireSiteSum` (1), `wireSjOwner` (1)
+- **Uses names from 18 files:** `core/helpers.js` (5), `clients/clients.js` (4), `core/sheet.js` (4), `clients/address-book.js` (3), `files/files.js` (3), `owner/owner.js` (3), `core/state.js` (2), `clients/property-info.js` (1), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `safety/training.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
 - **Used by 144 files**
 
 ### `sites/job-pack.js`
@@ -3284,9 +3284,9 @@ PLANS & SPECS
 
 OWNER: SITE PROJECT PAGES
 
-- 723 lines, 32 KB. Declares 7 names, 3 used elsewhere.
+- 725 lines, 32 KB. Declares 7 names, 3 used elsewhere.
 - **Used elsewhere:** `same` (64), `projectSites` (10), `ownerProjects` (1)
-- **Uses names from 48 files:** `core/helpers.js` (10), `sites/job-details.js` (9), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/jobs-desk.js` (3), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `owner/sticky-notes.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `purchasing/delivery-notes.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/book-trades.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/qr-sign-in.js` (1), `sites/site-enquiry-info.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
+- **Uses names from 48 files:** `core/helpers.js` (10), `sites/job-details.js` (10), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/jobs-desk.js` (3), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `owner/sticky-notes.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `purchasing/delivery-notes.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/book-trades.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/qr-sign-in.js` (1), `sites/site-enquiry-info.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
 - **Used by 67 files**
 
 ### `sites/qr-sign-in.js`

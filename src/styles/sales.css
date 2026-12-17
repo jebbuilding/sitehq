@@ -669,3 +669,7 @@ html.dual-copy .sbs-open{display:none}
 .aow .aow-it{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:4px 0;color:var(--ink);text-align:left;font:inherit}
 .aow .aow-it small{display:block;opacity:.7;font-size:12px}
 .aow .aow-late{color:var(--danger)}
+.ahc-card .ahc-line{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.ahc-card .ahc-line .ahc-row{border-top:0;flex:1}
+.ahc-card .ahc-x{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;white-space:nowrap}
+.ahc-card .ahc-back{margin-top:8px}

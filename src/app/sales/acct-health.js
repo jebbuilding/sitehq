@@ -1,25 +1,31 @@
 /* ================= ACCOUNTS HEALTH CHECK: everything the accounts are missing, in one list, each a tap from being put right ================= */
-import { addDays, esc, iso, parse, shortDay } from "../core/helpers.js";
+import { addDays, esc, iso, parse, shortDay, toast } from "../core/helpers.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { allTeam } from "../owner/owner.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { acAllTx } from "./acct-data.js";
-import { acReceipts } from "./acct-receipts.js";
+import { acReceipts, acTradeRcpts } from "./acct-receipts.js";
 import { acrSorted } from "./acct-reconcile.js";
 import { cisLab, cisMonthOf, cisRange, cisRec, cisSubList } from "./cis-returns.js";
 import { sdSales, sdSet, sdStatus, sdTaxYear } from "./sales-calc.js";
 import { vtFiled, vtQuarters } from "./vat-return.js";
-export { ahcCardHtml, ahcWire };
+export { ahcCardHtml, ahcHidden, ahcWire };
 /* James (Nov 2026): "the accounts area really needs to … make sure all details needed is taken from other parts of the
    app and that it talks to all the area it needs". At the top of Accounts › Overview: receipts and bills to check,
    bank payments not sorted or with no receipt, CIS subbies not verified, last month's CIS return and any ended VAT
    quarter not filed, trades' invoices waiting, customers' invoices overdue and bills due. All clear says so. */
-function ahcItems() {
+/* James, Dec 2026: "in accounts its says i have 2 things to do but i dont know what plus i need to be able to cancel
+   it". The Accounts badge (trades' receipts waiting to be filed) is on this list too, and every line has ✕ Not needed:
+   it's hidden until the number changes (todos/ahcoff { off: { key: n } }); the badge goes with it. */
+const ahcOff = () => (S.ahcOff && S.ahcOff.off) || {};
+const ahcHidden = (key, n) => ahcOff()[key] === n;
+function ahcItems(all) {
   const today = iso(new Date());
   const out = [];
   const add = (n, one, many, go, bad, noN) => {
-    if (n > 0) out.push({ n: noN ? "" : n, l: n === 1 ? one : many, go, bad: !!bad });
+    if (n > 0 && (all || !ahcHidden(one, n)))
+      out.push({ n: noN ? "" : n, l: n === 1 ? one : many, go, bad: !!bad, key: one, cnt: n });
   };
   const accts = (k, extra) => () => {
     S.otab = "accounts";
@@ -29,6 +35,13 @@ function ahcItems() {
     window.scrollTo(0, 0);
   };
   /* receipts and bills */
+  /* receipts the trades sent from their app, not filed into the accounts yet (the number on the Accounts button) */
+  add(
+    acTradeRcpts().length,
+    "receipt from your trades to file (or delete)",
+    "receipts from your trades to file (or delete)",
+    accts("rcpt"),
+  );
   const rc = acReceipts();
   add(
     rc.filter((r) => r.status !== "done").length,
@@ -125,14 +138,15 @@ function ahcItems() {
 }
 function ahcCardHtml() {
   const L = ahcItems();
+  const hid = ahcItems(true).length - L.length;
   return `<section class="card ahc-card"><div class="cardbody"><b>✅ Accounts health check</b>${
     L.length
       ? `<div class="who">What the accounts are missing. Tap one to put it right.</div>${L.map(
           (x, i) =>
-            `<button type="button" class="ahc-row${x.bad ? " ahc-bad" : ""}" data-i="${i}"><span class="ahc-rl">${x.n !== "" ? `<b>${x.n}</b> ` : ""}${esc(x.l)}</span><span class="ahc-chev" aria-hidden="true">›</span></button>`,
+            `<div class="ahc-line"><button type="button" class="ahc-row${x.bad ? " ahc-bad" : ""}" data-i="${i}"><span class="ahc-rl">${x.n !== "" ? `<b>${x.n}</b> ` : ""}${esc(x.l)}</span><span class="ahc-chev" aria-hidden="true">›</span></button><button type="button" class="ahc-x" data-i="${i}" aria-label="Not needed – hide ${esc(x.l)}">✕ Not needed</button></div>`,
         ).join("")}`
       : '<div class="who ahc-ok">✓ All up to date – nothing missing.</div>'
-  }</div></section>`;
+  }${hid ? `<button type="button" class="linkbtn ahc-back">Show the ${hid} you said weren't needed</button>` : ""}</div></section>`;
 }
 function ahcWire() {
   const L = ahcItems();
@@ -140,4 +154,19 @@ function ahcWire() {
     const x = L[+b.dataset.i];
     if (x) b.onclick = x.go;
   });
+  const save = async (off) => {
+    const rec = { kind: "ahcoff", off, updated: Date.now() };
+    S.ahcOff = Object.assign({ id: "ahcoff" }, rec);
+    render();
+    try {
+      await S.db.doc("todos/ahcoff").set(rec);
+    } catch (e) {
+      toast("Couldn't save. Check your connection.");
+    }
+  };
+  document.querySelectorAll("#main .ahc-x").forEach((b) => {
+    const x = L[+b.dataset.i];
+    if (x) b.onclick = () => save(Object.assign({}, ahcOff(), { [x.key]: x.cnt }));
+  });
+  document.querySelectorAll("#main .ahc-back").forEach((b) => (b.onclick = () => save({})));
 }

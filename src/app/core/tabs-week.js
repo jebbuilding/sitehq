@@ -80,6 +80,7 @@ import { empIndTodo, indFor } from "../safety/site-inductions.js";
 import { sosShow } from "../safety/sos.js";
 import { expiryState, myTalkTodo, trainingView } from "../safety/training.js";
 import { accountsView } from "../sales/accounts.js";
+import { ahcHidden } from "../sales/acct-health.js";
 import { RTS } from "../sales/acct-rates.js";
 import { acTradeRcpts } from "../sales/acct-receipts.js";
 import { cisView } from "../sales/cis-returns.js";
@@ -255,7 +256,8 @@ function renderTabs() {
     if (mt) badge.materials = mt;
     /* trades' receipts not yet filed into the accounts */
     const rn = acTradeRcpts().length;
-    if (rn) badge.accounts = (badge.accounts || 0) + rn;
+    if (rn && !ahcHidden("receipt from your trades to file (or delete)", rn))
+      badge.accounts = (badge.accounts || 0) + rn;
     const cf = (S.clients || []).filter((c) => c.stage === "enquiry").length;
     if (cf) badge.clients = cf;
   }

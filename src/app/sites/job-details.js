@@ -1,6 +1,7 @@
 /* ================= JOB DETAILS FOR TRADES (kept on the site record, which trades can read) ================= */
 import { clConCard, clContactsHtml, clMainHtml } from "../clients/address-book.js";
 import { CL_WORK, clList, openClientForm, saveClient } from "../clients/clients.js";
+import { PROP } from "../clients/property-info.js";
 import { viewClient } from "../clients/quick-enquiry.js";
 import { clAddr } from "../clients/stages-planner.js";
 import { $, esc, gbp, shortDay, toast } from "../core/helpers.js";
@@ -41,6 +42,7 @@ export {
   syncSiteJobs,
   wireSiteNameBar,
   wireSiteSum,
+  wireSjOwner,
   wireSjPhotos,
 };
 const SJ_FIELDS = [
@@ -466,7 +468,8 @@ function siteJobCard(site, owner, embed) {
   const W = embed ? "sjinner" : "card sjcard";
   if (owner) {
     const m = sjMaster(site);
-    const b = sjBody(m ? sjEffective(m) : sjEffective({ site, job: {} }), sr && sr.project);
+    const je = m ? sjEffective(m) : sjEffective({ site, job: {} });
+    const b = sjBody(je, sr && sr.project);
     const c = siteClient(site);
     const media = sjMedia(c);
     return `<div class="${W}"><div class="sjhead"><b>📋 Job details</b><button type="button" class="pillbtn" id="sj-edit">✎ ${b.has ? "Edit" : "Add details"}</button></div>
@@ -481,13 +484,47 @@ function siteJobCard(site, owner, embed) {
           : ""
       }
       ${!b.has ? `<div class="who">Add the scope, access, parking, site contact and hazards so everyone has it in one place.</div>` : ""}
-      ${b.html}${media.length ? `<div class="who" style="margin-top:8px">📷 ${media.length} photo${media.length === 1 ? "" : "s"}/sketch${media.length === 1 ? "" : "es"} from ${esc(c.name)}'s record: ${esc(m ? sjGroupWho(m, "photos") : "Same as the site")}</div>` : ""}</div>`;
+      ${b.html}${sjOwnerExtras(site, je)}${media.length ? `<div class="who" style="margin-top:8px">📷 ${media.length} photo${media.length === 1 ? "" : "s"}/sketch${media.length === 1 ? "" : "es"} from ${esc(c.name)}'s record: ${esc(m ? sjGroupWho(m, "photos") : "Same as the site")}</div>` : ""}</div>`;
   }
   const cp = sjCopy(site);
   if (!cp || cp.hidden) return "";
   const b = sjBody(cp.job || {}, sr && sr.project);
   if (!b.has && !(cp.photos || []).length) return "";
   return `<div class="${W}"><div class="sjhead"><b>📋 Job details</b></div>${b.html}${sjPhotosHtml(cp.photos)}${b.tel ? `<div class="actions"><a class="btn primary" href="tel:${esc(b.tel)}">📞 Call site contact</a></div>` : ""}</div>`;
+}
+/* James, Dec 2026: "I should be able to see all the information as it is without going into the edit" – on his site
+   page the job details card also lists what isn't filled in yet (✎ Add), the client's 🔑 keys & alarm (codes behind
+   Show) and their 🏠 property info (services and access), so nothing needs opening Edit or the client page to read. */
+function sjOwnerExtras(site, j) {
+  const miss = SJ_FIELDS.filter(([k]) => !j[k]).map(([, l]) => l);
+  const c = siteClient(site);
+  const keys =
+    c && (c.keyLoc || c.keyCode || c.alarmLoc || c.alarmCode)
+      ? `<div class="sjblock sjkeys"><b>🔑 Keys &amp; alarm <span class="who">only you see this</span></b><div class="details">${[
+          ["House key", c.keyLoc, c.keyCode, "Key safe code"],
+          ["Alarm", c.alarmLoc, c.alarmCode, "Alarm code"],
+        ]
+          .filter((r) => r[1] || r[2])
+          .map(
+            ([l, loc, code, cl]) =>
+              `<div class="drow"><span>${l}</span><span>${esc(loc || "")}${code ? `${loc ? "<br>" : ""}${cl}: <span class="sj-code" data-c="${esc(code)}">••••</span> <button type="button" class="linkbtn sj-show">Show</button>` : ""}</span></div>`,
+          )
+          .join("")}</div></div>`
+      : "";
+  return `${keys}${c ? PROP.viewHtml(c) : ""}${miss.length ? `<div class="sjmiss"><span class="who">Not filled in yet: ${esc(miss.join(", "))}.</span> <button type="button" class="linkbtn" id="sj-add">✎ Add them</button></div>` : ""}`;
+}
+function wireSjOwner(site) {
+  if ($("sj-add")) $("sj-add").onclick = () => editSiteJob(site);
+  document.querySelectorAll("#main .sj-show").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const el = b.previousElementSibling;
+        const on = b.textContent === "Show";
+        el.textContent = on ? el.dataset.c : "••••";
+        b.textContent = on ? "Hide" : "Show";
+      }),
+  );
+  PROP.wireView();
 }
 function clientJobCard(sj) {
   if (!sj) return "";
