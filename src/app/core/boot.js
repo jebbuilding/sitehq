@@ -236,7 +236,7 @@ initOpening();
         S.cands = all.filter((t) => t.kind === "candidate");
         S.payroll = all.find((t) => t.kind === "payroll") || null;
         S.payRuns = all.filter((t) => t.kind === "payrun");
-        S.staffMonths = all.filter((t) => t.kind === "staffmonth");
+        S.payItems = all.filter((t) => t.kind === "payitems");
         S.fixedAssets = all.filter((t) => t.kind === "fixedasset");
         S.sosOwn = all.filter((t) => t.kind === "soslog");
         S.testReps = all.filter((t) => t.kind === "testrep");

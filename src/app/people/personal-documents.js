@@ -39,7 +39,7 @@ function pdocRow(x, owner) {
   return `<div class="entry pdoc" data-p="${esc(x.id)}"><div class="main"><div class="job">${esc(x.label || PDOC_TYPES[x.kind] || "Document")}</div>
     <div class="sub">${[x.number ? "No. " + x.number : "", x.expires ? (n < 0 ? "Expired " : "Expires ") + shortDay(x.expires) : "", (x.photos || []).length + " file" + ((x.photos || []).length === 1 ? "" : "s"), "added " + stamp(x.created) + (x.byOwner ? ` by ${bossFirst()}` : "")].filter(Boolean).map(esc).join(" · ")}${x.expires && n <= 30 ? " " + dueTagN(n) : ""}</div>
     ${x.note ? `<div class="sub">${esc(x.note)}</div>` : ""}
-    <div class="filerow">${(x.photos || []).map((id, i) => `<button type="button" class="pillbtn pd-open" data-i="${i}">Open${(x.photos || []).length > 1 ? " " + (i + 1) : ""}</button>`).join("")}${owner ? `<button type="button" class="pillbtn pd-save">Download</button>` : ""}<button type="button" class="linkdanger pd-del">Remove</button></div></div></div>`;
+    <div class="filerow">${(x.photos || []).map((id, i) => `<button type="button" class="pillbtn pd-open" data-i="${i}">Open${(x.photos || []).length > 1 ? " " + (i + 1) : ""}</button>`).join("")}${owner ? `<button type="button" class="pillbtn pd-save">Download</button>` : ""}${owner || !(x.byOwner && x.kind === "payslip") ? '<button type="button" class="linkdanger pd-del">Remove</button>' : ""}</div></div></div>`;
 }
 /* after: what to redraw instead of the page (the 📁 folder) */
 function wirePdocs(root, list, who, owner, after) {
@@ -69,6 +69,8 @@ function wirePdocs(root, list, who, owner, after) {
         }
       };
     const d = el.querySelector(".pd-del");
+    /* a payslip put in for them stays: only the owner takes it out */
+    if (!d) return;
     d.onclick = async () => {
       if (d.dataset.armed !== "1") {
         d.dataset.armed = "1";

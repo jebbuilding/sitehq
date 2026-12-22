@@ -6,7 +6,7 @@ import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { newId } from "../files/outbox.js";
 import { nameOf, sheetOf } from "../owner/owner.js";
-import { holAdj, holCfg, holDays, holN, holPlanOnly, holSum } from "./holidays.js";
+import { holAdj, holBankName, holCfg, holDays, holN, holPlanOnly, holSum } from "./holidays.js";
 import { LEAVE_TYPES, leaveOf, lvTitle } from "./time-off.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { empTypeOf } from "../sites/job-details.js";
@@ -52,7 +52,7 @@ function hpOpen(uid, at) {
   openSheet(
     `<h3 id="sheettitle">🌴 ${esc(nameOf(uid))} – holidays & leave</h3>
     <div class="hp-yr"><button type="button" class="iconbtn" id="hp-prev" aria-label="Holiday year before">‹</button><b>${esc(ukDate(s.Y.from))} to ${esc(ukDate(s.Y.to))}</b><button type="button" class="iconbtn" id="hp-next" aria-label="Holiday year after">›</button></div>
-    <div class="hol-boxes"><div><b>${holN(s.allow)}</b><span>a year</span></div><div><b>${holN(s.taken)}</b><span>taken</span></div><div><b>${holN(s.booked)}</b><span>booked</span></div>${s.waiting ? `<div><b>${holN(s.waiting)}</b><span>waiting</span></div>` : ""}<div class="hol-left"><b class="${s.left < 0 ? "hol-neg" : ""}">${holN(s.left)}</b><span>left</span></div></div>
+    <div class="hol-boxes"><div><b>${holN(s.allow)}</b><span>a year</span></div><div><b>${holN(s.taken)}</b><span>taken</span></div><div><b>${holN(s.booked)}</b><span>booked</span></div>${s.bankOff ? `<div><b>${s.bankOff}</b><span>bank holidays</span></div>` : ""}${s.waiting ? `<div><b>${holN(s.waiting)}</b><span>waiting</span></div>` : ""}<div class="hol-left"><b class="${s.left < 0 ? "hol-neg" : ""}">${holN(s.left)}</b><span>left</span></div></div>
     ${s.bankUse ? `<div class="who">${s.bankUse} bank holidays come out of the ${holN(s.allow)}.${adj.days ? ` Taken includes the adjustment of ${holN(adj.days)}.` : ""}</div>` : adj.days ? `<div class="who">Taken includes the adjustment of ${holN(adj.days)}.</div>` : ""}
     ${(() => {
       /* other time off this holiday year – recorded, not taken off the holiday allowance */
@@ -76,6 +76,16 @@ function hpOpen(uid, at) {
           return `<div class="hp-row" data-l="${esc(l.id)}"><div class="hp-main"><span class="tag ${st[1]}">${st[0]}</span>${l._plan ? ' <span class="tag">Put on the planner</span>' : ""} <b>${esc(shortDay(l.from))}${l.to && l.to !== l.from ? " – " + esc(shortDay(l.to)) : ""}</b>${l.half ? " (half day)" : ""}<div class="who">${esc(LEAVE_TYPES[l.leaveType] || "Time off")} · ${holN(n)} working day${n === 1 ? "" : "s"}${l.note ? " · " + esc(l.note) : ""}</div></div><button type="button" class="btn hp-ed">✎ Change</button><button type="button" class="linkdanger hp-del">Delete</button></div>`;
         })
         .join("") || '<div class="nothing">Nothing in this holiday year yet.</div>'
+    }
+    ${
+      s.bank.length
+        ? `<div class="flabel">Bank holidays</div><div class="who">Off and paid by itself, and on their timesheet. If hours go in for the day it counts as worked instead${c.bankIn ? ", and comes back onto their holidays" : ""}.</div>${s.bank
+            .map(
+              (x) =>
+                `<div class="hp-row hp-bank"><div class="hp-main"><span class="tag ${x.is === "off" ? "ok" : "day"}">${x.is === "worked" ? "Worked" : x.is === "work" ? "Working it" : x.d < today ? "Taken" : "Off"}</span> <b>${esc(shortDay(x.d))}</b><div class="who">${esc(holBankName(x.d))}</div></div>${x.is === "worked" ? "" : `<button type="button" class="btn hp-bk" data-d="${x.d}">${x.is === "work" ? "🌴 Give them it off" : "👷 They're working it"}</button>`}</div>`,
+            )
+            .join("")}`
+        : ""
     }
     <div class="actions"><button type="button" class="btn primary" id="hp-add">+ Add holiday or time off (already taken or to come)</button></div>
     <div class="flabel">Days a year</div>
@@ -112,7 +122,30 @@ function hpOpen(uid, at) {
   $("hp-next").onclick = () => hpOpen(uid, nextY);
   $("hp-add").onclick = () => hpEdit(uid, null, day);
   $("form")
-    .querySelectorAll(".hp-row")
+    .querySelectorAll(".hp-bk")
+    .forEach(
+      (b) =>
+        (b.onclick = async () => {
+          b.disabled = true;
+          const h = Object.assign({}, (S.settings || {}).holidays || {});
+          const L = (h.bankWork || {})[uid] || [];
+          const d = b.dataset.d;
+          h.bankWork = Object.assign({}, h.bankWork || {}, {
+            [uid]: L.includes(d) ? L.filter((x) => x !== d) : L.concat(d).sort(),
+          });
+          try {
+            await S.db.doc("settings/app").update({ holidays: h });
+            S.settings = Object.assign({}, S.settings, { holidays: h });
+            render();
+            hpOpen(uid, day);
+          } catch (e) {
+            b.disabled = false;
+            toast("Couldn't save. Check your connection.");
+          }
+        }),
+    );
+  $("form")
+    .querySelectorAll(".hp-row[data-l]")
     .forEach((r) => {
       const l = list.find((x) => x.id === r.dataset.l);
       r.querySelector(".hp-ed").onclick = () => hpEdit(uid, l, day);

@@ -9,8 +9,9 @@ import { csvSave } from "../files/files.js";
 import { newId } from "../files/outbox.js";
 import { nameOf, sheetOf } from "../owner/owner.js";
 import { hpEdit } from "../planner/holiday-person.js";
-import { HOL_BANK, holCfg, holPlanOnly } from "../planner/holidays.js";
+import { holBankIs, holPlanOnly } from "../planner/holidays.js";
 import { leaveOf } from "../planner/time-off.js";
+import { PLN } from "./pay-lines.js";
 import { PYR } from "./payroll.js";
 import { empTypeOf, siteFull } from "../sites/job-details.js";
 import { personEntries, tsPaper, wireTsPaper } from "../timesheets/monthly-sheet.js";
@@ -20,12 +21,12 @@ export { SMO };
 /* James, Dec 2026: "for employed staff i need to see the totals for the month that they have worked and it auto goes over
    to the accounts so I can see an overview and add in days or change things as needed". Accounts › 👛 Payroll ›
    📅 Staff month: every employee's calendar month straight from the timesheets and the planner's time off, nothing to
-   press – days and hours worked, holiday (with the bank holidays when they come out of the allowance), sick and other days
+   press – days and hours worked, holiday and bank holidays (not one they worked), sick and other days
    off, pay before tax, and days with nothing logged. Tap someone for their month: the squares to tap and change, + Add
-   days (several at once), holiday or sick, approve the lot, and extra pay, sick pay or money to take off with a note.
+   days (several at once), holiday or sick, approve the lot, and sick pay, leave, overtime or money off (sales/pay-lines.js).
    The same figures fill in the pay run (sales/payroll.js) and the Staff card on the Accounts overview. They are not
    added to the profit there: wages count when they leave the bank, so they'd be in twice.
-   Extras: todos/staffmonth-{YYYY-MM} (kind "staffmonth", people { uid: { bonus, sick, off, note } }), owner only. */
+   Nothing of its own is kept. */
 const SMO = (() => {
   const r2 = (n) => Math.round((+n || 0) * 100) / 100;
   const nice = (n) => String(r2(n));
@@ -62,10 +63,9 @@ const SMO = (() => {
       o.unapp += L.filter((e) => !e.approved && !e.open).length;
       if (h > 0) o.days++;
       if (!wdWorks(id, di)) continue;
-      const bank = HOL_BANK.includes(di);
       const off = leave.find((l) => l.from <= di && (l.to || l.from) >= di);
-      if (bank) {
-        if (!L.length && holCfg().bankIn && first && first <= di) o.bank++;
+      if (holBankIs(id, di) === "off") {
+        if (first && first <= di) o.bank++;
       } else if (off && (off.half || !L.length)) {
         const n = off.half ? 0.5 : 1;
         const t = off.leaveType || "holiday";
@@ -78,16 +78,20 @@ const SMO = (() => {
     o.holHours = r2((o.hol + o.bank) * usual);
     return o;
   }
-  const rec = (ym) => (S.staffMonths || []).find((x) => x.ym === ym) || null;
-  const adjOf = (id, ym) => ((rec(ym) || {}).people || {})[id] || {};
-  const adjSum = (a) => r2((+a.bonus || 0) + (+a.sick || 0) - (+a.off || 0));
-  /* extras to put on a pay run: a month's go on the monthly run, or on the week with the month's last Friday */
-  function adjFor(id, from, to, freq) {
-    if (freq === "monthly") return adjSum(adjOf(id, from.slice(0, 7)));
-    for (let d = parse(from); iso(d) <= to; d = addDays(d, 1))
-      if (d.getDay() === 5 && iso(addDays(d, 7)).slice(0, 7) !== iso(d).slice(0, 7))
-        return adjSum(adjOf(id, iso(d).slice(0, 7)));
-    return 0;
+  /* the pay runs a month's extras are on: its own when paid monthly, or each week whose Friday is in it */
+  function keys(ym) {
+    const [a, b] = range(ym);
+    if ((S.payroll || {}).freq === "monthly") {
+      const p = PYR.periodOf(ym + "-06", "monthly");
+      return [PYR.keyOf(p.ty, "monthly", p.n)];
+    }
+    const out = [];
+    for (let d = parse(a); iso(d) <= b; d = addDays(d, 1))
+      if (d.getDay() === 5) {
+        const p = PYR.periodOf(iso(d), "weekly");
+        out.push(PYR.keyOf(p.ty, "weekly", p.n));
+      }
+    return out;
   }
   /* what someone's month comes to, before tax */
   function person(id, ym) {
@@ -96,9 +100,17 @@ const SMO = (() => {
     const p = PYR.pd(id);
     const rate = PYR.rateOf(id);
     const salary = p.basis === "salary";
-    const adj = adjSum(adjOf(id, ym));
-    const basic = salary ? r2((+p.salary || 0) / 12) : r2(r2(s.hours + s.holHours) * rate);
-    const gross = r2(basic + adj);
+    const monthly = (S.payroll || {}).freq === "monthly";
+    const O = keys(ym).map((k) => PLN.of(id, k));
+    const auto = salary
+      ? { salary: r2((+p.salary || 0) / 12) }
+      : { hours: s.hours, hol: s.holHours, rate };
+    /* paid monthly it's the pay run's own line; paid weekly it's the month's hours with each week's extras */
+    const l = PLN.line(id, auto, monthly ? O[0] : { items: O.flatMap((o) => o.items || []) });
+    const over = O.some((o) => o.hours != null || o.hol != null || o.rate != null);
+    const sickIn = O.some(PLN.hasSick);
+    const adj = r2(l.extra - l.hol * (+l.rate || 0));
+    const gross = l.pre;
     const c = p.on
       ? PYR.calc(id, Math.max(0, gross), 1, "monthly", { gross: 0, tax: 0 })
       : { erNI: 0, erPen: 0 };
@@ -106,7 +118,21 @@ const SMO = (() => {
       (r) => r.freq === "monthly" && (r.workFrom || r.from).slice(0, 7) === ym,
     );
     const line = run && (run.lines || []).find((l) => l.id === id);
-    return { id, s, p, rate, salary, adj, basic, gross, on: r2(c.erNI + c.erPen), line };
+    return {
+      id,
+      s,
+      p,
+      l,
+      rate,
+      salary,
+      adj,
+      gross,
+      over,
+      sickIn,
+      monthly,
+      on: r2(c.erNI + c.erPen),
+      line,
+    };
   }
   function people(ym) {
     const [a, b] = range(ym);
@@ -143,7 +169,11 @@ const SMO = (() => {
       r.salary && !+r.p.salary && "No salary put in yet",
       r.s.missing.length && plural(r.s.missing.length, "working day") + " with nothing logged",
       r.s.open && plural(r.s.open, "day") + " never checked out (counts 0 hours)",
-      r.s.sick && !+adjOf(r.id, month()).sick && !r.salary && "Sick pay not put in",
+      r.s.sick && !r.sickIn && !r.salary && "Sick pay not put in",
+      r.over &&
+        (r.monthly
+          ? "Hours or rate typed over on the pay run"
+          : "Hours or rate typed over on a week's pay run, not counted here"),
       r.line &&
         Math.abs(r.line.gross - r.gross) > 0.01 &&
         `Changed since the pay run (that paid ${gbp(r.line.gross)})`,
@@ -178,7 +208,6 @@ const SMO = (() => {
   function oneHtml(id, ym) {
     const r = person(id, ym);
     const s = r.s;
-    const a = adjOf(id, ym);
     const row = (l, v, b) =>
       `<div class="drow"><span>${b ? `<b>${l}</b>` : l}</span><span>${b ? `<b>${v}</b>` : v}</span></div>`;
     const ents = personEntries(id).filter((e) => (e.date || "").slice(0, 7) === ym);
@@ -190,19 +219,10 @@ const SMO = (() => {
     <section class="card"><div class="cardbody"><b>The month's pay</b>
       ${row("Days worked", nice(s.days))}${row("Hours worked", hrs(s.hours))}
       ${s.hol ? row("Holiday", plural(s.hol, "day")) : ""}${s.bank ? row("Bank holidays", nice(s.bank)) : ""}${s.sick ? row("Sick", plural(s.sick, "day")) : ""}${s.other ? row("Other time off", plural(s.other, "day")) : ""}
-      ${
-        r.salary
-          ? row("Salary for the month", gbp(r.basic))
-          : row(`Worked, ${hrs(s.hours)} h at ${gbp(r.rate)}`, gbp(s.hours * r.rate)) +
-            (s.holHours
-              ? row(`Holiday pay, ${hrs(s.holHours)} h`, gbp(r.basic - r2(s.hours * r.rate)))
-              : "")
-      }
-      ${+a.bonus ? row("Bonus or extra", gbp(+a.bonus)) : ""}${+a.sick ? row("Sick pay", gbp(+a.sick)) : ""}${+a.off ? row("Taken off", "−" + gbp(+a.off)) : ""}
-      ${a.note ? `<div class="who">${esc(a.note)}</div>` : ""}
+      ${r.l.pays.map(([a, b]) => row(esc(a), PLN.signed(b))).join("")}
       ${row("Pay before tax", gbp(r.gross), true)}
-      <div class="actions"><button type="button" class="btn" id="smo-adj">✎ Extra pay or take off</button><button type="button" class="btn" id="smo-rate">✎ Rate or salary</button></div>
-      <div class="who">${r.salary ? "On a salary, so days don't change the pay." : "Holidays are paid at their usual day's hours."} Sick pay isn't worked out for you: put it in under Extra pay. ${(S.payroll || {}).freq === "monthly" ? "It all goes on this month's pay run." : "You pay weekly, so each week's pay run takes that week's hours; extras go on the week with the month's last Friday."}</div>
+      <div class="actions"><button type="button" class="btn primary" id="smo-adj">✎ Sick pay, leave, overtime, extras</button><button type="button" class="btn" id="smo-rate">✎ Rate or salary</button></div>
+      <div class="who">${r.salary ? "On a salary, so days don't change the pay." : "Holidays are paid at their usual day's hours."} ${r.monthly ? "It all goes on this month's pay run." : "You pay weekly, so sick pay and extras go on each week's pay run."}</div>
     </div></section></div>`;
   }
   /* several days worked, put in at once */
@@ -296,43 +316,18 @@ const SMO = (() => {
     ["smo-s", "smo-f", "smo-b"].forEach((k) => ($(k).oninput = $(k).onchange = upd));
     upd();
   }
-  function adjForm(id) {
+  /* everything else on their pay (sales/pay-lines.js) */
+  function adjust(id) {
+    if (!PYR.pd(id).on) {
+      toast("Switch them on to the payroll first");
+      return PYR.openEmp(id);
+    }
     const ym = month();
-    const a = adjOf(id, ym);
-    const box = (k, l) =>
-      `<label for="smo-a-${k}">${l}<input id="smo-a-${k}" inputmode="decimal" value="${esc(a[k] || "")}"></label>`;
-    openSheet(
-      `<h3 id="sheettitle">✎ ${esc(nameOf(id))} – ${esc(monName(ym))}</h3>
-      <div class="who">Added to this month's pay, before tax. Leave a box empty for nothing.</div>
-      ${box("bonus", "Bonus or extra pay £")}${box("sick", "Sick pay £")}${box("off", "Take off £ (e.g. unpaid time)")}
-      <label for="smo-a-note">What it's for (only you see it)<input id="smo-a-note" maxlength="200" value="${esc(a.note || "")}"></label>${formFoot(false, "Save")}`,
-      async () => {
-        const v = { note: $("smo-a-note").value.trim() };
-        for (const k of ["bonus", "sick", "off"]) {
-          const t = $("smo-a-" + k).value.replace(/[£,\s]/g, "");
-          if (t && !(+t >= 0)) return showErr("Put amounts in as numbers, e.g. 150 or 82.50.");
-          v[k] = r2(t);
-        }
-        const d = {
-          kind: "staffmonth",
-          ym,
-          people: Object.assign({}, (rec(ym) || {}).people, { [id]: v }),
-          updated: Date.now(),
-        };
-        try {
-          await S.db.doc("todos/staffmonth-" + ym).set(d);
-        } catch (e) {
-          return showErr("Couldn't save. Check your connection.");
-        }
-        S.staffMonths = (S.staffMonths || [])
-          .filter((x) => x.ym !== ym)
-          .concat([Object.assign({ id: "staffmonth-" + ym }, d)]);
-        closeForm();
-        toast("Saved");
-        render();
-      },
-      "smo-a-bonus",
-    );
+    if ((S.payroll || {}).freq === "monthly") return PYR.edit(id, ym);
+    const [, b] = range(ym);
+    S.f.pyrPick = PYR.periodOf(b < today() ? b : today(), "weekly");
+    S.f.pyrv = "run";
+    render();
   }
   function wire() {
     const m = $("main");
@@ -371,7 +366,7 @@ const SMO = (() => {
           "Basic pay",
           "Extras",
           "Pay before tax",
-          "Note",
+          "What it's made up of",
         ],
         ...people(ym).map((r) => [
           nameOf(r.id),
@@ -383,10 +378,10 @@ const SMO = (() => {
           r.s.other,
           r.s.holHours,
           r.salary ? "Salary" : r.rate,
-          r.basic.toFixed(2),
+          (r.gross - r.adj).toFixed(2),
           r.adj.toFixed(2),
           r.gross.toFixed(2),
-          adjOf(r.id, ym).note || "",
+          r.l.pays.map(([a, b]) => `${a} ${PLN.signed(b)}`).join("; "),
         ]),
       ]),
     );
@@ -401,7 +396,7 @@ const SMO = (() => {
       const t = today();
       hpEdit(id, null, null, { day: t.startsWith(ym) ? t : ym + "-01", after: render });
     });
-    on("smo-adj", () => adjForm(id));
+    on("smo-adj", () => adjust(id));
     on("smo-rate", () => PYR.openEmp(id));
     on("smo-appr", async () => {
       $("smo-appr").disabled = true;
@@ -440,5 +435,5 @@ const SMO = (() => {
     return `<section class="card smo-card"><div class="cardbody"><b>👷 Employed staff</b>${line(monName(ym) + " so far", tot(now))}${line(monName(prev), tot(people(prev)))}<div class="who">Pay before tax, from the timesheets, with the month's booked and bank holidays. It isn't in the profit above until the wages leave your bank, so nothing is counted twice.</div><div class="actions"><button type="button" class="btn" id="smo-open">📅 See the month and change it</button></div></div></section>`;
   }
   const cardWire = () => $("smo-open") && ($("smo-open").onclick = open);
-  return { html, wire, open, sum, adjFor, cardHtml, cardWire };
+  return { html, wire, open, sum, cardHtml, cardWire };
 })();

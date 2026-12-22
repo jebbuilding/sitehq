@@ -8,6 +8,7 @@ import { openBlob } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { nameOf, roleOf } from "../owner/owner.js";
+import { PSL } from "./payslips.js";
 import { openPdoc, pdocRow, pdocsOf, wirePdocs } from "./personal-documents.js";
 import { openPromptSender } from "./reminders.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
@@ -88,7 +89,11 @@ const EMF = (() => {
     wirePdocs(document.querySelector(".emf .pdbox"), list, id, true, again);
     document
       .querySelectorAll(".emf-add")
-      .forEach((b) => (b.onclick = () => openPdoc(b.dataset.k, id, again)));
+      .forEach(
+        (b) =>
+          (b.onclick = () =>
+            b.dataset.k === "payslip" ? PSL.open(id) : openPdoc(b.dataset.k, id, again)),
+      );
     $("emf-ask").onclick = () => openPromptSender([id], { form: "persdoc", ref: "licence" });
     $("emf-up").onclick = () => openPdoc("licence", id, again);
     $("emf-ref").onclick = () => letter(id, "reference");

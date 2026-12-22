@@ -36,7 +36,7 @@ function mk(owner){let src=src0.replace('const store={}, listeners=[];','const s
  await p.evaluate(()=>{window.__S.otab='planner';window.render()});await p.waitForTimeout(600);
  await p.evaluate(()=>{const d=document.querySelector('.hol-card');if(d)d.open=true;});await p.waitForTimeout(200);
  const ot=await p.innerText('.hol-card');console.log(ot.replace(/\n+/g,' | ').slice(0,300));
- ok(/Sam Test/.test(ot)&&/5 taken · 4 booked · 5 waiting · 11 left/.test(ot),'James sees Sam\'s figures');
+ ok(/Sam Test/.test(ot)&&/5 taken · 4 booked · 8 bank holidays · 5 waiting · 11 left/.test(ot),'James sees Sam\'s figures');
  await p.click('#hol-set');await p.waitForTimeout(300);
  await p.fill('.hol-pv[data-w=emp1]','30');await p.click('#f-save');await p.waitForTimeout(600);
  const h=await p.evaluate(()=>window.__S.settings.holidays);

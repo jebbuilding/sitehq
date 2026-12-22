@@ -7,6 +7,7 @@ import { noBin } from "../owner/deleted-items.js";
 import { nameOf, teamIds } from "../owner/owner.js";
 import { AWY } from "../people/away.js";
 import { EMP_TYPES } from "../people/employment-types.js";
+import { holBankIs } from "../planner/holidays.js";
 import { onDay } from "../planner/time-off.js";
 import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { pcOff } from "./plan-check.js";
@@ -56,7 +57,9 @@ function chsList(d) {
       const L = chsEnts(id);
       const regular = L.some((e) => e.type === "hours" && e.date >= since && e.date < d);
       return (
-        (chsSelf(id) ? booked[id] : (regular && wdWorks(id, d)) || booked[id]) &&
+        (chsSelf(id)
+          ? booked[id]
+          : (regular && wdWorks(id, d) && holBankIs(id, d) !== "off") || booked[id]) &&
         !pcOff(id, d) &&
         !chsHasDay(L, d) &&
         !chsMarkedOff(id, d)
@@ -194,7 +197,9 @@ function chsTradeHtml() {
   if (
     (self
       ? chsBooked(last)[S.me]
-      : L.some((e) => e.type === "hours" && e.date >= since) && wdWorks(S.me, last)) &&
+      : L.some((e) => e.type === "hours" && e.date >= since) &&
+        wdWorks(S.me, last) &&
+        holBankIs(S.me, last) !== "off") &&
     !chsHasDay(L, last) &&
     !pcOff(S.me, last)
   )
@@ -204,7 +209,7 @@ function chsTradeHtml() {
   if (
     wd !== 0 &&
     wd !== 6 &&
-    (self ? chsBooked(today)[S.me] : wdWorks(S.me, today)) &&
+    (self ? chsBooked(today)[S.me] : wdWorks(S.me, today) && holBankIs(S.me, today) !== "off") &&
     toMin(nowHM()) >= toMin(dayFor(S.me).e) &&
     !chsHasDay(L, today) &&
     !pcOff(S.me, today)

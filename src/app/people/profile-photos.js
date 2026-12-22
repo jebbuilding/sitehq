@@ -1,7 +1,7 @@
 /* ================= PROFILE PHOTOS ================= */
 import { initials, openDM } from "../chat/chat.js";
 import { bossFirst } from "../core/company-names.js";
-import { $, dayLine, esc, shortDay, stamp, toast } from "../core/helpers.js";
+import { $, dayLine, esc, iso, shortDay, stamp, toast } from "../core/helpers.js";
 import { privacyBlock } from "../core/privacy-notice.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
@@ -15,6 +15,7 @@ import { EMP_TYPES } from "./employment-types.js";
 import { canInvite } from "./invite.js";
 import { accessNotice, leaversBlock, openLeaver, wireLeavers } from "./leavers.js";
 import { lghCanUse, lghOpen } from "./login-help.js";
+import { PSL } from "./payslips.js";
 import { DET_SECTIONS, detailsDone, myDetails, openDetails } from "./personal-details.js";
 import { PDOC_TYPES, myPdocsBlock, openPdoc, pdocsOf, wireMyPdocs } from "./personal-documents.js";
 import { openPromptSender, remindersPanel, wireReminders } from "./reminders.js";
@@ -26,6 +27,7 @@ import { holTeamHtml, holTeamWire } from "../planner/holidays.js";
 import { sdSigCard, sdWireSig } from "../sales/sig-setup.js";
 import { empTypeOf } from "../sites/job-details.js";
 import { myName } from "../survey/door-window-survey.js";
+import { openPersonMonth } from "../timesheets/monthly-sheet.js";
 import { dayFor, openMyDay, wdWeekHrs } from "../timesheets/working-day.js";
 export { avatarHtml, myDetailsView, peopleView, personPhoto, ppShow };
 const personPhoto = (id) => {
@@ -231,7 +233,7 @@ function peopleView() {
         ({
           id,
           d,
-        }) => `<details class="card" data-id="__p${esc(id)}" ${S.open.has("__p" + id) ? "open" : ""}><summary>${String(id).startsWith("off:") || id === S.me ? "" : `<button type="button" class="pmav pmav-s pp-avbtn" data-w="${esc(id)}" title="Change photo" aria-label="Change or remove ${esc(nameOf(id))}'s photo">${avatarHtml(id, 44)}<span class="pmavcam" aria-hidden="true">📷</span></button>`}<div class="nm">${esc(nameOf(id))} ${roleTag(id)}<small>${d ? esc([d.trade, EMP_TYPES[d.empType]].filter(Boolean).join(" · ")) + (d.confirmedAt ? " · confirmed " + stamp(d.confirmedAt) : " · not checked by them yet") : "Details not filled in yet"}</small><span class="pphint">Tap to see all their details</span></div><span class="ppchev" aria-hidden="true">›</span></summary>
+        }) => `<details class="card" data-id="__p${esc(id)}" ${S.open.has("__p" + id) ? "open" : ""}><summary>${String(id).startsWith("off:") || id === S.me ? "" : `<button type="button" class="pmav pmav-s pp-avbtn" data-w="${esc(id)}" title="Change photo" aria-label="Change or remove ${esc(nameOf(id))}'s photo">${avatarHtml(id, 44)}<span class="pmavcam" aria-hidden="true">📷</span></button>`}<div class="nm">${esc(nameOf(id))} ${roleTag(id)}<small>${d ? esc([d.trade, EMP_TYPES[d.empType]].filter(Boolean).join(" · ")) + (d.confirmedAt ? " · confirmed " + stamp(d.confirmedAt) : " · not checked by them yet") : "Details not filled in yet"}</small><span class="pphint">Tap to see all their details</span></div>${String(id).startsWith("off:") ? "" : `<button type="button" class="btn pp-ts" data-w="${esc(id)}">⏱️ Timesheets</button>`}<span class="ppchev" aria-hidden="true">›</span></summary>
       <div class="cardbody">${
         String(id).startsWith("off:")
           ? `<div class="actions"><button type="button" class="btn primary pp-edit" data-w="${esc(id)}">Edit details</button>${canInvite() ? `<button type="button" class="btn pp-inv" data-w="${esc(id)}">📧 Invite to the app</button>` : ""}</div>`
@@ -310,6 +312,18 @@ function peopleView() {
         if (await personPhotoSet(inp.dataset.w, f)) render();
       };
     });
+  /* James (Dec 2026): "in employees and on an employee i need a tab to take me to their timesheets" – always on the
+     person's heading, open or shut */
+  $("main")
+    .querySelectorAll(".pp-ts")
+    .forEach(
+      (b) =>
+        (b.onclick = (e) => {
+          e.preventDefault();
+          S.f.tsmo = iso(new Date()).slice(0, 7);
+          openPersonMonth(b.dataset.w);
+        }),
+    );
   if ($("pp-map")) $("pp-map").onclick = tmpOpen;
   $("pp-add").onclick = () => openDetails({ off: true });
   $("main")
@@ -356,9 +370,10 @@ function peopleView() {
         const fm = !!S.team[id].foreman;
         a.insertAdjacentHTML(
           "afterbegin",
-          `<button type="button" class="btn pp-msg" data-w="${esc(id)}">💬 Message</button><button type="button" class="btn pp-day" data-w="${esc(id)}" title="${esc(dayLine(dayFor(id)))}">⏰ Working day${dayFor(id).own ? " (" + esc(dayFor(id).s) + "–" + esc(dayFor(id).e) + " · " + wdWeekHrs(id) + " h a week)" : ""}</button>${lghCanUse() ? `<button type="button" class="btn pp-login" data-w="${esc(id)}">🔑 Login</button>` : ""}`,
+          `<button type="button" class="btn pp-msg" data-w="${esc(id)}">💬 Message</button><button type="button" class="btn pp-day" data-w="${esc(id)}" title="${esc(dayLine(dayFor(id)))}">⏰ Working day${dayFor(id).own ? " (" + esc(dayFor(id).s) + "–" + esc(dayFor(id).e) + " · " + wdWeekHrs(id) + " h a week)" : ""}</button>${roleOf(id) === "employee" ? `<button type="button" class="btn pp-slips">💷 Payslips${PSL.count(id) ? ` (${PSL.count(id)})` : ""}</button>` : ""}${lghCanUse() ? `<button type="button" class="btn pp-login" data-w="${esc(id)}">🔑 Login</button>` : ""}`,
         );
         if (a.querySelector(".pp-login")) a.querySelector(".pp-login").onclick = () => lghOpen(id);
+        if (a.querySelector(".pp-slips")) a.querySelector(".pp-slips").onclick = () => PSL.open(id);
         a.querySelector(".pp-msg").onclick = () => openDM(id);
         a.querySelector(".pp-day").onclick = () => openMyDay(id);
         a.insertAdjacentHTML("beforebegin", AWY.cardHtml(id));

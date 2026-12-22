@@ -90,3 +90,14 @@
 .awy-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .awy-line .pillbtn{min-height:44px}
 .cmp-box .dimbtns{flex-wrap:wrap}.cmp-box .dimbtns .btn{flex:1 1 auto;min-height:44px}
+.pp-ts{min-height:44px;flex:none}
+@media (max-width:600px){details.card[data-id^="__p"]>summary:has(.pp-ts){flex-wrap:wrap}details.card[data-id^="__p"]>summary:has(.pp-ts) .nm{flex:1 1 60%}.pp-ts{order:5;flex:1 0 100%}}
+.psl-yr{align-items:center}
+.psl-yr .pillbtn{min-width:44px;min-height:44px}
+.psl-m{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;margin:8px 0;display:grid;gap:8px}
+.psl-m>.btn,.psl-m>.pillbtn{justify-self:start;min-height:44px}
+.psl-mh{display:flex;justify-content:space-between;gap:10px}
+.psl-slip{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.psl-slip .who{display:block}
+.psl-b{display:flex;align-items:center;gap:8px}
+.psl-b .pillbtn{min-height:44px}

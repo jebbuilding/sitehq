@@ -29,7 +29,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const per=await p.evaluate(async()=>{const T=window.__T();const d=new Date();const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const ty=d.getMonth()>3||(d.getMonth()===3&&d.getDate()>=6)?d.getFullYear():d.getFullYear()-1;let n=1;for(;n<=53;n++){const q=T.PYR.period(ty,'weekly',n);if(iso>=q.from&&iso<=q.to)break;}const q=T.PYR.period(ty,'weekly',n);await window.__S.db.doc('todos/wkc-t').set({kind:'weekclose',week:q.from,rows:[{id:'emp1',name:'Sam Test',hours:40,rate:15,gross:600}]});return {ty,n};});
  await p.waitForTimeout(600);
  await ac('pay');await p.click('#pyr-tabs button[data-v=run]');await p.waitForTimeout(400);
- const row=await p.innerText('.pyr-tbl tbody tr');
+ const row=(await p.innerText('.pyr-p'))+(await p.innerText('.sd-boxes'));
  ok(/£600\.00/.test(row)&&/£71\.60/.test(row)&&/£28\.64/.test(row)&&/£30\.00/.test(row)&&/£469\.76/.test(row)&&/£75\.60/.test(row),'pay run: £600 gross, £71.60 tax, £28.64 NI, £30 pension, £469.76 take-home, £75.60 your NI');
  await p.screenshot({path:'h802-payroll.png',fullPage:true});
  await p.click('#pyr-fin');await p.waitForTimeout(800);

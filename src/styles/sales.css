@@ -711,3 +711,15 @@ html.dual-copy .sbs-open{display:none}
 .smo-days button:disabled{opacity:.4;cursor:default}
 @media (max-width:800px){.smo-cols{grid-template-columns:minmax(0,1fr)}}
 .smo-cs{display:block}
+.pyr-ps1{display:grid;gap:12px;margin:12px 0}
+.pyr-p{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px}
+.pyr-ph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:17px}
+.pyr-ph .who{font-size:13px}
+.pyr-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 24px;margin:8px 0}
+.pyr-p .drow,.pln-sum .drow{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.pyr-p .drow b,.pln-sum .drow b{white-space:nowrap}
+.pyr-p .drow span b{white-space:normal}
+.pln-row{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.pln-rh{display:flex;justify-content:space-between;align-items:center}
+.pln-adds{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.pln-adds .pillbtn{min-height:44px}

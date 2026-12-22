@@ -11,9 +11,12 @@ import { hpOpen } from "./holiday-person.js";
 import { leaveOf } from "./time-off.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { empTypeOf } from "../sites/job-details.js";
+import { personEntries } from "../timesheets/monthly-sheet.js";
+import { wdWorks } from "../timesheets/working-day.js";
 export {
-  HOL_BANK,
   holAdj,
+  holBankIs,
+  holBankName,
   holCardHtml,
   holCfg,
   holDays,
@@ -33,7 +36,7 @@ export {
    allowance (28 days for 5 days a week, the legal minimum, bank holidays included) and anyone who gets a different
    number, in a 🌴 Holidays card on his planner, which shows everyone's figures. Days are working days (Mon–Fri) and
    a half day counts as a half; bank holidays aren't counted twice. Kept in settings/app.holidays: { start ("MM-DD"),
-   days, bankIn (bank holidays come out of the allowance), people { uid: days } }. */
+   days, bankIn (bank holidays come out of the allowance), people { uid: days }, adj, bankWork }. */
 const HOL_BANK = [
   "2025-01-01",
   "2025-04-18",
@@ -129,13 +132,41 @@ const holPlanOnly = (uid) =>
       note: p.notes || "",
       _plan: p.id,
     }));
+/* Bank holidays, each one on each employee's holidays and on their timesheet (James, Dec 2026: "in employee holidays
+   add in bank holidays and tie it to their timesheets"). They're off on every one that falls on a day they work, by
+   itself – unless hours are logged for that day, or James marks them down as working it (settings/app.holidays.bankWork
+   { uid: [dates] }): then it doesn't come out of their holidays and isn't paid as a holiday. */
+const HOL_NAMES = { "01": "New Year's Day", "08": "Summer bank holiday" };
+function holBankName(d) {
+  const m = d.slice(5, 7);
+  const w = parse(d).getDay();
+  if (m === "12")
+    return HOL_BANK.find((x) => x.startsWith(d.slice(0, 8))) === d ? "Christmas Day" : "Boxing Day";
+  if (m === "05") return +d.slice(8) < 15 ? "Early May bank holiday" : "Spring bank holiday";
+  return HOL_NAMES[m] || (w === 5 ? "Good Friday" : "Easter Monday");
+}
+const holGetsBank = (uid) =>
+  holAllow(uid) > 0 ||
+  (uid === S.me && !S.owner ? ((S.myProfile || {}).details || {}).empType : empTypeOf(uid)) ===
+    "employed";
+const holBankWork = (uid) => (holCfg().bankWork || {})[uid] || [];
+/* what a bank holiday is for someone: "off", "worked" (hours logged), "work" (marked as working it), "" (not theirs) */
+function holBankIs(uid, d) {
+  if (!HOL_BANK.includes(d) || !holGetsBank(uid)) return "";
+  if (personEntries(uid).some((e) => e.type === "hours" && e.date === d)) return "worked";
+  if (!wdWorks(uid, d)) return "";
+  return holBankWork(uid).includes(d) ? "work" : "off";
+}
 /* someone's figures for the holiday year round a date */
 function holSum(uid, list, at) {
   const c = holCfg();
   const Y = holYear(at || iso(new Date()));
   const today = iso(new Date());
   const allow = holAllow(uid);
-  const bank = HOL_BANK.filter((d) => d >= Y.from && d <= Y.to && new Date(d).getDay() % 6 !== 0);
+  const bank = HOL_BANK.filter((d) => d >= Y.from && d <= Y.to)
+    .map((d) => ({ d, is: holBankIs(uid, d) }))
+    .filter((x) => x.is);
+  const bankOff = bank.filter((x) => x.is === "off").length;
   const hol = leaveOf(list)
     .concat(holPlanOnly(uid))
     .filter(
@@ -158,9 +189,9 @@ function holSum(uid, list, at) {
     }
   });
   taken += +holAdj(uid, Y.from).days || 0;
-  const bankUse = c.bankIn ? bank.length : 0;
+  const bankUse = c.bankIn ? bankOff : 0;
   const left = allow - bankUse - taken - booked;
-  return { Y, allow, bank, bankUse, taken, booked, waiting, left, hol };
+  return { Y, allow, bank, bankOff, bankUse, taken, booked, waiting, left, hol };
 }
 const holN = (n) => (Math.round(n * 2) / 2).toString().replace(".5", "½");
 function holCardHtml() {
@@ -182,7 +213,7 @@ function holCardHtml() {
             .join("")}`
         : ""
     }
-    ${s.bank.length ? `<div class="flabel">Bank holidays</div><div class="who">${s.bank.map((d) => esc(shortDay(d))).join(" · ")}</div>` : ""}
+    ${s.bank.length ? `<div class="flabel">Bank holidays</div>${s.bank.map((x) => `<div class="drow"><span>${esc(shortDay(x.d))} <span class="who">${esc(holBankName(x.d))}</span></span><span>${x.is === "worked" ? "Worked" : x.is === "work" ? "Working" : "Off"}</span></div>`).join("")}` : ""}
   </div></details>`;
 }
 /* James's view: everyone's figures, and the settings */
@@ -194,7 +225,7 @@ function holOwnerHtml() {
       ids
         .map((id) => {
           const s = holSum(id, sheetOf("signoffs", id));
-          return `<div class="drow hol-row" role="button" tabindex="0" data-w="${esc(id)}" title="See and change ${esc(nameOf(id))}'s holidays"><span><b>${esc(nameOf(id))}</b> <span class="who">${holN(s.allow)} a year</span></span><span class="who">${holN(s.taken)} taken · ${holN(s.booked)} booked${s.waiting ? ` · ${holN(s.waiting)} waiting` : ""} · <b class="${s.left < 0 ? "hol-neg" : ""}">${holN(s.left)} left</b> ›</span></div>`;
+          return `<div class="drow hol-row" role="button" tabindex="0" data-w="${esc(id)}" title="See and change ${esc(nameOf(id))}'s holidays"><span><b>${esc(nameOf(id))}</b> <span class="who">${holN(s.allow)} a year</span></span><span class="who">${holN(s.taken)} taken · ${holN(s.booked)} booked${s.bankOff ? ` · ${s.bankOff} bank holidays` : ""}${s.waiting ? ` · ${holN(s.waiting)} waiting` : ""} · <b class="${s.left < 0 ? "hol-neg" : ""}">${holN(s.left)} left</b> ›</span></div>`;
         })
         .join("") ||
       `<div class="nothing">No employees yet. Subcontractors don't get holiday pay, so they aren't listed unless you give them an allowance.</div>`
@@ -243,6 +274,9 @@ function holSettings() {
         days: +$("hol-days").value || 0,
         bankIn: $("hol-bank").checked,
         people,
+        /* the days taken outside the app and who works a bank holiday are set on each person's page: keep them */
+        adj: c.adj || {},
+        bankWork: c.bankWork || {},
       };
       try {
         await S.db.doc("settings/app").update({ holidays });

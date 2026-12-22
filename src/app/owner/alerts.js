@@ -83,7 +83,7 @@ function ownerFeed() {
     else if (T === "cert") add("training", x, "added a card or certificate", "s");
     else if (T === "talk") add("training", x, "signed a toolbox talk", "s");
     else if (T === "polread") add("policies", x, "read and signed a policy", "s");
-    else if (T === "persdoc") add("people", x, "uploaded a personal document", "s");
+    else if (T === "persdoc" && !x.byOwner) add("people", x, "uploaded a personal document", "s");
     else if (T === "induction") add("projects", x, "did a site induction", "s");
     else if (T === "visitind") add("projects", x, "inducted a visitor", "s");
     else if (T === "todo" && x.done) add("jobs", x, "ticked off a to-do", "s");

@@ -14,6 +14,7 @@ import { avatarHtml, personPhoto } from "../people/profile-photos.js";
 import { loadImage } from "../photos/photos.js";
 import { openLeave } from "../planner/board.js";
 import { hpEdit, hpOpen } from "../planner/holiday-person.js";
+import { holBankIs, holBankName } from "../planner/holidays.js";
 import { LEAVE_TYPES, leaveOf } from "../planner/time-off.js";
 import { empTypeOf, siteLabel } from "../sites/job-details.js";
 import { signOnly } from "../sites/sign-in-book.js";
@@ -51,6 +52,9 @@ function tsLeave(di, who) {
           (p.to || p.from) >= di,
       )
       .forEach((p) => out.push({ pending: false, why: p.notes || "" }));
+  /* a bank holiday they're off for (planner/holidays.js) */
+  if (!out.length && holBankIs(me, di) === "off")
+    out.push({ pending: false, kind: "Bank holiday", why: holBankName(di), bank: true });
   return out[0] || null;
 }
 function tsPaper(ym, ents, who) {
@@ -108,7 +112,7 @@ function tsPaper(ym, ents, who) {
     <div class="tsgrid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Wk"].map((x) => `<div class="tsdow">${x}</div>`).join("")}${grid}</div>
     <div class="tstots"><div><span>Timesheet hours</span><b>${hrs(totH)}</b></div><div><span>Job log hours</span><b>${hrs(totJ)}</b></div><div><span>Days off booked</span><b>${offDays}</b></div></div>
     ${who && ownerMode() ? `<div style="text-align:center;margin-top:6px"><button type="button" class="pillbtn ts-hol">🌴 ${esc(nameOf(who))}'s holidays & leave ›</button></div>` : ""}
-    <div class="who" style="margin-top:6px">Tap a day to ${who ? "see, change or approve" : "add or see"} it. ✓ = approved${who ? "" : ` by ${bossFirst()}`}. 🌴 = time off from the Planner.</div></div>`;
+    <div class="who" style="margin-top:6px">Tap a day to ${who ? "see, change or approve" : "add or see"} it. ✓ = approved${who ? "" : ` by ${bossFirst()}`}. 🌴 = time off from the Planner, and bank holidays.</div></div>`;
 }
 function wireTsPaper(root, who, again) {
   root = root || $("main");

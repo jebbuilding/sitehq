@@ -46,26 +46,28 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('#f-save');await w(900);
  ok(!/13 new/.test(await p.evaluate(()=>(document.getElementById('nfpop')||{}).innerText||'')),'no alert for days he put in himself');
  t=await main();ok(/£2,400\.00/.test(t)&&/144/.test(t),'added: 144 h worked, £2,400');
- await p.click('#smo-adj');await w(300);await p.fill('#smo-a-bonus','£100');await p.fill('#smo-a-sick','50');await p.fill('#smo-a-off','25');await p.fill('#smo-a-note','Christmas bonus');await p.click('#f-save');await w(600);
- t=await main();ok(/£2,525\.00/.test(t)&&/Christmas bonus/.test(t),'bonus £100, sick pay £50, £25 off: £2,525');
+ await p.click('#smo-adj');await w(500);await p.click('.pln-add[data-t=bonus]');await p.fill('.pln-row:last-child .pln-i[data-k=a]','£100');await p.click('.pln-add[data-t=ssp]');await w(200);
+ ok(await p.inputValue('.pln-row:last-child .pln-i[data-k=q]')==='1'&&await p.inputValue('.pln-row:last-child .pln-i[data-k=r]')==='24.65','sick pay fills in the 1 day off sick at £24.65 (£123.25 over 5 days)');
+ await p.click('#f-save');await w(700);
+ t=await main();ok(/£2,524\.65/.test(t)&&/Bonus/.test(t)&&/Statutory sick pay/.test(t)&&!/Sick pay not put in/.test(t),'bonus £100 and a day of sick pay: £2,524.65');
  await w(3500);await p.screenshot({path:'h855-one.png',fullPage:true});
  /* the pay run */
  await p.click('#pyr-tabs button[data-v=run]');await w(400);await p.click('#pyr-prev');await w(400);
- const row=await p.innerText('.pyr-tbl tbody tr');
- ok(await p.inputValue('.pyr-h')==='160'&&await p.inputValue('.pyr-x')==='125'&&/£2,525\.00/.test(row)&&/16 h holiday/.test(row),'the pay run has it by itself: 160 paid hours, £125 extras, £2,525');
+ const row=await p.innerText('.pyr-p');
+ ok(/Basic: 144 hours/.test(row)&&/Holiday pay: 16 hours/.test(row)&&/£2,524\.65/.test(row),'the pay run has it by itself: 144 hours, 16 of holiday, the extras, £2,524.65');
  ok(await p.inputValue('#pyr-pdate')==='2026-11-30','pay day the last of the month');
  await p.click('#pyr-fin');await w(700);
- const run=await p.evaluate(()=>window.__st['todos/payrun-2026-m08']);ok(run&&run.workFrom==='2026-11-01'&&run.workTo==='2026-11-30'&&run.lines[0].gross===2525,'finished for 1–30 November');
+ const run=await p.evaluate(()=>window.__st['todos/payrun-2026-m08']);ok(run&&run.workFrom==='2026-11-01'&&run.workTo==='2026-11-30'&&run.lines[0].gross===2524.65,'finished for 1–30 November');
  await p.click('#pyr-tabs button[data-v=month]');await w(400);if(await p.isVisible('#smo-back')){await p.click('#smo-back');await w(300);}
  r=await p.innerText('.smo-row[data-id=emp1]');ok(/On a finished pay run/.test(r)&&!/Changed since/.test(r),'the month says it\'s on a finished pay run');
  /* change a day through the squares */
  await p.click('.smo-row[data-id=emp1]');await w(300);await p.click('.tsc[data-d="2026-11-03"]');await w(400);await p.click('.tdo-edit');await w(500);
  await p.fill('#f-finish','18:30');await p.click('#f-save');await w(700);
- t=await main();ok(/£2,555\.00/.test(t)&&/Changed since the pay run \(that paid £2,525\.00\)/.test(t),'two hours more on the 3rd: £2,555, and flagged as changed since the pay run');
+ t=await main();ok(/£2,554\.65/.test(t)&&/Changed since the pay run \(that paid £2,524\.65\)/.test(t),'two hours more on the 3rd: £2,554.65, and flagged as changed since the pay run');
  await p.click('#smo-back');await w(300);await p.click('#smo-csv');await w(300);
- ok(await p.evaluate(()=>(window.__dl||[]).some(x=>x.filename==='Staff November 2026.csv'&&/Sam Test/.test(x.data)&&/2555\.00/.test(x.data))),'⬇ the spreadsheet');
+ ok(await p.evaluate(()=>(window.__dl||[]).some(x=>x.filename==='Staff November 2026.csv'&&/Sam Test/.test(x.data)&&/2554\.65/.test(x.data))),'⬇ the spreadsheet');
  await p.evaluate(()=>{const S=window.__S;S.f.act='over';window.render()});await w(500);
- const c=await p.innerText('.smo-card');ok(/November 2026/.test(c)&&/£2,555\.00/.test(c),'on the Accounts overview');
+ const c=await p.innerText('.smo-card');ok(/November 2026/.test(c)&&/£2,554\.65/.test(c),'on the Accounts overview');
  await p.locator('.smo-card').scrollIntoViewIfNeeded();await w(500);await p.screenshot({path:'h855-over.png'});
  await p.click('#smo-open');await w(300);ok(/December 2026/.test(await main()),'📅 See the month opens this month');await p.click('#smo-prev');await p.setViewportSize({width:390,height:844});await p.click('.smo-row[data-id=emp1]');await w(500);
  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'fits a phone');await p.screenshot({path:'h855-phone.png',fullPage:true});
