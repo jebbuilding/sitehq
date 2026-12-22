@@ -61,6 +61,7 @@ import { PYR } from "./payroll.js";
 import { sdCalc, sdNo, sdR2, sdSales, sdSaveRec, sdStatus, sdTaxYear } from "./sales-calc.js";
 import { sdEdit } from "./sales-edit.js";
 import { sdReceipt } from "./sales-sign.js";
+import { SMO } from "./staff-month.js";
 import { txView } from "./tax-aside.js";
 import { appView } from "./valuations.js";
 import { vtPeriodAsk, vtView } from "./vat-return.js";
@@ -293,6 +294,7 @@ function acOverView(tabs) {
         ${catRows("move").length ? `<div class="flabel">Not counted in profit</div>${pl(catRows("move"), -1)}` : ""}
       </div></section>
       <div>
+        ${SMO.cardHtml()}
         <section class="card"><div class="cardbody"><b>VAT (estimate)</b>
           <div class="drow"><span>VAT on your invoices</span><span>${gbp(s.vatOut)}</span></div>
           <div class="drow"><span>VAT on your costs (where added)</span><span>-${gbp(s.vatIn)}</span></div>
@@ -312,6 +314,7 @@ function acOverView(tabs) {
   </div>`;
   ahcWire();
   acgWire();
+  SMO.cardWire();
   document.querySelectorAll("#main details.aow").forEach(
     (x) =>
       (x.ontoggle = () => {

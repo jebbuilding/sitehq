@@ -12,11 +12,12 @@ import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhPics, lhPutTop } from "./letterhead-setup.js";
 import { sdTaxYear } from "./sales-calc.js";
+import { SMO } from "./staff-month.js";
 import { empTypeOf } from "../sites/job-details.js";
 export { PYR };
 /* James, Dec 2026: "in accounts do we have an employee payroll" – laid out like an accounts package's payroll menu.
-   Kept simple (James: "we need it simple"). Accounts › 👛 Payroll has four parts: Pay employees (the next pay run –
-   hours from the weeks closed on the timesheets, or a salary; tax, NI and pension worked out; finish it and the
+   Kept simple (James: "we need it simple"). Accounts › 👛 Payroll has five parts: Staff month (sales/staff-month.js),
+   Pay employees (the next pay run – hours from the timesheets, or a salary; tax, NI and pension worked out; finish it and the
    payslips are made – and the pay runs done), Employees (each one's pay, tax code, NI letter and pension), HMRC and
    pension (what to pay HMRC each tax month by the 22nd, each pay run's FPS figures and pension spreadsheet, P60s) and
    Settings (weekly or monthly, the employer PAYE and Accounts Office references). The tax and NI rates are the wage
@@ -180,23 +181,41 @@ const PYR = (() => {
       );
     return o;
   }
-  /* hours and pay from the closed weeks whose Friday falls in the period */
-  function fromWeeks(id, from, to) {
-    let hours = 0,
-      gross = 0,
+  /* the days a pay run pays for: a week's run the weeks whose Friday falls in it; a month's run the calendar month it
+     starts in (1st to last day, paid at the month end), so it matches 📅 Staff month. A run finished before Dec 2026's
+     change paid to the 5th, so the next one starts the day after it. */
+  function workDates(per, f) {
+    if (f !== "monthly") {
+      let d = parse(per.from);
+      while (d.getDay() !== 5) d = addDays(d, 1);
+      return { workFrom: iso(addDays(d, -4)), workTo: iso(addDays(d, 2)) };
+    }
+    const [y, m] = per.from.split("-").map(Number);
+    let workFrom = iso(new Date(y, m - 1, 1));
+    const last = runs()
+      .filter((r) => r.freq === f && r.from < per.from)
+      .pop();
+    if (last && !last.workTo && last.to >= workFrom) workFrom = iso(addDays(parse(last.to), 1));
+    return { workFrom, workTo: iso(new Date(y, m, 0)) };
+  }
+  /* hours straight from the timesheets with paid holiday (sales/staff-month.js); a week that was closed but has no
+     timesheets here uses the closed week's figures */
+  function fromSheets(id, w) {
+    const s = SMO.sum(id, w.workFrom, w.workTo);
+    let hours = s.hours,
       rate = 0;
-    (S.weekCloses || []).forEach((w) => {
-      const fri = iso(addDays(parse(w.week), 4));
-      if (fri < from || fri > to) return;
-      (w.rows || [])
+    (S.weekCloses || []).forEach((c) => {
+      const fri = iso(addDays(parse(c.week), 4));
+      if (fri < w.workFrom || fri > w.workTo) return;
+      const live = SMO.sum(id, c.week, iso(addDays(parse(c.week), 6))).hours;
+      (c.rows || [])
         .filter((x) => x.id === id)
         .forEach((x) => {
-          hours += +x.hours || 0;
-          gross += +x.gross || 0;
+          if (!live) hours += +x.hours || 0;
           rate = +x.rate || rate;
         });
     });
-    return { hours: Math.round(hours * 100) / 100, gross: r2(gross), rate };
+    return { hours: r2(hours + s.holHours), hol: s.holHours, rate };
   }
   /* the next pay run: the period after the last one finished, or the one we're in */
   function nextPeriod() {
@@ -214,24 +233,35 @@ const PYR = (() => {
   function newDraft() {
     const f = cfg().freq;
     const { ty, n } = S.f.pyrPick || nextPeriod();
+    /* a pay day he picked stays when the hours are fetched again */
+    const keep =
+      draft && draft.payPicked && draft.freq === f && draft.ty === ty && draft.n === n
+        ? draft.payDate
+        : "";
     const per = period(ty, f, n);
+    const w = workDates(per, f);
     const lines = staff()
       .filter((id) => pd(id).on)
       .map((id) => {
         const p = pd(id);
+        const extra = SMO.adjFor(id, w.workFrom, w.workTo, f);
         if (p.basis === "salary")
-          return { id, hours: "", rate: "", basic: r2((+p.salary || 0) / PER(f)), extra: 0 };
-        const w = fromWeeks(id, per.from, per.to);
-        const rate = rateOf(id) || w.rate || 0;
-        return {
-          id,
-          hours: w.hours,
-          rate,
-          basic: w.gross || r2(w.hours * rate),
-          extra: 0,
-        };
+          return { id, hours: "", rate: "", basic: r2((+p.salary || 0) / PER(f)), extra };
+        const t = fromSheets(id, w);
+        const rate = rateOf(id) || t.rate || 0;
+        return { id, hours: t.hours, hol: t.hol, rate, basic: r2(t.hours * rate), extra };
       });
-    draft = { ty, n, freq: f, ...per, payDate: per.to, lines };
+    draft = {
+      ty,
+      n,
+      freq: f,
+      ...per,
+      ...w,
+      payDate: keep || (f === "monthly" ? w.workTo : per.to),
+      payPicked: !!keep,
+      touched: false,
+      lines,
+    };
   }
   const draftCalc = (l) =>
     calc(
@@ -266,8 +296,9 @@ const PYR = (() => {
   }
   const money = (v) => gbp(v || 0);
   const tabsHtml = () => {
-    const v = S.f.pyrv || "run";
+    const v = S.f.pyrv || "month";
     return `<div class="seg pyr-tabs" id="pyr-tabs" role="group" aria-label="Payroll">${[
+      ["month", "📅 Staff month"],
       ["run", "💷 Pay employees"],
       ["emp", "👷 Employees"],
       ["hmrc", "🧾 HMRC and pension"],
@@ -337,7 +368,7 @@ const PYR = (() => {
         people[id] = Object.assign({}, p, {
           on: $("pyr-on").checked && !$("pyr-left").checked,
           basis: $("pyr-basis").value,
-          salary: $("pyr-sal").value.trim(),
+          salary: $("pyr-sal").value.replace(/[£,\s]/g, ""),
           taxCode: c || "1257L",
           wk1: $("pyr-wk1").checked,
           letter: $("pyr-letter").value,
@@ -346,7 +377,7 @@ const PYR = (() => {
           payId: $("pyr-pid").value.trim(),
           left: $("pyr-left").checked ? iso(new Date()) : p.left || "",
         });
-        const rate = +String($("pyr-rate").value).replace(/[£,s]/g, "") || 0;
+        const rate = +String($("pyr-rate").value).replace(/[£,\s]/g, "") || 0;
         if (rate !== rateOf(id)) {
           const per = Object.assign({}, (S.payRates || {}).per || {}, { [id]: rate });
           S.payRates = Object.assign({}, S.payRates || {}, {
@@ -372,7 +403,8 @@ const PYR = (() => {
   function runHtml() {
     if (!staff().some((id) => pd(id).on))
       return `<div class="notice">No one is on the payroll yet. Go to 👷 Employees and switch each employee on, with their tax code.</div>`;
-    if (!draft || draft.freq !== cfg().freq) newDraft();
+    /* kept up to date with the timesheets until he changes a figure here himself */
+    if (!draft || draft.freq !== cfg().freq || !draft.touched) newDraft();
     const per = period(draft.ty, draft.freq, draft.n);
     const done = runs().find(
       (r) => r.taxYear === draft.ty && r.freq === draft.freq && r.n === draft.n,
@@ -385,7 +417,7 @@ const PYR = (() => {
         : `<label for="pyr-pdate" class="pyr-pdl">Pay day<input id="pyr-pdate" type="date" value="${esc(draft.payDate)}"></label>
     <div class="tablewrap"><table class="pyr-tbl"><thead><tr><th>Employee</th><th>Hours</th><th>Rate</th><th>Basic</th><th>Overtime / bonus</th><th>Gross</th><th>Tax</th><th>NI</th><th>Pension</th><th>Take-home</th><th>Your NI</th></tr></thead><tbody>${C.map(
       ({ l, c }, i) =>
-        `<tr data-i="${i}"><td><b>${esc(nameOf(l.id))}</b><small>${esc(c.code)}${c.w1 ? " W1" : ""} · ${esc(c.letter)}</small></td><td><input class="pyr-h" inputmode="decimal" value="${esc(l.hours)}" aria-label="Hours for ${esc(nameOf(l.id))}"${pd(l.id).basis === "salary" ? " disabled" : ""}></td><td><input class="pyr-r" inputmode="decimal" value="${esc(l.rate)}" aria-label="Rate for ${esc(nameOf(l.id))}"${pd(l.id).basis === "salary" ? " disabled" : ""}></td><td><input class="pyr-b" inputmode="decimal" value="${esc(l.basic)}" aria-label="Basic pay for ${esc(nameOf(l.id))}"></td><td><input class="pyr-x" inputmode="decimal" value="${esc(l.extra || "")}" aria-label="Overtime or bonus for ${esc(nameOf(l.id))}"></td><td>${money(c.gross)}</td><td>${money(c.tax)}</td><td>${money(c.eeNI)}</td><td>${money(c.eePen)}</td><td><b>${money(c.net)}</b></td><td>${money(c.erNI)}</td></tr>`,
+        `<tr data-i="${i}"><td><b>${esc(nameOf(l.id))}</b><small>${esc(c.code)}${c.w1 ? " W1" : ""} · ${esc(c.letter)}${l.hol ? ` · ${l.hol} h holiday` : ""}</small></td><td><input class="pyr-h" inputmode="decimal" value="${esc(l.hours)}" aria-label="Hours for ${esc(nameOf(l.id))}"${pd(l.id).basis === "salary" ? " disabled" : ""}></td><td><input class="pyr-r" inputmode="decimal" value="${esc(l.rate)}" aria-label="Rate for ${esc(nameOf(l.id))}"${pd(l.id).basis === "salary" ? " disabled" : ""}></td><td><input class="pyr-b" inputmode="decimal" value="${esc(l.basic)}" aria-label="Basic pay for ${esc(nameOf(l.id))}"></td><td><input class="pyr-x" inputmode="decimal" value="${esc(l.extra || "")}" aria-label="Overtime or bonus for ${esc(nameOf(l.id))}"></td><td>${money(c.gross)}</td><td>${money(c.tax)}</td><td>${money(c.eeNI)}</td><td>${money(c.eePen)}</td><td><b>${money(c.net)}</b></td><td>${money(c.erNI)}</td></tr>`,
     ).join("")}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td>${money(
       sum(
         C.map((x) => x.c),
@@ -417,7 +449,7 @@ const PYR = (() => {
         "erNI",
       ),
     )}</td></tr></tfoot></table></div>
-    <div class="who">${draft.freq === "weekly" ? "Hours and pay come from the week closed on the timesheets (✅ Close the week)" : "Hours and pay come from the weeks closed on the timesheets whose Friday falls in the month"}; change any figure. Tax is worked out through the tax year from each person's tax code.</div>
+    <div class="who">${draft.freq === "weekly" ? "Hours come from the timesheets for the week" : "Hours come from the timesheets for the calendar month"} (${esc(shortDay(draft.workFrom))} – ${esc(shortDay(draft.workTo))}), with paid holidays and the extras from 📅 Staff month. They keep themselves up to date${draft.touched ? " – but <b>you've changed a figure here</b>, so press Fetch the hours again to go back to the timesheets" : "; change any figure"}. Tax is worked out through the tax year from each person's tax code.</div>
     <div class="actions"><button type="button" class="btn primary" id="pyr-fin">✅ Finish the pay run and make the payslips</button><button type="button" class="btn" id="pyr-reload">↻ Fetch the hours again</button></div>`
     }${pastHtml()}`;
   }
@@ -466,11 +498,20 @@ const PYR = (() => {
       <div class="actions"><button type="button" class="btn primary" id="pyr-sset">Save</button></div></div></div>`;
   }
   function view(tabs) {
-    const v = S.f.pyrv || "run";
+    const v = S.f.pyrv || "month";
     const body =
-      v === "emp" ? empHtml() : v === "hmrc" ? hmrcHtml() : v === "set" ? setHtml() : runHtml();
+      v === "month"
+        ? SMO.html()
+        : v === "emp"
+          ? empHtml()
+          : v === "hmrc"
+            ? hmrcHtml()
+            : v === "set"
+              ? setHtml()
+              : runHtml();
     $("main").innerHTML = `<div class="ac-page pyr">${tabs}${tabsHtml()}${body}</div>`;
     wire();
+    if (v === "month") SMO.wire();
   }
   const runById = (id) => (S.payRuns || []).find((r) => r.id === id);
   function wire() {
@@ -518,7 +559,11 @@ const PYR = (() => {
         render();
       };
     if ($("pyr-pdate"))
-      $("pyr-pdate").onchange = (e) => (draft.payDate = e.target.value || draft.to);
+      $("pyr-pdate").onchange = (e) => {
+        draft.payPicked = !!e.target.value;
+        if (e.target.value) draft.payDate = e.target.value;
+        else render();
+      };
     m.querySelectorAll(".pyr-tbl tbody tr[data-i]").forEach((tr) => {
       const l = draft && draft.lines[+tr.dataset.i];
       if (!l) return;
@@ -526,6 +571,7 @@ const PYR = (() => {
       tr.querySelectorAll("input").forEach(
         (inp) =>
           (inp.onchange = () => {
+            draft.touched = true;
             if (inp.classList.contains("pyr-h") || inp.classList.contains("pyr-r")) {
               l.hours = num(".pyr-h");
               l.rate = num(".pyr-r");
@@ -570,6 +616,8 @@ const PYR = (() => {
           n: draft.n,
           from: draft.from,
           to: draft.to,
+          workFrom: draft.workFrom,
+          workTo: draft.workTo,
           payDate: draft.payDate,
           lines,
           at: Date.now(),
@@ -579,6 +627,8 @@ const PYR = (() => {
           S.payRuns = (S.payRuns || [])
             .filter((r) => r.id !== id)
             .concat([Object.assign({ id }, rec)]);
+          /* stay on it, so the payslips show */
+          S.f.pyrPick = { ty: draft.ty, n: draft.n };
           toast("Pay run finished – the payslips are ready");
           render();
         } catch (err) {
@@ -896,5 +946,5 @@ const PYR = (() => {
       toast("Couldn't make the P60. Check your connection.");
     }
   }
-  return { view, calc, code, period, ytdOf, taxMonths };
+  return { view, calc, pd, rateOf, openEmp, code, period, ytdOf, taxMonths };
 })();

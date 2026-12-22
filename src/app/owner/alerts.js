@@ -43,14 +43,17 @@ function ownerFeed() {
       coll,
     });
   };
-  allTeam("entries").forEach((x) =>
-    add(
-      "time",
-      x,
-      x.open ? "checked in" : x.type === "hours" ? "sent a timesheet" : "added job time",
-      "e",
-    ),
-  );
+  /* not the days the owner put in for them himself */
+  allTeam("entries")
+    .filter((x) => !(x.editedAt && x.created && Math.abs(x.editedAt - x.created) < 2000))
+    .forEach((x) =>
+      add(
+        "time",
+        x,
+        x.open ? "checked in" : x.type === "hours" ? "sent a timesheet" : "added job time",
+        "e",
+      ),
+    );
   allTeam("checks").forEach((x) =>
     add(
       "checks",

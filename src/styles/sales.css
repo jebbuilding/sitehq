@@ -695,3 +695,19 @@ html.dual-copy .sbs-open{display:none}
 .coa .coa-own[hidden]{display:none}
 .coa .coa-year{margin:10px 0}
 .ad-yes .drow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.smo-list{display:grid;gap:8px;margin:12px 0}
+.smo-row{display:grid;gap:4px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px;font:inherit}
+.smo-top{display:flex;justify-content:space-between;gap:10px;font-size:17px}
+.smo-sub{color:var(--muted);font-size:14px}
+.smo-tags{display:flex;flex-wrap:wrap;gap:6px}
+.smo-tags:empty{display:none}
+.smo-h{margin:10px 0 6px}
+.smo-cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:14px;align-items:start;margin-top:10px}
+.smo-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0}
+.smo-days button{min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;padding:2px;cursor:pointer}
+.smo-days button small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.smo-days button.smo-miss{border:2px solid var(--accent)}
+.smo-days button[aria-pressed="true"],.smo-days button[aria-pressed="true"] small{background:var(--accent);color:#fff}
+.smo-days button:disabled{opacity:.4;cursor:default}
+@media (max-width:800px){.smo-cols{grid-template-columns:minmax(0,1fr)}}
+.smo-cs{display:block}

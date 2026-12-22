@@ -12,6 +12,7 @@ import { leaveOf } from "./time-off.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { empTypeOf } from "../sites/job-details.js";
 export {
+  HOL_BANK,
   holAdj,
   holCardHtml,
   holCfg,

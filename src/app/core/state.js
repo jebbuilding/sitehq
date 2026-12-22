@@ -50,6 +50,7 @@ const S = {
   offapp: [],
   cands: [],
   payRuns: [],
+  staffMonths: [],
   fixedAssets: [],
   promptsShown: new Set(),
   visitInds: [],

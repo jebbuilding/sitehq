@@ -61,6 +61,7 @@ import { KPH } from "../safety/kit-photo.js";
 import { cisKeptName, cisSub } from "../sales/cis-returns.js";
 import { dstCardHtml, dstWire } from "../sales/doc-style.js";
 import { lhCard, lhWire } from "../sales/letterhead-setup.js";
+import { SMO } from "../sales/staff-month.js";
 import { tmsCardHtml, tmsWire } from "../sales/terms-setup.js";
 import { siteFull, siteHeadHtml, siteLabel, siteNameSheet } from "../sites/job-details.js";
 import { openRollCall } from "../sites/roll-call.js";
@@ -401,7 +402,7 @@ function ownerTime() {
     <div class="tot"><div class="n">${hrs(sumH(all, (e) => e.type === "job"))}</div><div class="l">Job log hours</div></div></div>
     ${all.length ? `<div class="who">Timesheet hours: employees ${hrs(sumH(all, (e) => e.type === "hours" && roleOf(e.who) === "employee"))} h · subcontractors ${hrs(sumH(all, (e) => e.type === "hours" && roleOf(e.who) === "sub"))} h${all.some((e) => !["employee", "sub", "owner"].includes(roleOf(e.who))) ? " · not set " + hrs(sumH(all, (e) => e.type === "hours" && !["employee", "sub", "owner"].includes(roleOf(e.who)))) + " h" : ""}</div>` : ""}
     <div class="actions"><button class="btn primary" id="ot-addh" type="button">+ Add a timesheet day</button><button class="btn hv" id="ot-addj" type="button">+ Add day work</button></div>
-    <div class="actions"><button class="btn primary" id="wkc-open" type="button">${wkcRec() ? "✅ Week closed – look again" : "✅ Close the week"}</button><button class="btn primary" id="paysum" type="button">Weekly pay summary</button><button class="btn" id="wu-open" type="button">📋 Week wrap-up</button><button class="btn" id="csv" type="button">Download this week (CSV)</button>
+    <div class="actions"><button class="btn primary" id="wkc-open" type="button">${wkcRec() ? "✅ Week closed – look again" : "✅ Close the week"}</button><button class="btn primary" id="paysum" type="button">Weekly pay summary</button><button class="btn" id="smo-ts" type="button">📅 Staff month totals</button><button class="btn" id="wu-open" type="button">📋 Week wrap-up</button><button class="btn" id="csv" type="button">Download this week (CSV)</button>
     <button class="btn" id="monthly" type="button">Monthly report by site</button>
     <button class="btn" id="preview" type="button">Fill in forms as me</button></div>`;
   if (!S.sites.length)
@@ -478,6 +479,7 @@ function ownerTime() {
   chsWire();
   otmCardWire();
   if ($("wkc-open")) $("wkc-open").onclick = wkcOpen;
+  if ($("smo-ts")) $("smo-ts").onclick = () => SMO.open();
   shWire();
   pcWire();
   if ($("wu-open")) $("wu-open").onclick = () => wuOpen();

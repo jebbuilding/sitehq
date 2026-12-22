@@ -11,6 +11,8 @@ let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
 const extra=`store["todos/payroll"]={kind:"payroll",freq:"weekly",people:{emp1:{on:true,basis:"hours",taxCode:"1257L",wk1:true,letter:"A",eePen:5,erPen:3}}};
 store["todos/payrates"]={kind:"payrates",per:{emp1:15}};`;
+/* a fixed day with no bank holiday near, and none of the made-up timesheets: the closed week is all there is */
+const clock='<script>(()=>{const R=Date,off=new R(2026,10,18,10,0,0)-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};})()</'+'script>';
 src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+extra);
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;window.__T=()=>({PYR,FXA});function render() {');
@@ -20,12 +22,13 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});
  const dl=async(re)=>(await p.evaluate(()=>(window.__dl||[]).map(x=>({f:x.filename,t:typeof x.data==='string'?x.data:'[blob]'})))).filter(x=>re.test(x.f));
  const ac=async(t)=>{await p.evaluate(t=>{const S=window.__S;S.otab='accounts';S.f.act=t;window.render()},t);await p.waitForTimeout(500);};
- try{await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
+ try{await p.setContent('<!doctype html><html><head><meta charset=utf8>'+clock+'</head><body>'+fake(true)+page_src+'</body></html>');await p.waitForTimeout(2000);await p.keyboard.press('Escape');
  if(await p.isVisible('#nl-tog'))await p.evaluate(()=>document.getElementById('nl-tog').click());await p.waitForTimeout(300);
+ await p.evaluate(async()=>{for(const e of window.__S.data.entries.emp1||[])await window.__S.db.doc('sheets/emp1/entries/'+e.id).delete()});await p.waitForTimeout(400);
  /* the closed week, its Friday inside this tax week */
  const per=await p.evaluate(async()=>{const T=window.__T();const d=new Date();const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const ty=d.getMonth()>3||(d.getMonth()===3&&d.getDate()>=6)?d.getFullYear():d.getFullYear()-1;let n=1;for(;n<=53;n++){const q=T.PYR.period(ty,'weekly',n);if(iso>=q.from&&iso<=q.to)break;}const q=T.PYR.period(ty,'weekly',n);await window.__S.db.doc('todos/wkc-t').set({kind:'weekclose',week:q.from,rows:[{id:'emp1',name:'Sam Test',hours:40,rate:15,gross:600}]});return {ty,n};});
  await p.waitForTimeout(600);
- await ac('pay');
+ await ac('pay');await p.click('#pyr-tabs button[data-v=run]');await p.waitForTimeout(400);
  const row=await p.innerText('.pyr-tbl tbody tr');
  ok(/£600\.00/.test(row)&&/£71\.60/.test(row)&&/£28\.64/.test(row)&&/£30\.00/.test(row)&&/£469\.76/.test(row)&&/£75\.60/.test(row),'pay run: £600 gross, £71.60 tax, £28.64 NI, £30 pension, £469.76 take-home, £75.60 your NI');
  await p.screenshot({path:'h802-payroll.png',fullPage:true});
