@@ -1,5 +1,5 @@
 // James's own time (made-up data). Time put down as 📋 Office / paperwork (or another not-a-site choice) stays on the timesheet
-// and doesn't make a site on Sites (James, Nov 2026). 📊 Recent weeks lists James with the trades ("I should be within that too").
+// and doesn't make a site on Sites (James, Nov 2026). James's hours per month show under his name with the trades'.
 const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
 const c=fs.readFileSync('crawl.js','utf8');const seedDef=c.slice(c.indexOf('const seed='),c.indexOf("src=src.replace('const store={}"));eval(seedDef.replace('const seed=','global.seed='));
@@ -24,8 +24,8 @@ page_src=page_src.replace('const S = {\n  db: null','const S=window.__S={db:null
  const sites=await p.evaluate(()=>window.__T().projectSites());
  ok(!sites.includes('Office / paperwork')&&!sites.includes('Pricing & quoting')&&sites.includes('4 Rolle Road, Exmouth'),'Sites has the real sites but not Office / paperwork or Pricing & quoting ('+sites.join(', ')+')');
  await p.evaluate(()=>{const S=window.__S;S.otab='time';const n=new Date();n.setHours(0,0,0,0);n.setDate(n.getDate()-((n.getDay()+6)%7));S.week=n;window.render()});await p.waitForTimeout(700);
- const rows=await p.evaluate(()=>[...document.querySelectorAll('.aw-card tbody tr')].map(r=>r.innerText.replace(/\s+/g,' ').trim()));
- ok(rows.some(t=>/^James/.test(t)&&/\b4\b/.test(t)),'📊 Recent weeks has a row for James with his 4 hours ('+rows.join(' / ')+')');
+ const mt=await p.evaluate(()=>(document.querySelector('details.card[data-id="owner"]>summary .aw-mon')||{}).innerText||'');
+ ok(/\b4 h/.test(mt.replace(/\s+/g,' ')),'James has his own hours this month under his name ('+mt.replace(/\s+/g,' ')+')');
  await p.screenshot({path:'h666-weeks.png'});
  }catch(e){console.log('FAIL',e.message);bad++;}
  console.log(bad?`h666: ${bad} failed`:'h666: all passed');await b.close();process.exit(bad?1:0);

@@ -129,3 +129,9 @@
 .tsf .tsf-note{display:flex;gap:8px;width:100%;text-align:left;margin:4px 0;padding:10px;min-height:44px;border:1px dashed #c9b98f;border-radius:8px;background:#fff8e1;color:#222;font:inherit;font-size:14px;white-space:pre-wrap;cursor:pointer}
 .tspaper .tsnote{font-size:10px}
 .wgb-paid{color:var(--accent);font-weight:600}
+.aw-mons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1 0 100%;width:100%;margin-top:8px}
+.aw-mon{min-height:48px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.aw-mon small{display:block;font-size:12px;color:var(--muted)}
+.aw-mon b{font-size:15px;white-space:nowrap}
+@media (max-width:600px){.aw-mons{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.aw-days{min-height:44px;margin-top:8px}

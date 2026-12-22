@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 404 files, 7892 KB, 178900 lines.
-- 3518 names declared at the top level (the shared scope); 1718 of them are used by a file other than the one that declares them.
-- 4290 file-to-file dependencies (file A uses at least one name from file B).
+- 404 files, 7892 KB, 178926 lines.
+- 3519 names declared at the top level (the shared scope); 1719 of them are used by a file other than the one that declares them.
+- 4291 file-to-file dependencies (file A uses at least one name from file B).
 - 35 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 351 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -1541,7 +1541,7 @@ OWNER
 
 - 1370 lines, 64 KB. Declares 27 names, 19 used elsewhere.
 - **Used elsewhere:** `nameOf` (132), `allTeam` (61), `teamIds` (57), `crewIds` (16), `sheetOf` (6), `allIds` (5), `roleOf` (5), `startPreview` (4), `roleShort` (3), `teamPlusMe` (3), `weekEntries` (3), `checkDetail` (2), `roleTag` (2), `companyOf` (1), `openStopFor` (1), `ownerInvoices` (1), `ownerPhotos` (1), `ownerSetup` (1), `ownerTime` (1)
-- **Uses names from 67 files:** `core/helpers.js` (15), `core/state.js` (5), `timesheets/filters.js` (5), `timesheets/overtime.js` (5), `core/sheet.js` (4), `photos/photos.js` (4), `safety/expiry-dates.js` (4), `sites/job-details.js` (4), `core/fields.js` (3), `owner/company-details.js` (3), `purchasing/invoices.js` (3), `timesheets/not-checked-out.js` (3), `timesheets/time.js` (3), `timesheets/working-day.js` (3), `core/company-names.js` (2), `core/tabs-week.js` (2), `drawing/trade-drawings.js` (2), `files/files.js` (2), `owner/backup.js` (2), `owner/today-desk.js` (2), `people/reminders.js` (2), `purchasing/trade-invoice-upload.js` (2), `safety/check-items.js` (2), `safety/checklists.js` (2), `sales/cis-returns.js` (2), `sales/doc-style.js` (2), `sales/letterhead-setup.js` (2), `sales/terms-setup.js` (2), `timesheets/all-weeks.js` (2), `timesheets/chase-hours.js` (2), `timesheets/my-time.js` (2), `timesheets/plan-check.js` (2), `timesheets/stray-hours.js` (2), `timesheets/week-close.js` (2), `clients/address-parts.js` (1), `core/data.js` (1), `core/dictation.js` (1), `core/viewer.js` (1), `files/outbox.js` (1), `owner/business-type.js` (1), `owner/deletion-record.js` (1), `owner/if-im-off.js` (1), `owner/menus.js` (1), `owner/my-numbers.js` (1), `owner/reports.js` (1), `owner/trade-look.js` (1), `owner/week-wrap.js` (1), `people/access.js` (1), `people/portal-access.js` (1), `people/skills.js` (1), `photos/doc-scan.js` (1), `planner/holiday-person.js` (1), `planner/kit-out.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `purchasing/materials-receipts.js` (1), `purchasing/pay-run.js` (1), `safety/form-builder.js` (1), `safety/kit-photo.js` (1), `sales/staff-month.js` (1), `sites/roll-call.js` (1), `timesheets/check-reasons.js` (1), `timesheets/day-work.js` (1), `timesheets/monthly-sheet.js` (1), `timesheets/pay-summary.js` (1), `timesheets/phone-sync.js` (1), `timesheets/quick-week.js` (1)
+- **Uses names from 67 files:** `core/helpers.js` (15), `core/state.js` (5), `timesheets/filters.js` (5), `timesheets/overtime.js` (5), `core/sheet.js` (4), `photos/photos.js` (4), `safety/expiry-dates.js` (4), `sites/job-details.js` (4), `core/fields.js` (3), `owner/company-details.js` (3), `purchasing/invoices.js` (3), `timesheets/all-weeks.js` (3), `timesheets/not-checked-out.js` (3), `timesheets/time.js` (3), `timesheets/working-day.js` (3), `core/company-names.js` (2), `core/tabs-week.js` (2), `drawing/trade-drawings.js` (2), `files/files.js` (2), `owner/backup.js` (2), `owner/today-desk.js` (2), `people/reminders.js` (2), `purchasing/trade-invoice-upload.js` (2), `safety/check-items.js` (2), `safety/checklists.js` (2), `sales/cis-returns.js` (2), `sales/doc-style.js` (2), `sales/letterhead-setup.js` (2), `sales/terms-setup.js` (2), `timesheets/chase-hours.js` (2), `timesheets/my-time.js` (2), `timesheets/plan-check.js` (2), `timesheets/stray-hours.js` (2), `timesheets/week-close.js` (2), `clients/address-parts.js` (1), `core/data.js` (1), `core/dictation.js` (1), `core/viewer.js` (1), `files/outbox.js` (1), `owner/business-type.js` (1), `owner/deletion-record.js` (1), `owner/if-im-off.js` (1), `owner/menus.js` (1), `owner/my-numbers.js` (1), `owner/reports.js` (1), `owner/trade-look.js` (1), `owner/week-wrap.js` (1), `people/access.js` (1), `people/portal-access.js` (1), `people/skills.js` (1), `photos/doc-scan.js` (1), `planner/holiday-person.js` (1), `planner/kit-out.js` (1), `planner/plant-care.js` (1), `planner/tool-register.js` (1), `purchasing/materials-receipts.js` (1), `purchasing/pay-run.js` (1), `safety/form-builder.js` (1), `safety/kit-photo.js` (1), `sales/staff-month.js` (1), `sites/roll-call.js` (1), `timesheets/check-reasons.js` (1), `timesheets/day-work.js` (1), `timesheets/monthly-sheet.js` (1), `timesheets/pay-summary.js` (1), `timesheets/phone-sync.js` (1), `timesheets/quick-week.js` (1)
 - **Used by 149 files**
 
 ### `owner/pin.js`
@@ -3555,9 +3555,9 @@ WOOD SAMPLES: common timbers and sheet materials, and photos of real wood sample
 
 ALL WEEKS: team hours over recent weeks, and every timesheet a trade has sent
 
-- 105 lines, 5.9 KB. Declares 6 names, 2 used elsewhere.
-- **Used elsewhere:** `awCardHtml` (1), `awWire` (1)
-- **Uses names from 5 files:** `core/helpers.js` (5), `core/viewer.js` (2), `owner/owner.js` (2), `core/state.js` (1), `core/tabs-week.js` (1)
+- 131 lines, 6.5 KB. Declares 7 names, 3 used elsewhere.
+- **Used elsewhere:** `awEmptyHtml` (1), `awMonthsHtml` (1), `awWire` (1)
+- **Uses names from 6 files:** `core/helpers.js` (5), `core/viewer.js` (2), `owner/owner.js` (2), `timesheets/monthly-sheet.js` (2), `core/state.js` (1), `core/tabs-week.js` (1)
 - **Used by 1 files**
 
 ### `timesheets/chase-hours.js`
@@ -3628,9 +3628,9 @@ LONE WORKING: someone on site on their own says when they'll check in; James is 
 PAPER-STYLE MONTHLY TIMESHEET (trades)
 
 - 429 lines, 20 KB. Declares 7 names, 5 used elsewhere.
-- **Used elsewhere:** `openPersonMonth` (4), `personEntries` (2), `tsPaper` (2), `wireTsPaper` (2), `tsLeave` (1)
+- **Used elsewhere:** `openPersonMonth` (5), `personEntries` (3), `tsPaper` (2), `wireTsPaper` (2), `tsLeave` (1)
 - **Uses names from 21 files:** `core/helpers.js` (6), `timesheets/time.js` (4), `files/cut-outs.js` (3), `core/sheet.js` (2), `core/state.js` (2), `files/files.js` (2), `owner/owner.js` (2), `people/profile-photos.js` (2), `planner/holiday-person.js` (2), `planner/time-off.js` (2), `sites/job-details.js` (2), `timesheets/full-sheet.js` (2), `chat/chat.js` (1), `core/company-names.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `planner/board.js` (1), `sites/sign-in-book.js` (1), `survey/door-window-survey.js` (1)
-- **Used by 8 files**
+- **Used by 9 files**
 
 ### `timesheets/my-time.js`
 

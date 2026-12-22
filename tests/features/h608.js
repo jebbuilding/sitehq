@@ -1,8 +1,9 @@
 // Two fixes (made-up people and drawings).
 // Drawing: pick the pen, a thick size and another colour, then a wall and a door. The wall and door keep their own
 // standard line weight (they used to take the pen's thickness and come out as one solid line).
-// Timesheets: with nothing logged this week it says so and points at the latest week with hours; 📊 Recent weeks
-// shows each trade's hours for 8 weeks with a Team total, every figure a button to that week; 📚 All timesheets lists
+// Timesheets: with nothing logged this week it says so and points at the latest week with hours; under each
+// name are their hours for this month and the five before (📊 Recent weeks taken off, James, Dec 2026), tapped for that
+// month's timesheet; 📚 All timesheets lists
 // every week a trade has sent and opens one. Writes h608*.png.
 const fs=require('fs');const {chromium}=require('playwright');
 let src=fs.readFileSync('harness8src.js','utf8');
@@ -53,15 +54,26 @@ page_src=page_src.replace(HOOK,'window.__np=()=>doc;'+HOOK).replace('const S = {
  await p.waitForTimeout(700);
  await p.evaluate(()=>{const S=window.__S;S.otab='time';const n=new Date();n.setHours(0,0,0,0);n.setDate(n.getDate()-((n.getDay()+6)%7));S.week=n;window.render()});await p.waitForTimeout(600);
  ok(await p.isVisible('.aw-empty'),'an empty week says so and points at the latest week with hours');
- ok(await p.isVisible('.aw-card[open]'),'📊 Recent weeks is shown, open');
- const cells=await p.evaluate(()=>[...document.querySelectorAll('.aw-card tbody tr')].map(r=>r.innerText.replace(/\s+/g,' ')));
- ok(cells.some(t=>/\b24\b/.test(t))&&cells.some(t=>/^Team/.test(t)&&/\b24\b/.test(t)),'it shows 24 h that week for the trade and the team ('+cells.slice(-2).join(' / ')+')');
+ ok(!/Recent weeks/.test(await p.innerText('#main')),'📊 Recent weeks is gone');
+ /* one more, 40 days before the month starts, so it's always in an older month */
+ const M=await p.evaluate(async()=>{const S=window.__S;const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');const n=new Date();const o=f(new Date(n.getFullYear(),n.getMonth()-3,10));await S.db.doc('sheets/emp1/entries/awold').set({type:'hours',date:o,job:'',start:'08:00',finish:'15:00',breakMin:0,hours:7,notes:'',approved:true,created:1,updated:1});return o.slice(0,7)});await p.waitForTimeout(600);
+ const mons=await p.evaluate(()=>[...document.querySelectorAll('details.card[data-id="emp1"]>summary .aw-mon')].map(b=>[b.dataset.m,b.innerText.replace(/\s+/g,' ')]));
+ ok(mons.length===6&&mons.some(x=>x[0]===M&&/\b7 h/.test(x[1])),'under their name: hours for this month and the five before ('+mons.map(x=>x[1]).join(' / ')+')');
+ ok(mons.filter(x=>x[0]!==M).reduce((a,x)=>a+parseFloat(x[1].match(/([\d.]+) h/)[1]),0)===24,'the 24 h from three weeks ago are in their month');
+ await p.click('details.card[data-id="emp1"]>summary .aw-mon[data-m="'+M+'"]');await p.waitForTimeout(500);
+ ok(await p.isVisible('#viewer .pmhead')&&await p.locator('#viewer .tsc.has').count()===1&&!(await p.isVisible('details.card[data-id="emp1"][open]')),'tapping a month opens that month, without opening the card');
+ await p.click('#viewer-close');await p.waitForTimeout(300);
  await p.screenshot({path:'h608-weeks.png'});
  await p.click('.aw-empty .aw-go');await p.waitForTimeout(500);
  ok(await p.evaluate(wk=>{const d=window.__S.week;const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');return f(d)===wk},wk),'Go to that week opens that week');
  ok(await p.locator('details.card[data-id="emp1"] .aw-all').count()===1,'each trade has 📚 All timesheets');
  await p.evaluate(()=>{const S=window.__S;S.week=new Date();window.render()});await p.waitForTimeout(400);
- await p.click('.aw-card .aw-all[data-w="emp1"]');await p.waitForTimeout(400);
+ await p.click('details.card[data-id="emp1"]>summary .nm');await p.waitForTimeout(500);
+ ok(await p.isVisible('#viewer .pmhead')&&/All their details/.test(await p.innerText('#viewer-body'))&&await p.isVisible('#viewer .tspaper')&&!(await p.isVisible('details.card[data-id="emp1"][open]')),'tapping the person brings up all their details and the month timesheet');
+ await p.click('#viewer-close');await p.waitForTimeout(300);
+ await p.click('details.card[data-id="emp1"] .aw-days');await p.waitForTimeout(300);
+ ok(await p.isVisible('details.card[data-id="emp1"][open] .qw-open')&&/Hide/.test(await p.innerText('details.card[data-id="emp1"] .aw-days')),'▾ Show this week\'s days opens the week on the card');
+ await p.click('details.card[data-id="emp1"] .aw-all');await p.waitForTimeout(400);
  const v=await p.innerText('#viewer-body');
  ok(/all timesheets/.test(v)&&/24/.test(v)&&/1 to approve/.test(v),'All timesheets lists the week, its hours and what is to approve');
  await p.screenshot({path:'h608-all.png'});
