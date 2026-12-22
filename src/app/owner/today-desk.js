@@ -19,6 +19,7 @@ import { goSite } from "../sites/go-site.js";
 import { jobNameOf, siteLabel } from "../sites/job-details.js";
 import { projectSites, same } from "../sites/project-pages.js";
 import { onSiteNow } from "../sites/roll-call.js";
+import { sqiTag } from "../sites/site-qr-in.js";
 import { siteClient } from "../sites/summary.js";
 import { pickPersonFor } from "../timesheets/day-work.js";
 import { sumH } from "../timesheets/time.js";
@@ -184,7 +185,7 @@ function tdoCard() {
         rows
           .map(
             (r) =>
-              `<div class="tdo-r"><span class="tdo-av" aria-hidden="true">${esc(ini(nameOf(r.who)))}</span><span><b>${esc(nameOf(r.who))}</b><br><small class="who">${esc(siteLabel(r.job) || "No site")} · since ${esc(r.actualIn || r.start || "")}</small></span></div>`,
+              `<div class="tdo-r"><span class="tdo-av" aria-hidden="true">${esc(ini(nameOf(r.who)))}</span><span><b>${esc(nameOf(r.who))}</b><br><small class="who">${esc(siteLabel(r.job) || "No site")} · since ${esc(r.actualIn || r.start || "")}</small>${r.away ? sqiTag(r) : ""}</span></div>`,
           )
           .join("") +
         `</div>`

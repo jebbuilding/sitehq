@@ -267,3 +267,10 @@
 .sjmiss{margin-top:12px;padding-top:8px;border-top:1px dashed var(--line)}
 .sjkeys .sj-code{font-family:var(--f-mono);font-weight:700}
 .sjinner .pr-card>.who{display:none}
+.sqi{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.sqi .sqi-h{margin:0;font-size:26px}
+.sqi .sqi-st{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink)}
+.sqi .sqi-st b{font-size:18px}
+.sqi .btn{min-height:48px}
+.sqi .btn.big{min-height:60px;font-size:19px}
+.sqi .sqi-far{color:var(--danger);font-weight:700}

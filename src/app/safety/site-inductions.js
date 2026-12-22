@@ -77,8 +77,14 @@ function indFor(site) {
   return S.inductions.find((i) => same(i.site, site));
 }
 const sigsOf = (list) => (list || []).filter((s) => s.type === "induction");
+/* signed on this phone counts straight away, before it's back from the database or while it waits to send (James's
+   trades were asked for the same induction again as soon as they'd signed it, 22 Dec 2026) */
+const indJust = {};
 function myInd(ind) {
-  return sigsOf(S.mine.signoffs)
+  const waiting = (S.outbox || [])
+    .filter((j) => j.coll === "signoffs" && !j.path && j.data && (!j.me || j.me === S.me))
+    .map((j) => j.data);
+  return sigsOf((S.mine.signoffs || []).concat(waiting, indJust[S.me] || []))
     .filter((s) => s.inductionId === ind.id && (s.version || 1) >= (ind.version || 1))
     .sort((a, b) => b.signedAt - a.signedAt)[0];
 }
@@ -541,12 +547,20 @@ function openInduction(ind, onDevice, count, then) {
     });
     w.fullName = me.name || "";
   }
+  /* James, 22 Dec 2026: an induction done on his phone or iPad for one of his trades goes on their own record, so the
+     app (and the site's sign-in QR) doesn't ask them again */
+  const pplOn = onDevice && S.owner ? teamIds() : [];
+  const indSigned = (id) => {
+    const r = teamInd(ind, id);
+    return !!r && (r.version || 1) >= (ind.version || 1);
+  };
   const autoFilled = !onDevice && !!(md.fullName || md.trade || md.nokName);
   openSheet(
     `<h3 id="sheettitle">Site induction${onDevice ? " – on this device" : ""}</h3>
     ${
       onDevice
         ? `<div class="notice">Hand this device to the person being inducted. When they've signed, it clears for the next person.${count ? ` <b>${count} done so far.</b>` : ""}</div>
+      ${pplOn.length ? `<label for="in-who">Who is it?<select id="in-who"><option value="">Someone not on the app</option>${pplOn.map((id) => `<option value="${esc(id)}">${esc(nameOf(id))}${indSigned(id) ? " – already signed" : ""}</option>`).join("")}</select></label><div class="who">Pick them if they use the app: it counts on their phone too, so they're not asked again.</div>` : ""}
       <div><div class="flabel">They are a</div><div class="seg" id="in-role">${VIS_ROLES.map((r, i) => `<button type="button" data-v="${esc(r)}" aria-pressed="${i === 0}">${esc(r)}</button>`).join("")}</div></div>`
         : ""
     }
@@ -616,14 +630,20 @@ function openInduction(ind, onDevice, count, then) {
       if (onDevice) {
         const role = $("in-role").querySelector('[aria-pressed="true"]').dataset.v;
         const fm = !S.owner;
+        const on = ($("in-who") || {}).value || "";
+        const to = on
+          ? { path: "sheets/" + on + "/signoffs", coll: "signoffs" }
+          : fm
+            ? { coll: "signoffs" }
+            : { path: "visitinds", coll: "visitinds" };
         try {
           const r = await submitJob(
-            Object.assign(fm ? { coll: "signoffs" } : { path: "visitinds", coll: "visitinds" }, {
-              docId: "vi-" + newId(),
+            Object.assign(to, {
+              docId: on ? "ind-" + ind.id + "-v" + (ind.version || 1) : "vi-" + newId(),
               data: {
                 type: fm ? "visitind" : "induction",
                 onDevice: true,
-                role,
+                role: on ? "" : role,
                 inductionId: ind.id,
                 version: ind.version || 1,
                 site: ind.site,
@@ -672,6 +692,13 @@ function openInduction(ind, onDevice, count, then) {
             signedAt: now,
             created: now,
           },
+        });
+        (indJust[S.me] = indJust[S.me] || []).push({
+          type: "induction",
+          inductionId: ind.id,
+          version: ind.version || 1,
+          site: ind.site,
+          signedAt: now,
         });
         closeForm();
         toast(
@@ -722,6 +749,20 @@ function openInduction(ind, onDevice, count, then) {
   );
   const sig = sigPad($("sig"));
   $("sig-clear").onclick = () => sig.clear();
+  if ($("in-who"))
+    $("in-who").onchange = () => {
+      const id = $("in-who").value;
+      const d = (id && (S.team[id] || {}).details) || {};
+      $("in-role").parentElement.hidden = !!id;
+      const set = (k, v) => ($(k).value = v || "");
+      set("in-name", id ? d.fullName || nameOf(id) : "");
+      set("in-company", id ? d.company || coName() : "");
+      set("in-trade", d.trade);
+      set("in-cscs", d.cscs);
+      set("in-ecn", d.nokName);
+      set("in-ecp", d.nokPhone);
+      set("in-med", d.medical);
+    };
   if ($("in-role"))
     $("in-role")
       .querySelectorAll("button")

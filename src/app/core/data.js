@@ -30,6 +30,7 @@ function startEmployee() {
     myColl(c).onSnapshot(
       (snap) => {
         S.mine[c] = mapDocs(snap);
+        S.mineIn = Object.assign({}, S.mineIn, { [c]: 1 });
         render();
         if (!ownerMode())
           $("status").textContent =

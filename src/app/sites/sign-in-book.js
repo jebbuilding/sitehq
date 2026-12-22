@@ -28,6 +28,7 @@ import { loadJsPdf } from "../safety/site-inductions.js";
 import { empTypeOf, siteFull, siteLabel } from "./job-details.js";
 import { QRSITE } from "./qr-sign-in.js";
 import { openRollCall } from "./roll-call.js";
+import { sqiTag } from "./site-qr-in.js";
 import { myName } from "../survey/door-window-survey.js";
 import { CRS_EARLY_MIN } from "../timesheets/check-reasons.js";
 import { checkIn, checkInAt, checkOut, openEntry } from "../timesheets/time.js";
@@ -114,6 +115,8 @@ const SIGNIN = (() => {
             open: !!e.open,
             src: "timesheet",
             id: e.id,
+            away: e.away,
+            locOff: e.locOff,
           }),
         );
       sinsOf(id)
@@ -143,6 +146,8 @@ const SIGNIN = (() => {
                   open: !!x.open,
                   src: "signin",
                   id: x.id,
+                  away: x.away,
+                  locOff: x.locOff,
                   by: x.byName || "",
                 },
           ),
@@ -181,7 +186,7 @@ const SIGNIN = (() => {
       );
     return out;
   }
-  async function signIn(site, who, time, guest) {
+  async function signIn(site, who, time, guest, extra) {
     who = who || S.me;
     const id = newId();
     const now = Date.now();
@@ -198,6 +203,7 @@ const SIGNIN = (() => {
       created: now,
     };
     if (guest) data.guest = guest;
+    if (extra) Object.assign(data, extra);
     if (who === S.me) {
       S.mine.signins = (S.mine.signins || []).concat([Object.assign({ id }, data)]);
       render();
@@ -432,7 +438,7 @@ const SIGNIN = (() => {
               .map((r) => {
                 const w = r.owner || r.who,
                   cp = r.guest ? r.comp : compOf(r.who);
-                return `<div class="citem"><span><b>${esc(nameOf(r.who))}</b>${cp ? ` <span class="who">· ${esc(cp)}</span>` : ""}${r.guest ? ' <span class="tag day">Not on the app</span>' : ""}<br><span class="who">${r.src === "timesheet" ? "⏱ from timesheet" : "📍 signed in" + (r.by && r.by !== nameOf(r.who) ? " by " + esc(r.by) : "")}${r.phone ? ` · <a href="tel:${esc(r.phone.replace(/\s+/g, ""))}">${esc(r.phone)}</a>` : ""}</span></span>
+                return `<div class="citem"><span><b>${esc(nameOf(r.who))}</b>${cp ? ` <span class="who">· ${esc(cp)}</span>` : ""}${r.guest ? ' <span class="tag day">Not on the app</span>' : ""}<br><span class="who">${r.src === "timesheet" ? "⏱ from timesheet" : "📍 signed in" + (r.by && r.by !== nameOf(r.who) ? " by " + esc(r.by) : "")}${r.phone ? ` · <a href="tel:${esc(r.phone.replace(/\s+/g, ""))}">${esc(r.phone)}</a>` : ""}</span>${sqiTag(r)}</span>
      <span class="otime" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">in <b>${esc(r.in)}</b>${r.open ? ' <span class="tag ok">On site</span>' : r.out ? ` · out <b>${esc(r.out)}</b>` : ""}${r.src === "signin" && r.open ? `<button type="button" class="pillbtn sb-out" data-w="${esc(w)}" data-id="${esc(r.id)}">Sign out</button>` : ""}<button type="button" class="iconbtn sb-ed" data-w="${esc(w)}" data-id="${esc(r.id)}" data-src="${r.src}" aria-label="Change the times">✎</button>${r.src === "signin" ? `<button type="button" class="iconbtn sb-del" data-w="${esc(w)}" data-id="${esc(r.id)}" aria-label="Delete" style="color:var(--danger)">🗑</button>` : ""}</span></div>`;
               })
               .join("")}</div>`,

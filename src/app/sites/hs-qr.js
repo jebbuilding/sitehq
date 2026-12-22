@@ -11,7 +11,7 @@ import { siteFull, siteLabel } from "./job-details.js";
 import { docSite } from "./plans-specs.js";
 import { QRSITE } from "./qr-sign-in.js";
 import { emgHosp, emgHtml } from "./site-emergency.js";
-export { HSQ_BASE, hsqPoster, initHsQr, qrpDraw };
+export { HSQ_BASE, hsqPoster, hsqView, initHsQr, qrpDraw };
 /* James (Nov 2026): "also for the qr code for the sites, a qr code that is on the same page that just brings up the
    health and safety documents and rams for that site … and my company details and emergency details". The site's QR
    card has 🦺 H&S QR poster: a poster whose code opens SiteHQ (our own website, sitehq.jevul.com) straight on that
@@ -176,6 +176,11 @@ async function hsqPoster(site, btn) {
 }
 /* opened from the QR code: #hs=<site id> once the sites have loaded */
 function initHsQr() {
+  hsqOpen();
+  /* scanned again with the app already open in the browser */
+  addEventListener("hashchange", hsqOpen);
+}
+function hsqOpen() {
   const m = /#hs=([\w-]+)/.exec(location.hash || "");
   if (!m) return;
   let tries = 0;

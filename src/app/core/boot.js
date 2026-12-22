@@ -48,6 +48,7 @@ import { acCatsRefresh } from "../sales/acct-data.js";
 import { initHsQr } from "../sites/hs-qr.js";
 import { initMapsPins } from "../sites/maps-pins.js";
 import { initSdiWeather } from "../sites/site-diary.js";
+import { initSiteQrIn } from "../sites/site-qr-in.js";
 import { initLoneWork } from "../timesheets/lone-work.js";
 /* Everything that happens when the page loads, in this order. Each init wires up the part of the page that its
    file owns. This is the only file with statements that run at load (npm run check enforces that). */
@@ -68,6 +69,7 @@ initCallbacks();
 initLoneWork();
 initOwnWeather();
 initHsQr();
+initSiteQrIn();
 initToolSync();
 initSymbolsMore();
 initConstructionDetails();

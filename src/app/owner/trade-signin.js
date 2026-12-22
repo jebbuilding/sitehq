@@ -7,7 +7,18 @@ import { siteHeadHtml, siteLabel } from "../sites/job-details.js";
 import { SIGNIN, signOnly } from "../sites/sign-in-book.js";
 import { otmAsk } from "../timesheets/overtime.js";
 import { checkInAt, checkOut } from "../timesheets/time.js";
-export { TSI_OFF, tsiCardHtml, tsiOffPlace, tsiSitesTop, tsiWire };
+export {
+  TSI_OFF,
+  tsiCardHtml,
+  tsiIn,
+  tsiLocate,
+  tsiOffPlace,
+  tsiOpen,
+  tsiSignOut,
+  tsiSitesTop,
+  tsiWhere,
+  tsiWire,
+};
 /* James (Nov 2026): signing in goes on the trades' Today and in Sites, using the phone's location so it's easy. The
    card asks the phone where it is (once every few minutes, not on every screen), finds the nearest site that has a
    pin on the map (Sites › the site's 📍 location, sites/{id}.lat/lon) and offers "Sign in at <site>". Further than
@@ -65,19 +76,45 @@ const tsiDone = () =>
     .pop();
 /* signing in at a site for the first time: its site induction first, then signed in (James, Nov 2026: "everytime
    someone starts at a new job by geo position in signin make them take the induction") */
-const tsiIn0 = (site) =>
-  tsiTs() ? checkInAt(site, tsiOffPlace(site) ? { offSite: true } : {}) : SIGNIN.signIn(site);
-const tsiIn = async (site) => {
+const tsiIn0 = (site) => {
+  const x = tsiOffPlace(site) ? { offSite: true } : tsiAway(site);
+  return tsiTs() ? checkInAt(site, x) : SIGNIN.signIn(site, null, null, null, x);
+};
+/* where the phone is against a site's pin: wait, near, far (with m, metres), off (won't say) or nopin. A rough
+   position (iPhone's Precise Location off) only counts as far when it's far even allowing for how rough it is */
+function tsiWhere(site) {
+  const s = tsiSites().find((x) => x.name === site);
+  if (!s || s.lat == null || s.lon == null) return { st: "nopin" };
+  if (tsiAsking || !tsiPos) return { st: "wait" };
+  if (tsiPos.lat == null) return { st: "off" };
+  const m = tsiDist(tsiPos, { lat: +s.lat, lon: +s.lon });
+  return { st: m - (tsiPos.acc || 0) > TSI_NEAR_M ? "far" : "near", m };
+}
+/* kept with the sign-in for James's sign-in book, only when there's something to say */
+function tsiAway(site) {
+  const w = tsiWhere(site);
+  return w.st === "far"
+    ? { away: Math.round(w.m) }
+    : w.st === "off" || w.st === "wait"
+      ? { locOff: true }
+      : {};
+}
+const tsiSignOut = (o) => (o && o.entry ? checkOut(o.entry) : SIGNIN.signOut(o));
+/* before / after: for the site's own QR code (sites/site-qr-in.js) – sign out of the last site, then show the new one */
+const tsiIn = async (site, { before, after } = {}) => {
+  const go = async () => {
+    if (before) await before();
+    await tsiIn0(site);
+    tsiRefresh();
+    if (after) after();
+  };
   const ind = !ownerMode() && !tsiOffPlace(site) && indFor(site);
   if (ind && !myInd(ind)) {
     toast("First time at " + siteLabel(site) + " – do the site induction, then you're signed in");
-    openInduction(ind, false, 0, async () => {
-      await tsiIn0(site);
-      tsiRefresh();
-    });
+    openInduction(ind, false, 0, go);
     return;
   }
-  return tsiIn0(site);
+  return go();
 };
 function tsiLocate(force) {
   if (tsiAsking) return;
@@ -99,7 +136,12 @@ function tsiLocate(force) {
   navigator.geolocation.getCurrentPosition(
     (p) => {
       tsiAsking = false;
-      tsiPos = { lat: p.coords.latitude, lon: p.coords.longitude, at: Date.now() };
+      tsiPos = {
+        lat: p.coords.latitude,
+        lon: p.coords.longitude,
+        acc: p.coords.accuracy || 0,
+        at: Date.now(),
+      };
       tsiRefresh();
     },
     (e) => {
@@ -175,9 +217,7 @@ function tsiWire() {
   if ($("tsi-out"))
     $("tsi-out").onclick = async () => {
       $("tsi-out").disabled = true;
-      const o = tsiOpen();
-      if (o && o.entry) await checkOut(o.entry);
-      else await SIGNIN.signOut(o);
+      await tsiSignOut(tsiOpen());
       tsiRefresh();
     };
   if ($("tsi-diff"))

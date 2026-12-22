@@ -7,9 +7,10 @@ import { pdfShow } from "../drawing/paving.js";
 import { coData } from "../owner/company-details.js";
 import { BRGB } from "../photos/photos.js";
 import { IND_DETAILS, indFor, loadJsPdf, openIndEditor } from "../safety/site-inductions.js";
-import { HSQ_BASE, hsqPoster, qrpDraw } from "./hs-qr.js";
+import { hsqPoster, qrpDraw } from "./hs-qr.js";
 import { siteFull, siteLabel } from "./job-details.js";
 import { same } from "./project-pages.js";
+import { sqiLink } from "./site-qr-in.js";
 export { QRSITE };
 const QRSITE = (() => {
   const cfg = () => S.qrCfg || {};
@@ -95,7 +96,7 @@ const QRSITE = (() => {
     const r = recOf(site),
       ind = indFor(site);
     const stale = r && ind && (r.version || 0) < (ind.version || 1);
-    return `<div class="card qrcard${r ? "" : " todo"}"><div class="cardbody" style="border:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📱 QR codes for this site</b><div class="who">${r ? `Live since ${esc(shortDay(iso(new Date(r.at))))}${stale ? ' · <b style="color:var(--danger)">induction changed – send it again</b>' : ""}` : "Two posters for the site office. 📄 Sign-in: anyone on SiteHQ scans it to sign in and out. For visitors who aren't on the app, set up the visitors' QR too. 🦺 Health &amp; safety: opens this site's RAMS, health &amp; safety documents, your company safety policy and insurance, and emergency details."}</div></div>
+    return `<div class="card qrcard${r ? "" : " todo"}"><div class="cardbody" style="border:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📱 QR codes for this site</b><div class="who">${r ? `Live since ${esc(shortDay(iso(new Date(r.at))))}${stale ? ' · <b style="color:var(--danger)">induction changed – send it again</b>' : ""}` : "Two posters for the site office. 📄 Sign-in: anyone on SiteHQ scans it to sign in and out of this site, doing the site induction first if they need it. For visitors who aren't on the app, set up the visitors' QR too. 🦺 Health &amp; safety: opens this site's RAMS, health &amp; safety documents, your company safety policy and insurance, and emergency details."}</div></div>
     <div class="actions" style="margin:0"><button type="button" class="btn hsq-poster" data-site="${esc(site)}">🦺 Health &amp; safety and RAMS QR poster</button>${r ? "" : `<button type="button" class="btn primary qr-app" data-site="${esc(site)}">📄 Sign-in QR poster</button>`}<button type="button" class="btn ${r && !stale ? "" : r ? "primary" : ""} qr-go" data-site="${esc(site)}">${r ? "Poster / update" : "Set up for visitors too"}</button></div></div></div></div>`;
   }
   function open(site) {
@@ -215,7 +216,7 @@ const QRSITE = (() => {
     btn.disabled = true;
     btn.textContent = "Making the poster…";
     try {
-      const q = await qrOf(appOnly ? HSQ_BASE : linkFor(site));
+      const q = await qrOf(appOnly ? sqiLink(site) : linkFor(site));
       await loadJsPdf();
       const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
       const W = 210,
@@ -230,7 +231,7 @@ const QRSITE = (() => {
           site,
           [
             appOnly
-              ? "Working here? Scan with your phone camera to open SiteHQ"
+              ? "Working here? Scan with your phone camera to sign IN and OUT"
               : "Scan with your phone camera to sign IN and OUT",
           ],
           140,
@@ -240,8 +241,8 @@ const QRSITE = (() => {
       doc.setFontSize(15);
       (appOnly
         ? [
-            "1.  Scan the code – SiteHQ opens.",
-            "2.  Tap Sign in to site and choose this site.",
+            "1.  Scan the code – it opens on this site.",
+            "2.  First time here? Do the site induction. If not, tap Sign in.",
             "3.  Scan again when you leave and tap Sign out.",
           ]
         : [
