@@ -274,3 +274,10 @@
 .sqi .btn{min-height:48px}
 .sqi .btn.big{min-height:60px;font-size:19px}
 .sqi .sqi-far{color:var(--danger);font-weight:700}
+.slg-f{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:12px 0}
+.slg-f label{flex:1 1 140px;max-width:260px}
+.slg-f .pillbtn{min-height:44px}
+.slg-r{flex-wrap:wrap}
+.slg-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.slg-ed{min-width:44px;min-height:44px}
+.slg-more{margin-top:10px}

@@ -56,6 +56,7 @@ import { emgHtml, emgWire } from "./site-emergency.js";
 import { SEI } from "./site-enquiry-info.js";
 import { jhCardHtml, jhWire } from "./site-health.js";
 import { shrsHtml, shrsWire } from "./site-hours.js";
+import { SLG } from "./site-sign-ins.js";
 import { sqMap, sqOpen } from "./snag-quick.js";
 import { stgHtml, stgWire } from "./stage-signoff.js";
 import { arcWhy, siteArchive, siteRestore, storageHtml, wireStorage } from "./storage.js";
@@ -345,6 +346,8 @@ function ownerProjects() {
         return o ? o + " waiting" : L.length;
       })(),
     ],
+    /* 📍 this job's sign-in log (James, Dec 2026) – sites/site-sign-ins.js */
+    ["signins", "Sign-ins", SLG.sub(site)],
     ["hours", "Hours", hrs(sumH(ts, () => true)) + " h"],
     ["photos", "Photos", photos.length],
     ["plans", "Plans & drawings", dPlans.length],
@@ -383,6 +386,7 @@ function ownerProjects() {
   ];
   const ICON = {
     book: "👷",
+    signins: "📍",
     hours: "⏱️",
     photos: "📷",
     docs: "📐",
@@ -402,6 +406,7 @@ function ownerProjects() {
     money: "🧾",
   };
   P.book = BKT.html(site);
+  if (S.f.pjtab === "signins") P.signins = SLG.html(site);
   P.diary = sdiHtml(site);
   P.programme = pgHtml(site);
   P.bc = bcHtml(site);
@@ -433,7 +438,7 @@ function ownerProjects() {
       .join("")}</div>
 `;
   /* the tabs along the top of the site: the overview, RFIs and the most used folders */
-  const tabsTop = ["overview", "book", "rfi", "diary", "photos", "plans", "programme"]
+  const tabsTop = ["overview", "book", "rfi", "signins", "diary", "photos", "plans", "programme"]
     .map((k) => T.find((t) => t[0] === k))
     .filter(Boolean);
   html += `<div class="pjtst" role="tablist" aria-label="This site">${tabsTop
@@ -452,6 +457,7 @@ function ownerProjects() {
     (P[tab] || "");
   $("main").innerHTML = html;
   if (tab === "book") BKT.wire(site);
+  if (tab === "signins") SLG.wire(site);
   if (tab === "overview") {
     jhWire(site);
     jbWireJob(site);

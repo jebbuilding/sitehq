@@ -24,6 +24,7 @@ import { tlOn } from "../owner/trade-look.js";
 import { TSI_OFF, tsiOffPlace } from "../owner/trade-signin.js";
 import { EMP_TYPES } from "../people/employment-types.js";
 import { BRGB, pdfLogo } from "../photos/photos.js";
+import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { empTypeOf, siteFull, siteLabel } from "./job-details.js";
 import { QRSITE } from "./qr-sign-in.js";
@@ -99,16 +100,32 @@ const SIGNIN = (() => {
   }
   /* every sign-in row for a date: from timesheets (automatic) and from the sign-in tab */
   function rows(date) {
+    return gather(teamIds().concat(S.owner ? [S.me] : []), (d) => d === date).sort(
+      (a, b) =>
+        (a.site || "").localeCompare(b.site || "") || (a.in || "").localeCompare(b.in || ""),
+    );
+  }
+  /* every sign-in there's ever been that fits, newest day first, people who've left included (sites/site-sign-ins.js).
+     A sign-in that also wrote the day's hours (siHours) is only there once. */
+  function log(fits) {
+    const ids = Object.keys(S.team || {}).filter((id) => id !== S.me);
+    const L = gather(ids.concat(S.owner ? [S.me] : []), (d) => !!d).filter(fits);
+    const twice = new Set(L.map((r) => r.from).filter(Boolean));
+    return L.filter((r) => !(r.src === "signin" && twice.has(r.id))).sort(
+      (a, b) => b.date.localeCompare(a.date) || (a.in || "").localeCompare(b.in || ""),
+    );
+  }
+  function gather(ids, when) {
     const out = [];
-    const ids = teamIds().concat(S.owner ? [S.me] : []);
     ids.forEach((id) => {
       ((id === S.me ? S.mine.entries : S.data.entries[id]) || [])
-        .filter(
-          (e) => e.type === "hours" && e.date === date && (e.checkIn || e.actualIn || e.start),
-        )
+        .filter((e) => e.type === "hours" && when(e.date) && (e.checkIn || e.actualIn || e.start))
         .forEach((e) =>
           out.push({
             who: id,
+            date: e.date,
+            signed: !!(e.checkIn || e.actualIn),
+            from: e.fromSignIn || "",
             site: e.job || "No site given",
             in: e.actualIn || e.start || "",
             out: e.open ? "" : e.actualOut || e.finish || "",
@@ -120,12 +137,13 @@ const SIGNIN = (() => {
           }),
         );
       sinsOf(id)
-        .filter((x) => x.date === date)
+        .filter((x) => when(x.date))
         .forEach((x) =>
           out.push(
             x.guest
               ? {
                   who: "px:" + gName(x),
+                  date: x.date,
                   owner: id,
                   guest: true,
                   comp: x.guest.company || x.guest.reason || "Visitor",
@@ -140,6 +158,7 @@ const SIGNIN = (() => {
                 }
               : {
                   who: id,
+                  date: x.date,
                   site: x.site || "No site given",
                   in: x.in || "",
                   out: x.out || "",
@@ -153,10 +172,7 @@ const SIGNIN = (() => {
           ),
         );
     });
-    return out.sort(
-      (a, b) =>
-        (a.site || "").localeCompare(b.site || "") || (a.in || "").localeCompare(b.in || ""),
-    );
+    return out;
   }
   /* open sign-ins also count as "on site now" for the roll call */
   function openToday() {
@@ -501,18 +517,22 @@ const SIGNIN = (() => {
       .forEach(
         (b) =>
           (b.onclick = () => {
-            const w = b.dataset.w;
-            if (b.dataset.src === "timesheet") {
-              const e = ((w === S.me ? S.mine.entries : S.data.entries[w]) || []).find(
-                (y) => y.id === b.dataset.id,
-              );
-              if (e) openEntry("hours", e, w === S.me ? null : w);
-            } else {
-              const x = sinsOf(w).find((y) => y.id === b.dataset.id);
-              if (x) editDlg(x, w);
-            }
+            edit({ who: b.dataset.w, src: b.dataset.src, id: b.dataset.id });
           }),
       );
+  }
+  /* change one of the rows: the timesheet it came from, or the sign-in itself */
+  function edit(r) {
+    const w = r.owner || r.who;
+    if (r.src === "timesheet") {
+      const e = ((w === S.me ? S.mine.entries : S.data.entries[w]) || []).find(
+        (y) => y.id === r.id,
+      );
+      if (e) openEntry("hours", e, w === S.me ? null : w);
+    } else {
+      const x = sinsOf(w).find((y) => y.id === r.id);
+      if (x) editDlg(x, w);
+    }
   }
   function guestFields(g) {
     g = g || {};
@@ -588,8 +608,9 @@ const SIGNIN = (() => {
     $("sa-who").onchange = sync;
     sync();
   }
-  async function pdf(date, site, btn) {
-    const list = rows(date).filter((r) => !site || r.site === site);
+  /* R: a job's log instead of one day (sites/site-sign-ins.js) – { list, who }, a table for each day */
+  async function pdf(date, site, btn, R) {
+    const list = R ? R.list : rows(date).filter((r) => !site || r.site === site);
     if (!list.length) {
       toast("Nobody signed in on that day");
       return;
@@ -622,12 +643,18 @@ const SIGNIN = (() => {
       doc.setFillColor(...BR);
       doc.rect(0, 0, W, 4, "F");
       await pdfLogo(doc, W - M, 8, 36, 16);
-      const dl = new Date(date + "T12:00").toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
+      const longDay = (d) =>
+        new Date(d + "T12:00").toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+      const d1 = R ? list[0].date : date,
+        d2 = R ? list[list.length - 1].date : date;
+      const dl =
+        d1 === d2 ? longDay(d1) : `${ukDate(d1)} to ${ukDate(d2)}${R.who ? " · " + R.who : ""}`;
+      const dates = d1 === d2 ? d1 : d1 + " to " + d2;
       T(co.name.toUpperCase(), M, 13, 8, "bold", BR);
       T("Site sign-in register", M, 20, 15, "bold");
       T(dl + (site ? " · " + site : " · all sites"), M, 25.5, 9, "normal", [90, 80, 80]);
@@ -642,14 +669,15 @@ const SIGNIN = (() => {
       ];
       const by = {};
       list.forEach((r) => {
-        (by[r.site] = by[r.site] || []).push(r);
+        const k = R ? r.date : r.site;
+        (by[k] = by[k] || []).push(r);
       });
       for (const s of Object.keys(by).sort()) {
         if (y > 262) {
           doc.addPage();
           y = 16;
         }
-        T(s, M, y, 10, "bold", BR);
+        T(R ? longDay(s) : s, M, y, 10, "bold", BR);
         y += 2;
         doc.setFillColor(240, 236, 234);
         doc.rect(M, y, W - 2 * M, 6, "F");
@@ -670,8 +698,18 @@ const SIGNIN = (() => {
             r.guest ? r.comp : compOf(r.who),
             r.site,
             r.in,
-            r.open ? "on site" : r.out,
-            r.src === "timesheet" ? "Timesheet" : r.guest ? "Visitor" : "Sign-in",
+            r.open ? (r.date < iso(new Date()) ? "none" : "on site") : r.out,
+            r.src === "timesheet"
+              ? R && r.signed
+                ? "Signed in"
+                : R
+                  ? "Typed in"
+                  : "Timesheet"
+              : r.guest
+                ? "Visitor"
+                : R
+                  ? "Signed in"
+                  : "Sign-in",
           ].forEach((v, i) => {
             doc.setFontSize(8.5);
             T(
@@ -694,7 +732,7 @@ const SIGNIN = (() => {
       for (let i = 1; i <= n; i++) {
         doc.setPage(i);
         T(
-          `${co.name} · Site sign-in register · ${date} · printed ${stamp(Date.now())} · page ${i} of ${n}`,
+          `${co.name} · Site sign-in register · ${dates} · printed ${stamp(Date.now())} · page ${i} of ${n}`,
           M,
           290,
           7,
@@ -702,7 +740,7 @@ const SIGNIN = (() => {
           [130, 120, 120],
         );
       }
-      const fn = `Sign-in register ${date}${
+      const fn = `Sign-in register ${dates}${
         site
           ? " - " +
             clean(site)
@@ -732,5 +770,6 @@ const SIGNIN = (() => {
     if (ownerMode() && !S.preview) ownerView();
     else tradeView();
   }
-  return { view, rows, openToday, signIn, signOut };
+  const comp = (r) => (r.guest ? r.comp : compOf(r.who));
+  return { view, rows, log, comp, addDlg, edit, pdf, openToday, signIn, signOut };
 })();
