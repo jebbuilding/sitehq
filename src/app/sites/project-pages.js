@@ -33,7 +33,6 @@ import { pjdKept, pjdWire } from "./doc-folders.js";
 import { dcmOpen } from "./drawing-compare.js";
 import {
   editSiteJob,
-  editSiteVis,
   siteJobCard,
   siteLabel,
   siteNameBar,
@@ -492,7 +491,6 @@ function ownerProjects() {
   if ($("sj-edit")) $("sj-edit").onclick = () => editSiteJob(site);
   wireSjOwner(site);
   SEI.wire(site);
-  if ($("sj-perm")) $("sj-perm").onclick = () => editSiteVis(site);
   if ($("pj-site"))
     $("pj-site").onchange = (e) => {
       S.f.proj = e.target.value;

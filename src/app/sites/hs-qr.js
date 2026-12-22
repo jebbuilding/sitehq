@@ -11,7 +11,7 @@ import { siteFull, siteLabel } from "./job-details.js";
 import { docSite } from "./plans-specs.js";
 import { QRSITE } from "./qr-sign-in.js";
 import { emgHosp, emgHtml } from "./site-emergency.js";
-export { hsqPoster, initHsQr };
+export { HSQ_BASE, hsqPoster, initHsQr, qrpDraw };
 /* James (Nov 2026): "also for the qr code for the sites, a qr code that is on the same page that just brings up the
    health and safety documents and rams for that site … and my company details and emergency details". The site's QR
    card has 🦺 H&S QR poster: a poster whose code opens SiteHQ (our own website, sitehq.jevul.com) straight on that
@@ -23,6 +23,25 @@ const HSQ_BASE = "https://sitehq.jevul.com/";
 const hsqLink = (site) => HSQ_BASE + "#hs=" + QRSITE.sid(site);
 function hsqView(site) {
   const docs = (S.docs || []).filter((d) => docSite(d) === site && d.cat === "rams");
+  /* the company's own: its health and safety policy and anything else about safety, and the liability insurance –
+     only what whoever is looking can already see in Policies & insurance */
+  const pols = (S.policies || []).filter(
+    (d) =>
+      d.assetId &&
+      (["hs", "el", "pl"].includes(d.need) ||
+        /health|safety|\brams\b|coshh|risk assess|first aid|\bfire\b|accident|asbestos|liability/i.test(
+          d.title || d.fileName || "",
+        )),
+  );
+  const list = (L) =>
+    `<div class="hsq-docs">${L.sort((a, b) =>
+      String(a.title || "").localeCompare(String(b.title || "")),
+    )
+      .map(
+        (d) =>
+          `<button type="button" class="btn sjbig hsq-doc" data-id="${esc(d.id)}"><span>📄 <b>${esc(d.title || d.fileName || "Document")}</b>${d.path ? `<span class="who"> · ${esc(d.path)}</span>` : ""}</span><span aria-hidden="true">›</span></button>`,
+      )
+      .join("")}</div>`;
   const co = coData();
   const row = (l, v) =>
     v ? `<div class="drow"><span>${esc(l)}</span><span>${v}</span></div>` : "";
@@ -31,23 +50,18 @@ function hsqView(site) {
     ${emgHtml(site, false)}
     <section class="card"><div class="cardbody"><b>📑 RAMS and health &amp; safety documents</b>${
       docs.length
-        ? `<div class="hsq-docs">${docs
-            .sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")))
-            .map(
-              (d) =>
-                `<button type="button" class="btn sjbig hsq-doc" data-id="${esc(d.id)}"><span>📄 <b>${esc(d.title || d.fileName || "Document")}</b>${d.path ? `<span class="who"> · ${esc(d.path)}</span>` : ""}</span><span aria-hidden="true">›</span></button>`,
-            )
-            .join("")}</div>`
+        ? list(docs)
         : `<div class="who">No RAMS or health and safety documents filed for this site yet.</div>`
     }
       ${indFor(site) ? `<div class="actions"><button type="button" class="btn primary" id="hsq-ind">📋 Read the site induction</button></div>` : ""}</div></section>
+    ${pols.length ? `<section class="card"><div class="cardbody"><b>🛡 Company health &amp; safety and insurance</b>${list(pols)}</div></section>` : ""}
     <section class="card"><div class="cardbody"><b>🏢 ${esc(co.name || "The company")}</b>
       ${row("Address", esc(co.address || ""))}${row("Contact", esc(co.owner || ""))}${row("Mobile", co.mobile ? `<a href="tel:${esc(tel(co.mobile))}">${esc(co.mobile)}</a>` : "")}${row("Office", co.phone ? `<a href="tel:${esc(tel(co.phone))}">${esc(co.phone)}</a>` : "")}${row("Email", co.email ? `<a href="mailto:${esc(co.email)}">${esc(co.email)}</a>` : "")}${row("Website", esc(co.website || ""))}${row("Public liability", esc([co.plInsurer, co.plCover].filter(Boolean).join(", ")))}
     </div></section>`);
   document.querySelectorAll("#viewer-body .hsq-doc").forEach(
     (b) =>
       (b.onclick = () => {
-        const d = docs.find((x) => x.id === b.dataset.id);
+        const d = docs.concat(pols).find((x) => x.id === b.dataset.id);
         if (d) openFile(d.assetId, d.fileName || d.title || "document", d.contentType);
       }),
   );
@@ -67,6 +81,46 @@ function hsqView(site) {
       render();
     };
 }
+/* the top of both QR posters (James, Dec 2026: "the writing covers up my logo"): the colour bar with the title, the
+   logo in the middle in a row of its own, then the site (as many lines as it needs), what the code does and the code
+   itself – each starting under the one before, the code shrinking if the address is long. Gives back where the code
+   ends; bottom is the lowest it may go. */
+async function qrpDraw(doc, q, title, site, subs, maxSize, bottom) {
+  const W = 210;
+  doc.setFillColor(...BRGB());
+  doc.rect(0, 0, W, 30, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(28);
+  doc.text(title, W / 2, 20, { align: "center" });
+  try {
+    await pdfLogo(doc, W / 2 + 45, 34, 90, 20, true);
+  } catch (e) {}
+  doc.setTextColor(25, 22, 21);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  let y = 64;
+  doc.splitTextToSize(siteFull(site), W - 40).forEach((t) => {
+    doc.text(t, W / 2, y, { align: "center" });
+    y += 8.5;
+  });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(14);
+  subs.forEach((t) => {
+    doc.text(t, W / 2, y, { align: "center" });
+    y += 6.5;
+  });
+  const y0 = y + 3,
+    size = Math.min(maxSize, bottom - y0),
+    n = q.getModuleCount(),
+    cell = size / n,
+    x0 = (W - size) / 2;
+  doc.setFillColor(0, 0, 0);
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      if (q.isDark(r, c)) doc.rect(x0 + c * cell, y0 + r * cell, cell + 0.05, cell + 0.05, "F");
+  return y0 + size;
+}
 /* the poster: the QR code big, the site, and what it opens */
 async function hsqPoster(site, btn) {
   const lab = btn.textContent;
@@ -79,36 +133,19 @@ async function hsqPoster(site, btn) {
     const W = 210,
       co = coData(),
       BR = BRGB();
-    doc.setFillColor(...BR);
-    doc.rect(0, 0, W, 30, "F");
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(26);
-    doc.text("HEALTH & SAFETY", W / 2, 20, { align: "center" });
-    try {
-      await pdfLogo(doc, W - 14, 36, 40, 18);
-    } catch (e) {}
-    doc.setTextColor(25, 22, 21);
-    doc.setFontSize(20);
-    doc.text(doc.splitTextToSize(siteFull(site), W - 40), W / 2, 52, { align: "center" });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(14);
-    doc.text("Scan with your phone camera for this site's RAMS, emergency details", W / 2, 66, {
-      align: "center",
-    });
-    doc.text("and health & safety documents", W / 2, 73, { align: "center" });
-    const n = q.getModuleCount(),
-      size = 130,
-      cell = size / n,
-      x0 = (W - size) / 2,
-      y0 = 82;
-    doc.setFillColor(255, 255, 255);
-    doc.rect(x0 - 6, y0 - 6, size + 12, size + 12, "F");
-    doc.setFillColor(0, 0, 0);
-    for (let r = 0; r < n; r++)
-      for (let c = 0; c < n; c++)
-        if (q.isDark(r, c)) doc.rect(x0 + c * cell, y0 + r * cell, cell + 0.05, cell + 0.05, "F");
-    let y = y0 + size + 16;
+    let y =
+      (await qrpDraw(
+        doc,
+        q,
+        "HEALTH & SAFETY",
+        site,
+        [
+          "Scan with your phone camera for this site's RAMS,",
+          "health & safety documents and emergency details",
+        ],
+        130,
+        238,
+      )) + 16;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
     doc.setTextColor(...BR);

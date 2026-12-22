@@ -32,8 +32,14 @@ const JOB={work:'Loft conversion',scope:'Dormer loft conversion with en-suite.',
  await card.locator('.sj-show').click();await p.waitForTimeout(200);
  ok(/4321/.test(await card.innerText()),'Show shows the key safe code');
  ok(/Under the kitchen sink/.test(t)&&/Combi in the loft/.test(t),'🏠 property info: stop cock and boiler');
+ /* James, 22 Dec 2026: "brings up the clients details twice it only needs to be the details about the job and who see it needs to be just on an edit tab" */
+ ok(!/Sue Jones/.test(t)&&!/Contacts/.test(t),'the job card doesn\'t say the client\'s details again');
+ const whole=await p.innerText('#main');
+ ok((whole.match(/07700900111/g)||[]).length===1,'the client\'s number is on the site page once ('+(whole.match(/07700900111/g)||[]).length+')');
+ ok(!/Change who sees it|Who sees what|can see this site/.test(whole),'who sees it isn\'t on the page');
  await card.screenshot({path:'h847-owner.png'});
  await p.click('#sj-add');await p.waitForTimeout(500);
+ ok(/Who can see this site\?/.test(await p.innerText('body')),'who sees it is in ✎ Edit');
  ok(await p.isVisible('#sheettitle')&&/Job details/.test(await p.innerText('#sheettitle')),'✎ Add them opens the job details to fill in');
  }catch(e){console.log('FAIL',e.message);bad++;}
  console.log(bad?`h847: ${bad} failed`:'h847: all passed');await b.close();process.exit(bad?1:0);

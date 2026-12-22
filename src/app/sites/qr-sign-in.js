@@ -1,14 +1,13 @@
 /* ================= QR SITE SIGN-IN: a public page (the user's own Google Sheet + script) for induction and sign in / out by QR code ================= */
-import { APP_LINK } from "../clients/portal.js";
 import { $, esc, iso, shortDay, toast } from "../core/helpers.js";
 import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { pdfShow } from "../drawing/paving.js";
 import { coData } from "../owner/company-details.js";
-import { BRGB, pdfLogo } from "../photos/photos.js";
+import { BRGB } from "../photos/photos.js";
 import { IND_DETAILS, indFor, loadJsPdf, openIndEditor } from "../safety/site-inductions.js";
-import { hsqPoster } from "./hs-qr.js";
+import { HSQ_BASE, hsqPoster, qrpDraw } from "./hs-qr.js";
 import { siteFull, siteLabel } from "./job-details.js";
 import { same } from "./project-pages.js";
 export { QRSITE };
@@ -96,8 +95,8 @@ const QRSITE = (() => {
     const r = recOf(site),
       ind = indFor(site);
     const stale = r && ind && (r.version || 0) < (ind.version || 1);
-    return `<div class="card qrcard${r ? "" : " todo"}"><div class="cardbody" style="border:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📱 QR codes for this site</b><div class="who">${r ? `Live since ${esc(shortDay(iso(new Date(r.at))))}${stale ? ' · <b style="color:var(--danger)">induction changed – send it again</b>' : ""}` : "Print a QR poster for the site office: anyone on SiteHQ scans it to sign in and out. For visitors who aren't on the app, set up the visitors' QR too. 🦺 The H&amp;S QR opens this site's RAMS, health &amp; safety documents, emergency details and your company details."}</div></div>
-    <div class="actions" style="margin:0"><button type="button" class="btn hsq-poster" data-site="${esc(site)}">🦺 H&amp;S QR poster</button>${r ? "" : `<button type="button" class="btn primary qr-app" data-site="${esc(site)}">📄 QR poster</button>`}<button type="button" class="btn ${r && !stale ? "" : r ? "primary" : ""} qr-go" data-site="${esc(site)}">${r ? "Poster / update" : "Set up for visitors too"}</button></div></div></div></div>`;
+    return `<div class="card qrcard${r ? "" : " todo"}"><div class="cardbody" style="border:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>📱 QR codes for this site</b><div class="who">${r ? `Live since ${esc(shortDay(iso(new Date(r.at))))}${stale ? ' · <b style="color:var(--danger)">induction changed – send it again</b>' : ""}` : "Two posters for the site office. 📄 Sign-in: anyone on SiteHQ scans it to sign in and out. For visitors who aren't on the app, set up the visitors' QR too. 🦺 Health &amp; safety: opens this site's RAMS, health &amp; safety documents, your company safety policy and insurance, and emergency details."}</div></div>
+    <div class="actions" style="margin:0"><button type="button" class="btn hsq-poster" data-site="${esc(site)}">🦺 Health &amp; safety and RAMS QR poster</button>${r ? "" : `<button type="button" class="btn primary qr-app" data-site="${esc(site)}">📄 Sign-in QR poster</button>`}<button type="button" class="btn ${r && !stale ? "" : r ? "primary" : ""} qr-go" data-site="${esc(site)}">${r ? "Poster / update" : "Set up for visitors too"}</button></div></div></div></div>`;
   }
   function open(site) {
     const c = cfg();
@@ -216,47 +215,27 @@ const QRSITE = (() => {
     btn.disabled = true;
     btn.textContent = "Making the poster…";
     try {
-      const q = await qrOf(appOnly ? APP_LINK : linkFor(site));
+      const q = await qrOf(appOnly ? HSQ_BASE : linkFor(site));
       await loadJsPdf();
       const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
       const W = 210,
         H = 297,
         co = coData(),
         BR = BRGB();
-      doc.setFillColor(...BR);
-      doc.rect(0, 0, W, 30, "F");
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(30);
-      doc.text("SITE SIGN-IN", W / 2, 20, { align: "center" });
-      try {
-        await pdfLogo(doc, W - 14, 36, 40, 18);
-      } catch (e) {}
-      doc.setTextColor(25, 22, 21);
-      doc.setFontSize(20);
-      doc.text(doc.splitTextToSize(siteFull(site), W - 40), W / 2, 52, { align: "center" });
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(14);
-      doc.text(
-        appOnly
-          ? "Working here? Scan with your phone camera to open SiteHQ"
-          : "Scan with your phone camera to sign IN and OUT",
-        W / 2,
-        66,
-        { align: "center" },
-      );
-      const n = q.getModuleCount(),
-        size = 140,
-        cell = size / n,
-        x0 = (W - size) / 2,
-        y0 = 74;
-      doc.setFillColor(255, 255, 255);
-      doc.rect(x0 - 6, y0 - 6, size + 12, size + 12, "F");
-      doc.setFillColor(0, 0, 0);
-      for (let r = 0; r < n; r++)
-        for (let c = 0; c < n; c++)
-          if (q.isDark(r, c)) doc.rect(x0 + c * cell, y0 + r * cell, cell + 0.05, cell + 0.05, "F");
-      let y = y0 + size + 16;
+      let y =
+        (await qrpDraw(
+          doc,
+          q,
+          "SITE SIGN-IN",
+          site,
+          [
+            appOnly
+              ? "Working here? Scan with your phone camera to open SiteHQ"
+              : "Scan with your phone camera to sign IN and OUT",
+          ],
+          140,
+          228,
+        )) + 16;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(15);
       (appOnly

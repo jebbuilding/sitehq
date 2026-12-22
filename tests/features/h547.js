@@ -24,7 +24,7 @@ const SITE='4 Rolle Road, Exmouth';
  await card.locator('.qr-app').click();await p.waitForTimeout(2500);
  const pdf=await p.evaluate(async()=>{const d=(window.__dl||[]).slice(-1)[0];const bl=(d&&d.data)||window.__lastPoster;if(!bl)return '';const u=new Uint8Array(await bl.arrayBuffer());let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return s});
  ok(/%PDF/.test(pdf)&&/Working here\? Scan with your phone camera to open SiteHQ/.test(pdf)&&/Sign in to site and choose this site/.test(pdf),'the poster PDF says scan to open SiteHQ, then Sign in to site');
- ok(/claude\.ai\/artifact\//.test(await p.evaluate(()=>window.__qrText||'')),'its QR code leads to the app');
+ ok(/^https:\/\/sitehq\.jevul\.com\/$/.test(await p.evaluate(()=>window.__qrText||'')),'its QR code leads to the website (not the old claude.ai app)');
  fs.writeFileSync(OUT+'qr-poster.pdf',Buffer.from(pdf,'binary'));
  }catch(e){console.log('FAIL',e.message);bad++;}
  console.log(bad?`h547: ${bad} failed`:'h547: all passed');await b.close();process.exit(bad?1:0);

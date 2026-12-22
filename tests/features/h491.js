@@ -14,7 +14,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
 ok(page_src.split(DD).length===2,'details hook found');
 const trade_src=page_src.replace(DD,'function detailsDone(d){return true}');
 function mk(owner){let src=src0.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+extra);eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));return global.fake(owner);}
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1000,height:1000}});ctx.setDefaultTimeout(8000);await ctx.route(/^https?:\/\//,r=>r.abort());
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1000,height:1000}});await ctx.clock.setFixedTime(new Date('2026-12-17T10:00:00'));/* before the booked holiday starts */ctx.setDefaultTimeout(8000);await ctx.route(/^https?:\/\//,r=>r.abort());
  try{
  /* Sam */
  const t=await ctx.newPage();t.on('pageerror',e=>{console.log('ERR trade',e.message);bad++;});

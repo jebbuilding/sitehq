@@ -20,7 +20,6 @@ import { siteClient } from "./summary.js";
 export {
   clientJobCard,
   editSiteJob,
-  editSiteVis,
   empTypeOf,
   ensureSiteRec,
   jobNameOf,
@@ -166,23 +165,6 @@ function visMatch(p, who) {
   if (n.groups.some((g) => g !== "client" && sjRoleOK(g, who))) return true;
   return n.people.includes(who);
 }
-function visLabel(p) {
-  const n = visNorm(p);
-  if (n.vis === "all") return "Everyone";
-  if (n.vis === "me") return "Only me";
-  if (n.vis === "site") return "Same as the site";
-  const L = {
-    trades: "all trades",
-    sub: "all self-employed",
-    emp: "employed",
-    client: "the client",
-  };
-  const out = n.groups.map((g) => L[g] || (g.startsWith("t:") ? EMP_TYPES[g.slice(2)] || g : g));
-  n.people.filter((id) => S.team[id]).forEach((id) => out.push(nameOf(id)));
-  if (n.toClient && !n.groups.includes("client")) out.push("the client");
-  const t = out.join(", ");
-  return t ? t[0].toUpperCase() + t.slice(1) : "Nobody";
-}
 function sjTradeOK(m, id) {
   return visMatch(m, id);
 }
@@ -193,16 +175,6 @@ function sjGroupOK(m, g, who) {
   const p = (m.perms || {})[g] || { vis: "site" };
   if (p.vis === "site" || !p.vis) return visMatch(m, who);
   return visMatch(p, who);
-}
-function sjWho(m) {
-  if (!m) return "";
-  const n = visNorm(m);
-  if (n.vis === "all") return "Everyone on this job can see this site: the trades and the client.";
-  const l = visLabel(m);
-  return l === "Nobody" ? "Nobody can see this site yet." : "Can see this site: " + l + ".";
-}
-function sjGroupWho(m, g) {
-  return visLabel((m.perms || {})[g] || { vis: "site" });
 }
 function sjMedia(c) {
   return ((c && c.media) || [])
@@ -463,28 +435,50 @@ function wireSjPhotos(root) {
     .querySelectorAll(".sj-ph")
     .forEach((b) => (b.onclick = () => openFile(b.dataset.a, "photo.jpg", "image/jpeg")));
 }
+/* James, Dec 2026: "in site job details brings up the client's details twice, it only needs to be the details about the
+   job, and who sees it needs to be just on an edit tab" – the client's name, number and contacts are already at the
+   top of his site page, so his job card leaves them out (a site contact who isn't the client still shows), and parking,
+   skips and hazards aren't said again under Property. Who sees what is only in ✎ Edit. */
+function sjJobOnly(j, c) {
+  if (!c) return j;
+  const o = Object.assign({}, j);
+  const dig = (t) => String(t || "").replace(/\D/g, "");
+  const isCl =
+    (!o.contactName || same(o.contactName, c.name)) &&
+    (!o.contactPhone || dig(o.contactPhone) === dig(c.phone));
+  if (isCl) o.contactName = o.contactPhone = "";
+  const known = clOtherText(c)
+    .split("\n")
+    .map((l) => l.trim());
+  o.otherContacts = String(o.otherContacts || "")
+    .split("\n")
+    .filter((l) => l.trim() && !known.includes(l.trim()))
+    .join("\n");
+  return o;
+}
+function sjPropOnly(c, j) {
+  const p = Object.assign({}, c.prop || {});
+  [
+    ["parking", "access"],
+    ["skip", "waste"],
+    ["hazards", "safety"],
+  ].forEach(([k, to]) => {
+    if (p[k] && String(j[to] || "").includes(p[k])) p[k] = "";
+  });
+  return Object.assign({}, c, { prop: p });
+}
 function siteJobCard(site, owner, embed) {
   const sr = siteRec(site);
   const W = embed ? "sjinner" : "card sjcard";
   if (owner) {
     const m = sjMaster(site);
     const je = m ? sjEffective(m) : sjEffective({ site, job: {} });
-    const b = sjBody(je, sr && sr.project);
     const c = siteClient(site);
+    const b = sjBody(sjJobOnly(je, c), sr && sr.project);
     const media = sjMedia(c);
     return `<div class="${W}"><div class="sjhead"><b>📋 Job details</b><button type="button" class="pillbtn" id="sj-edit">✎ ${b.has ? "Edit" : "Add details"}</button></div>
-      <button type="button" class="sjwho sjperm" id="sj-perm">👁 <span>${esc(m ? sjWho(m) : "Everyone on this job can see this site: the trades and the client.")}</span><b>Change who sees it ›</b></button>
-      ${
-        m && m.perms && Object.values(m.perms).some((p) => p && p.vis && p.vis !== "site")
-          ? `<div class="sjperms">${SJ_GROUPS.filter(
-              ([g]) => ((m.perms || {})[g] || {}).vis && m.perms[g].vis !== "site",
-            )
-              .map(([g, l]) => `<span><b>${l}</b> ${esc(sjGroupWho(m, g))}</span>`)
-              .join("")}</div>`
-          : ""
-      }
       ${!b.has ? `<div class="who">Add the scope, access, parking, site contact and hazards so everyone has it in one place.</div>` : ""}
-      ${b.html}${sjOwnerExtras(site, je)}${media.length ? `<div class="who" style="margin-top:8px">📷 ${media.length} photo${media.length === 1 ? "" : "s"}/sketch${media.length === 1 ? "" : "es"} from ${esc(c.name)}'s record: ${esc(m ? sjGroupWho(m, "photos") : "Same as the site")}</div>` : ""}</div>`;
+      ${b.html}${sjOwnerExtras(site, je)}${media.length ? `<div class="who" style="margin-top:8px">📷 ${media.length} photo${media.length === 1 ? "" : "s"}/sketch${media.length === 1 ? "" : "es"} on the client's record</div>` : ""}</div>`;
   }
   const cp = sjCopy(site);
   if (!cp || cp.hidden) return "";
@@ -500,7 +494,7 @@ function sjOwnerExtras(site, j) {
   const c = siteClient(site);
   const keys =
     c && (c.keyLoc || c.keyCode || c.alarmLoc || c.alarmCode)
-      ? `<div class="sjblock sjkeys"><b>🔑 Keys &amp; alarm <span class="who">only you see this</span></b><div class="details">${[
+      ? `<div class="sjblock sjkeys"><b>🔑 Keys &amp; alarm</b><div class="details">${[
           ["House key", c.keyLoc, c.keyCode, "Key safe code"],
           ["Alarm", c.alarmLoc, c.alarmCode, "Alarm code"],
         ]
@@ -511,7 +505,7 @@ function sjOwnerExtras(site, j) {
           )
           .join("")}</div></div>`
       : "";
-  return `${keys}${c ? PROP.viewHtml(c) : ""}${miss.length ? `<div class="sjmiss"><span class="who">Not filled in yet: ${esc(miss.join(", "))}.</span> <button type="button" class="linkbtn" id="sj-add">✎ Add them</button></div>` : ""}`;
+  return `${keys}${c ? PROP.viewHtml(sjPropOnly(c, j)) : ""}${miss.length ? `<div class="sjmiss"><span class="who">Not filled in yet: ${esc(miss.join(", "))}.</span> <button type="button" class="linkbtn" id="sj-add">✎ Add them</button></div>` : ""}`;
 }
 function wireSjOwner(site) {
   if ($("sj-add")) $("sj-add").onclick = () => editSiteJob(site);
@@ -725,28 +719,6 @@ function readVisPicker(pre) {
   const groups = [...box.querySelectorAll('.vg[aria-pressed="true"]')].map((b) => b.dataset.v);
   const people = [...box.querySelectorAll('.vp[aria-pressed="true"]')].map((b) => b.dataset.v);
   return { vis: "multi", groups, people, toClient: groups.includes("client") };
-}
-function editSiteVis(site) {
-  const m = sjMaster(site) || { vis: "all", people: [], toClient: !!siteClient(site) };
-  openSheet(
-    `<h3 id="sheettitle">Who can see ${esc(site)}?</h3><div class="who">This decides who sees this site at all. In <b>✎ Edit</b> you can then choose who sees each part of the details.</div>
-    ${visPicker(m, site)}${formFoot(false, "Save")}`,
-    async () => {
-      const v = readVisPicker();
-      $("f-save").disabled = true;
-      try {
-        const r = await saveSiteJob(site, v);
-        closeForm();
-        toast(sjSentMsg(r));
-        render();
-      } catch (e) {
-        showErr("Couldn't save. Check your connection.");
-        $("f-save").disabled = false;
-      }
-    },
-    null,
-  );
-  wireVisPicker();
 }
 async function editSiteJob(site) {
   let sr = siteRec(site);
@@ -1003,10 +975,10 @@ function siteSumHtml(site, compact, inner) {
     <div class="sshead">${siteFront(site) ? `<button type="button" class="ssphb" id="ss-front" title="Change the front photo"><img class="ssph" src="${blobUrl(siteFront(site))}" alt="Front of the property"><span>📷 Change</span></button>` : `<button type="button" class="ssphb ssphadd" id="ss-front">🏠<span>Add front photo</span></button>`}<div style="flex:1"><div class="who">Job address</div><button type="button" class="maplink ssaddr" data-addr="${esc((c && clAddr(c)) || site)}">📍 ${esc((c && clAddr(c)) || site)}</button>${work ? `<div class="sswork">${esc(work)}</div>` : ""}</div>
       <button type="button" class="pillbtn" id="ss-edit">✎ Edit</button></div>
     <div class="actions"><a class="btn primary" href="${esc(gmapDir(sr.lat != null ? sr.lat + "," + sr.lon : site))}" target="_blank" rel="noopener">🚗 Directions</a><button type="button" class="btn maplink" data-addr="${esc(site)}">📍 Maps &amp; share</button><button type="button" class="btn hv" id="pj-pin">Drop a pin</button></div>
-    ${c ? `<button type="button" class="btn sjbig sscltab" id="ss-cltab">👤 Client details: <b>${esc(c.name)}</b> ›</button>` : ""}<button type="button" class="btn sjbig" id="ss-perm">👁 Who sees what on this site ›</button>
+    ${c ? `<button type="button" class="btn sjbig sscltab" id="ss-cltab">👤 Client details: <b>${esc(c.name)}</b> ›</button>` : ""}
     <div class="sscl">${
       c
-        ? `${clMainHtml(c)}${clContactsHtml(c)}<div class="details" style="margin-top:8px">${[row("Type of work", esc(c.work || "")), row("Estimate", c.quote ? gbp(+c.quote) : ""), row("What they want", c.desc ? esc(c.desc.length > 160 ? c.desc.slice(0, 160) + "…" : c.desc) : "")].join("")}</div>
+        ? `${clMainHtml(c)}${clContactsHtml(c)}<div class="details" style="margin-top:8px">${[row("Estimate", c.quote ? gbp(+c.quote) : ""), row("What they want", c.desc && ((sjMaster(site) || {}).job || {}).scope && sjMaster(site).job.scope !== c.desc ? esc(c.desc) : "")].join("")}</div>
       <div class="actions" style="margin-top:6px">${tel ? `<a class="btn primary" href="tel:${esc(tel)}">📞 Call</a><a class="btn" href="sms:${esc(tel)}">💬 Text</a>` : ""}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">✉ Email</a>` : ""}<button type="button" class="btn" id="ss-client">👤 Open client page ›</button></div>`
         : `<div class="who"><b>No client linked to this job yet.</b></div><div class="actions"><button type="button" class="btn primary" id="ss-link">Link a client</button></div>`
     }</div>${inner || ""}</div>`;
@@ -1076,7 +1048,6 @@ function wireSiteSum(site) {
       });
     };
   };
-  if ($("ss-perm")) $("ss-perm").onclick = () => editSiteJob(site);
   if ($("ss-edit")) $("ss-edit").onclick = edit;
   if ($("ss-link")) $("ss-link").onclick = edit;
   if ($("ss-front")) $("ss-front").onclick = () => siteFrontPick(site);

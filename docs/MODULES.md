@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 401 files, 7820 KB, 177392 lines.
-- 3473 names declared at the top level (the shared scope); 1686 of them are used by a file other than the one that declares them.
-- 4222 file-to-file dependencies (file A uses at least one name from file B).
+- 401 files, 7819 KB, 177378 lines.
+- 3472 names declared at the top level (the shared scope); 1687 of them are used by a file other than the one that declares them.
+- 4221 file-to-file dependencies (file A uses at least one name from file B).
 - 34 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 348 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -55,7 +55,7 @@ The de facto shared API: names used by the most files.
 | `siteFull` | `sites/job-details.js` | 46 files |
 | `sdR2` | `sales/sales-calc.js` | 42 files |
 | `store` | `core/helpers.js` | 41 files |
-| `pdfLogo` | `photos/photos.js` | 40 files |
+| `pdfLogo` | `photos/photos.js` | 39 files |
 | `getFileBlob` | `files/in-app-files.js` | 37 files |
 | `armDelete` | `core/sheet.js` | 33 files |
 
@@ -486,9 +486,9 @@ CLIENT PORTAL: SHARED JOB CALENDAR
 CLIENT PORTAL
 
 - 1617 lines, 74 KB. Declares 36 names, 25 used elsewhere.
-- **Used elsewhere:** `ptOf` (23), `ptSrc` (18), `ptCl` (16), `PT` (9), `ptOnFor` (8), `ptAskSign` (5), `ptKind` (5), `ptManager` (3), `APP_LINK` (2), `ptChatId` (2), `ptMgrSubscribe` (2), `newCode` (1), `PT_FOLDERS` (1), `PT_KINDS` (1), `ptAttach` (1), `ptClientBlock` (1), `ptInvite` (1), `ptRefresh` (1), `renderClient` (1), `renderClientJoin` (1), `renderWelcomeChoice` (1), `startClient` (1), `startPortalOwner` (1), `wireAttDl` (1), `wirePtClientBlock` (1)
+- **Used elsewhere:** `ptOf` (23), `ptSrc` (18), `ptCl` (16), `PT` (9), `ptOnFor` (8), `ptAskSign` (5), `ptKind` (5), `ptManager` (3), `ptChatId` (2), `ptMgrSubscribe` (2), `APP_LINK` (1), `newCode` (1), `PT_FOLDERS` (1), `PT_KINDS` (1), `ptAttach` (1), `ptClientBlock` (1), `ptInvite` (1), `ptRefresh` (1), `renderClient` (1), `renderClientJoin` (1), `renderWelcomeChoice` (1), `startClient` (1), `startPortalOwner` (1), `wireAttDl` (1), `wirePtClientBlock` (1)
 - **Uses names from 36 files:** `clients/portal-calendar.js` (12), `clients/choices.js` (7), `clients/uploads.js` (7), `core/helpers.js` (7), `files/files.js` (5), `chat/chat.js` (4), `clients/address-book.js` (4), `clients/job-story.js` (4), `core/sheet.js` (4), `sites/job-details.js` (4), `clients/clients.js` (3), `core/company-names.js` (3), `owner/client-look.js` (3), `owner/owner.js` (3), `core/state.js` (2), `core/viewer.js` (2), `owner/company-details.js` (2), `photos/photos.js` (2), `sites/maps-pins.js` (2), `clients/callbacks.js` (1), `clients/quick-enquiry.js` (1), `clients/reviews.js` (1), `clients/stages-planner.js` (1), `core/data.js` (1), `core/tabs-week.js` (1), `drawing/trade-drawings.js` (1), `files/attachment-picker.js` (1), `files/cut-outs.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `people/portal-access.js` (1), `safety/site-inductions.js` (1), `safety/training.js` (1), `sites/plans-specs.js` (1), `sites/project-pages.js` (1), `sites/trade-sites.js` (1)
-- **Used by 48 files**
+- **Used by 47 files**
 
 ### `clients/pre-visit-ask.js`
 
@@ -1916,8 +1916,8 @@ Photo test: plain phone file boxes, to tell an app/phone problem from a SiteHQ o
 
 PHOTOS
 
-- 1269 lines, 45 KB. Declares 55 names, 31 used elsewhere.
-- **Used elsewhere:** `BRGB` (61), `pdfLogo` (40), `siteRec` (29), `loadImage` (13), `photoViewer` (7), `readExif` (6), `vidExt` (6), `audTag` (5), `exifDate` (5), `photoTile` (5), `stampPhoto` (5), `VID_MAX` (5), `audExt` (4), `myTrade` (4), `openPhoto` (4), `wireVoice` (4), `brandHex` (3), `logoId` (3), `isAud` (2), `isVid` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
+- 1270 lines, 45 KB. Declares 55 names, 31 used elsewhere.
+- **Used elsewhere:** `BRGB` (61), `pdfLogo` (39), `siteRec` (29), `loadImage` (13), `photoViewer` (7), `readExif` (6), `vidExt` (6), `audTag` (5), `exifDate` (5), `photoTile` (5), `stampPhoto` (5), `VID_MAX` (5), `audExt` (4), `myTrade` (4), `openPhoto` (4), `wireVoice` (4), `brandHex` (3), `logoId` (3), `isAud` (2), `isVid` (2), `openEditFolders` (2), `siteFolders` (2), `vidTag` (2), `applyBrand` (1), `applyColour` (1), `BRAND_COLS` (1), `BRAND_DEF` (1), `empPhotos` (1), `feedNear` (1), `LOGO_ID` (1), `openAddFolder` (1)
 - **Uses names from 26 files:** `core/helpers.js` (8), `core/sheet.js` (6), `drawing/trade-drawings.js` (5), `core/company-names.js` (4), `core/state.js` (4), `files/outbox.js` (4), `core/fields.js` (3), `files/files.js` (3), `core/tabs-week.js` (2), `core/viewer.js` (2), `files/in-app-files.js` (2), `people/reminders.js` (2), `photos/mark-up.js` (2), `photos/photo-pdf.js` (2), `clients/portal-calendar.js` (1), `clients/portal.js` (1), `owner/deleted-items.js` (1), `owner/owner.js` (1), `photos/doc-scan.js` (1), `sales/letterhead-setup.js` (1), `sites/job-details.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/project-pages.js` (1), `sites/tiles.js` (1), `sites/trade-sites.js` (1)
 - **Used by 113 files**
 
@@ -3203,8 +3203,8 @@ GO SITE: every tap on a site opens the same site page
 
 H&S QR: a QR poster per site that opens its health and safety page – emergency details, RAMS and H&S documents, the company
 
-- 155 lines, 7.2 KB. Declares 5 names, 2 used elsewhere.
-- **Used elsewhere:** `hsqPoster` (1), `initHsQr` (1)
+- 192 lines, 8.5 KB. Declares 6 names, 4 used elsewhere.
+- **Used elsewhere:** `HSQ_BASE` (1), `hsqPoster` (1), `initHsQr` (1), `qrpDraw` (1)
 - **Uses names from 12 files:** `core/helpers.js` (3), `core/viewer.js` (2), `photos/photos.js` (2), `safety/site-inductions.js` (2), `sites/job-details.js` (2), `sites/site-emergency.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `owner/company-details.js` (1), `sites/plans-specs.js` (1), `sites/qr-sign-in.js` (1)
 - **Used by 2 files**
 
@@ -3212,8 +3212,8 @@ H&S QR: a QR poster per site that opens its health and safety page – emergency
 
 JOB DETAILS FOR TRADES (kept on the site record, which trades can read)
 
-- 1083 lines, 43 KB. Declares 54 names, 26 used elsewhere.
-- **Used elsewhere:** `siteLabel` (119), `siteFull` (46), `empTypeOf` (18), `jobNameOf` (8), `sjMaster` (5), `syncSiteJobs` (4), `siteHeadHtml` (3), `editSiteJob` (2), `siteJobCard` (2), `wireSjPhotos` (2), `clientJobCard` (1), `editSiteVis` (1), `ensureSiteRec` (1), `siteFromClient` (1), `siteFront` (1), `siteHead` (1), `siteNameBar` (1), `siteNameSheet` (1), `siteSumHtml` (1), `sjClientOK` (1), `sjCopy` (1), `sjEffective` (1), `sjPayload` (1), `wireSiteNameBar` (1), `wireSiteSum` (1), `wireSjOwner` (1)
+- 1054 lines, 42 KB. Declares 52 names, 25 used elsewhere.
+- **Used elsewhere:** `siteLabel` (119), `siteFull` (46), `empTypeOf` (18), `jobNameOf` (8), `sjMaster` (5), `syncSiteJobs` (4), `siteHeadHtml` (3), `editSiteJob` (2), `siteJobCard` (2), `wireSjPhotos` (2), `clientJobCard` (1), `ensureSiteRec` (1), `siteFromClient` (1), `siteFront` (1), `siteHead` (1), `siteNameBar` (1), `siteNameSheet` (1), `siteSumHtml` (1), `sjClientOK` (1), `sjCopy` (1), `sjEffective` (1), `sjPayload` (1), `wireSiteNameBar` (1), `wireSiteSum` (1), `wireSjOwner` (1)
 - **Uses names from 18 files:** `core/helpers.js` (5), `clients/clients.js` (4), `core/sheet.js` (4), `clients/address-book.js` (3), `files/files.js` (3), `owner/owner.js` (3), `core/state.js` (2), `clients/property-info.js` (1), `clients/quick-enquiry.js` (1), `clients/stages-planner.js` (1), `core/tabs-week.js` (1), `files/in-app-files.js` (1), `people/employment-types.js` (1), `photos/photos.js` (1), `safety/training.js` (1), `sites/maps-pins.js` (1), `sites/project-pages.js` (1), `sites/summary.js` (1)
 - **Used by 144 files**
 
@@ -3284,18 +3284,18 @@ PLANS & SPECS
 
 OWNER: SITE PROJECT PAGES
 
-- 725 lines, 32 KB. Declares 7 names, 3 used elsewhere.
+- 723 lines, 32 KB. Declares 7 names, 3 used elsewhere.
 - **Used elsewhere:** `same` (64), `projectSites` (10), `ownerProjects` (1)
-- **Uses names from 48 files:** `core/helpers.js` (10), `sites/job-details.js` (10), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/jobs-desk.js` (3), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `owner/sticky-notes.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `purchasing/delivery-notes.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/book-trades.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/qr-sign-in.js` (1), `sites/site-enquiry-info.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
+- **Uses names from 48 files:** `core/helpers.js` (10), `sites/job-details.js` (9), `photos/photos.js` (6), `core/state.js` (5), `purchasing/materials-receipts.js` (5), `sites/plans-specs.js` (5), `sites/storage.js` (5), `chat/chat.js` (4), `planner/board.js` (4), `sites/job-photos.js` (4), `owner/jobs-desk.js` (3), `owner/owner.js` (3), `planner/programme.js` (3), `safety/site-inductions.js` (3), `sites/rfi.js` (3), `files/files.js` (2), `owner/sticky-notes.js` (2), `purchasing/invoices.js` (2), `safety/custom-forms.js` (2), `sites/building-control.js` (2), `sites/doc-folders.js` (2), `sites/signoff-due.js` (2), `sites/site-diary.js` (2), `sites/site-emergency.js` (2), `sites/site-health.js` (2), `sites/site-hours.js` (2), `sites/snag-quick.js` (2), `sites/stage-signoff.js` (2), `sites/trade-sites.js` (2), `core/tabs-week.js` (1), `drawing/drawing-types.js` (1), `owner/delete-client-site.js` (1), `planner/time-off.js` (1), `purchasing/delivery-notes.js` (1), `safety/cdm-rams.js` (1), `safety/rams-maker.js` (1), `sites/book-trades.js` (1), `sites/drawing-compare.js` (1), `sites/job-pack.js` (1), `sites/job-sheets.js` (1), `sites/maps-pins.js` (1), `sites/photo-plan.js` (1), `sites/qr-sign-in.js` (1), `sites/site-enquiry-info.js` (1), `sites/tiles.js` (1), `survey/door-window-survey.js` (1), `timesheets/non-site-time.js` (1), `timesheets/time.js` (1)
 - **Used by 67 files**
 
 ### `sites/qr-sign-in.js`
 
 QR SITE SIGN-IN: a public page (the user's own Google Sheet + script) for induction and sign in / out by QR code
 
-- 410 lines, 17 KB. Declares 1 names, 1 used elsewhere.
+- 389 lines, 16 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `QRSITE` (6)
-- **Uses names from 12 files:** `core/helpers.js` (5), `core/sheet.js` (4), `safety/site-inductions.js` (4), `photos/photos.js` (2), `sites/job-details.js` (2), `clients/portal.js` (1), `core/state.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `owner/company-details.js` (1), `sites/hs-qr.js` (1), `sites/project-pages.js` (1)
+- **Uses names from 11 files:** `core/helpers.js` (5), `core/sheet.js` (4), `safety/site-inductions.js` (4), `sites/hs-qr.js` (3), `sites/job-details.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `drawing/paving.js` (1), `owner/company-details.js` (1), `photos/photos.js` (1), `sites/project-pages.js` (1)
 - **Used by 6 files**
 
 ### `sites/rfi.js`

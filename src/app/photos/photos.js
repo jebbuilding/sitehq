@@ -172,7 +172,8 @@ function logoImage() {
   return logoImgP;
 }
 /* draws the company logo into a jsPDF doc, fitted inside a box whose top-right corner is (right,top) */
-async function pdfLogo(doc, right, top, maxW, maxH) {
+/* mid: in the middle of its space instead of against the right-hand edge */
+async function pdfLogo(doc, right, top, maxW, maxH, mid) {
   try {
     const b = await getFileBlob(lhLogoId());
     const u = await new Promise((res) => {
@@ -194,7 +195,7 @@ async function pdfLogo(doc, right, top, maxW, maxH) {
     doc.addImage(
       u,
       /^data:image\/jpe?g/.test(u) ? "JPEG" : "PNG",
-      right - w,
+      mid ? right - (maxW + w) / 2 : right - w,
       top + (maxH - h) / 2,
       w,
       h,
