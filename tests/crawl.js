@@ -30,7 +30,7 @@ const SKIP=/delete|remove|sign out|log out|reset|restore|wipe|undo|clear all|fil
  const isClient=mode==='client';
  const tabs=isClient?await p.$$eval('.ptabs button',x=>x.map(t=>[t.dataset.v,t.textContent.trim()])):await p.$$eval('#tabs .tab',x=>x.map(t=>[t.dataset.t,t.textContent.trim()]).filter(t=>t[0]!=='me'&&t[0]!=='__back'));
  console.log(mode,'tabs:',tabs.map(t=>t[1]).join(' | '));
- const goTab=async t=>{if(isClient){await p.click(`.ptabs button[data-v="${t}"]`)}else await p.click(`#tabs .tab[data-t="${t}"]`);await p.waitForTimeout(150);await p.evaluate(()=>document.querySelectorAll('#main details:not(.fltdd)').forEach(d=>d.open=true))};
+ const goTab=async t=>{/* a button that opened James's own page (My timesheet): back to the office first */if(mode==='owner'){const bk=p.locator('#tabs .tab',{hasText:'Team view'});if(await bk.count()&&await bk.first().isVisible()){await bk.first().click();await p.waitForTimeout(200)}}if(isClient){await p.click(`.ptabs button[data-v="${t}"]`)}else await p.click(`#tabs .tab[data-t="${t}"]`);await p.waitForTimeout(150);await p.evaluate(()=>document.querySelectorAll('#main details:not(.fltdd)').forEach(d=>d.open=true))};
  const report={};
  for(const [t,label] of tabs){if(only&&t!==only)continue;cur=label;const e0=errs.length;
    try{await goTab(t)}catch(e){errs.push(label+' :: cannot open tab '+e.message.replace(/\s+/g,' ').slice(0,250));await p.screenshot({path:'crawl-block.png'});continue}

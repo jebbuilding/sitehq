@@ -8,6 +8,7 @@ import { newId } from "../files/outbox.js";
 import { allTeam, crewIds, nameOf } from "../owner/owner.js";
 import { EMP_TYPES } from "../people/employment-types.js";
 import { wcCalc } from "../people/wage-calc.js";
+import { tiuPath } from "../purchasing/trade-invoice-upload.js";
 import { acAllTx, acCatKind, acCatName } from "./acct-data.js";
 import { acRcptParts, acReceipts, acSaveRcpt } from "./acct-receipts.js";
 import { acRcptSheet } from "./acct-review.js";
@@ -395,10 +396,7 @@ function jcView(tabs) {
           if (s.dataset.t === "r") {
             const r = acReceipts().find((x) => x.id === s.dataset.id);
             if (r) await acSaveRcpt(Object.assign({}, r, { site: s.value, multi: false }));
-          } else
-            await S.db
-              .doc("sheets/" + s.dataset.who + "/invoices/" + s.dataset.id)
-              .update({ site: s.value });
+          } else await S.db.doc(tiuPath(s.dataset.who, s.dataset.id)).update({ site: s.value });
           toast("Booked to " + s.value);
           render();
         } catch (e) {

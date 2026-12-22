@@ -20,7 +20,7 @@ const openSam=async p=>{await p.evaluate(()=>{const d=document.querySelector('de
  await p.selectOption('#pp-role-emp1','cis');await p.waitForTimeout(800);
  const r=await p.evaluate(()=>window.__st['sheets/emp1']);
  ok(r.role==='sub'&&r.details&&r.details.empType==='cis','one choice saves both his details (Self-employed CIS) and where he\'s listed');
- ok(/Sam Test is now Self-employed \(CIS\).*Subcontractors/.test(await p.innerText('body')),'it says where he\'s gone: Subcontractors');
+ ok(/Sam Test is now Self-employed \(CIS\).*Self-employed trades/.test(await p.innerText('body')),'it says where he\'s gone: Self-employed trades');
  await p.evaluate(()=>{window.__S.f.prole='sub';window.render()});await p.waitForTimeout(400);
  ok(await p.locator('details[data-id="__pemp1"]').count()===1,'he\'s listed under Subcontractors');
  await openSam(p);await p.selectOption('#pp-role-emp1','employed');await p.waitForTimeout(800);

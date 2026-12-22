@@ -52,11 +52,13 @@ import { TLR } from "../planner/tool-register.js";
 import { invCard, invCisBreak, wireInvoices } from "../purchasing/invoices.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { PAYRUN } from "../purchasing/pay-run.js";
+import { tiuList, tiuOpen } from "../purchasing/trade-invoice-upload.js";
 import { ckiCardHtml, ckiWire } from "../safety/check-items.js";
 import { KINDS, ck } from "../safety/checklists.js";
 import { EQ_DATES, dueSoonCard, eqWarn, openEqDates } from "../safety/expiry-dates.js";
 import { cfbView } from "../safety/form-builder.js";
 import { KPH } from "../safety/kit-photo.js";
+import { cisKeptName, cisSub } from "../sales/cis-returns.js";
 import { dstCardHtml, dstWire } from "../sales/doc-style.js";
 import { lhCard, lhWire } from "../sales/letterhead-setup.js";
 import { tmsCardHtml, tmsWire } from "../sales/terms-setup.js";
@@ -120,8 +122,10 @@ function nameOf(id) {
   if (id && String(id).startsWith("px:")) return String(id).slice(3);
   if (id && String(id).startsWith("off:")) {
     const o = S.offapp.find((x) => "off:" + x.id === id);
-    return (o && o.details && o.details.fullName) || "Trade";
+    return (o && o.details && o.details.fullName) || cisKeptName(id) || "Trade";
   }
+  /* a company or self-employed person on the books with no app access */
+  if (/^(sub|firm)-/.test(id || "")) return cisSub(id).name;
   if (id && id === S.me && S.owner) return (S.myProfile && S.myProfile.name) || bossName();
   return (S.team[id] && S.team[id].name) || S.names[id] || "New employee";
 }
@@ -132,7 +136,8 @@ function allTeam(coll) {
   );
   if (S.owner && S.me && S.mine[coll])
     S.mine[coll].forEach((x) => out.push(Object.assign({ who: S.me }, x)));
-  return out;
+  /* invoices James uploaded for people and companies not on the app */
+  return coll === "invoices" ? out.concat(tiuList()) : out;
 }
 function roleOf(id) {
   if (String(id).startsWith("off:")) {
@@ -951,6 +956,7 @@ function ownerInvoices() {
   $("main").innerHTML =
     `<div class="totals"><div class="tot hi"><div class="n">${all.filter((v) => (v.status || "sent") === "sent").length}</div><div class="l">New, not yet received</div></div>
     <div class="tot"><div class="n">${unpaid.length}</div><div class="l">Not paid yet</div></div>${owed ? `<div class="tot"><div class="n">${gbp(owed)}</div><div class="l">Unpaid total</div></div>${Math.abs(toPay - owed) > 0.005 ? `<div class="tot hi"><div class="n">${gbp(toPay)}</div><div class="l">To pay after CIS</div></div>` : ""}` : ""}</div>
+    <div class="actions"><button type="button" class="btn primary" id="inv-up">📤 Upload a trade's invoice</button></div>
     ${PAYRUN.count() ? `<div class="actions"><button type="button" class="btn primary" id="inv-payrun">💷 Pay run – ${PAYRUN.count()} approved, ${gbp(PAYRUN.total())} to pay</button></div>` : ""}
     <div class="seg" id="if">${[
       ["open", "Not paid"],
@@ -965,7 +971,7 @@ function ownerInvoices() {
       )
       .join("")}</div>
     ${filtHtml}
-    ${list.length ? `<div class="day">${list.map((v) => invCard(v, true, v.who)).join("")}</div>` : '<div class="empty"><strong>No invoices here</strong>Invoices from self-employed workers appear here with the date and time they were sent.</div>'}`;
+    ${list.length ? `<div class="day">${list.map((v) => invCard(v, true, v.who)).join("")}</div>` : '<div class="empty"><strong>No invoices here</strong>Invoices your trades send appear here with the date and time. Got one by email or on paper? Upload it above and link it to them.</div>'}`;
   $("if")
     .querySelectorAll("button")
     .forEach(
@@ -989,6 +995,7 @@ function ownerInvoices() {
       render();
     };
   });
+  $("inv-up").onclick = () => tiuOpen(null, fWho);
   if ($("inv-payrun")) $("inv-payrun").onclick = () => PAYRUN.open();
   if ($("if-clear"))
     $("if-clear").onclick = () => {

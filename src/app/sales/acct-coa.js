@@ -1,12 +1,12 @@
 /* ================= CHART OF ACCOUNTS: the accounts' headings with the numbers an accountant uses, and what's in each ================= */
-import { $, esc, gbp } from "../core/helpers.js";
+import { $, esc, gbp, toast } from "../core/helpers.js";
 import { armDelete, closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { csvSave } from "../files/files.js";
 import { newId } from "../files/outbox.js";
-import { acPeriod } from "./accounts.js";
-import { acCatsAll, acCatsRefresh, acSums } from "./acct-data.js";
+import { acLongDay, acPerKey, acPeriod, acPeriods, acYear } from "./accounts.js";
+import { acCatsAll, acCatsRefresh, acCfg, acSaveCfg, acSums } from "./acct-data.js";
 import { FXA } from "./fixed-assets.js";
 import { sdR2 } from "./sales-calc.js";
 export { coaView };
@@ -185,23 +185,91 @@ async function coaGone(k, gone) {
   else c.heads[k] = Object.assign({}, c.heads[k] || {}, { gone });
   await coaSave(c);
 }
+/* 📅 the year it works from (James, Dec 2026: "with chart of accounts insert my year to year end dates to work from"):
+   his year end, then any of his years, the tax year or his own dates, with the year before beside it */
+function coaYearHtml() {
+  const ye = acCfg().yearEnd;
+  const key = acPerKey();
+  const yrs = Array.from({ length: 7 }, (_, i) => {
+    const [a, b] = acYear(i);
+    return [
+      "ay" + i,
+      `${acLongDay(a)} – ${acLongDay(b)}${i === 0 ? " (this year)" : i === 1 ? " (last year)" : ""}`,
+    ];
+  });
+  const opts = (ye ? yrs : [])
+    .concat(acPeriods().filter(([k]) => !/^ay/.test(k)))
+    .concat([["own", "Pick my own dates…"]]);
+  const [a, b] = acPeriod();
+  return `<section class="card coa-year"><div class="cardbody"><b>📅 Your accounting year</b>
+    <div class="grid2"><label for="coa-ye">Your year ends on (the last day)<input id="coa-ye" type="date" value="${ye ? esc(acYear(0)[1]) : ""}"></label>
+    <label for="coa-per">Show<select id="coa-per">${opts.map(([k, l]) => `<option value="${k}"${k === key ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div>
+    <div class="grid2 coa-own" id="coa-own"${key === "own" ? "" : " hidden"}><label for="coa-from">From<input id="coa-from" type="date" value="${esc(a)}"></label><label for="coa-to">To<input id="coa-to" type="date" value="${esc(b)}"></label></div>
+    <div class="who">${ye ? "Put it in once: every year runs from the day after to that date, here and on the Accounts overview, Suppliers and the year-end pack." : "Not sure? A limited company's is on its last accounts and on Companies House. A sole trader's is usually 5 April."}</div></div></section>`;
+}
+function coaYearWire() {
+  $("coa-ye").onchange = async (e) => {
+    const d = e.target.value;
+    if (!d || +d.slice(0, 4) < 2000) return;
+    try {
+      await acSaveCfg({ yearEnd: d.slice(5) });
+      S.f.acp = "ay0";
+      e.target.blur();
+      toast("Year end saved");
+      render();
+    } catch (er) {
+      toast("Couldn't save. Check your connection.");
+    }
+  };
+  $("coa-per").onchange = (e) => {
+    const [a, b] = acPeriod();
+    S.f.acp = e.target.value;
+    if (S.f.acp === "own") {
+      S.f.acpFrom = a;
+      S.f.acpTo = b;
+    }
+    e.target.blur();
+    render();
+  };
+  ["coa-from", "coa-to"].forEach((id) => {
+    $(id).onchange = () => {
+      const a = $("coa-from").value,
+        b = $("coa-to").value;
+      if (!a || !b || +a.slice(0, 4) < 2000 || +b.slice(0, 4) < 2000) return;
+      if (a > b) return toast("The first date is after the last one");
+      S.f.acpFrom = a;
+      S.f.acpTo = b;
+      $(id).blur();
+      render();
+    };
+  });
+}
 function coaView(tabs) {
   const [from, to, lab] = acPeriod();
   const G = coaRows(from, to);
+  /* the year before, beside one of his years */
+  const pk = /^ay(\d+)$/.exec(acPerKey());
+  const pr = pk ? acYear(+pk[1] + 1) : null;
+  const was = {};
+  if (pr) coaRows(pr[0], pr[1]).forEach((x) => x.rows.forEach((r) => (was[r.k] = r.v)));
+  const money = (v, cls) =>
+    `<td class="coa-v ${cls || ""}${v < 0 ? " neg" : ""}">${v ? gbp(v) : "–"}</td>`;
   $("main").innerHTML = `<div class="ac-page coa">${tabs}
     <div class="who">Every heading your bank lines and receipts go into, with the account number your accountant uses. ${esc(lab)}. Tap ✏️ to rename or renumber one, or delete it – lines already in a deleted heading stay there and still count.</div>
+    ${coaYearHtml()}
     <div class="actions"><button type="button" class="btn primary" id="coa-add">+ Add a heading</button><button type="button" class="btn" id="coa-csv">⬇ Spreadsheet for the accountant</button></div>
     ${G.map(
       (x) =>
-        `<div class="flabel">${esc(x.g)}</div><div class="tablewrap"><table class="coa-tbl"><tbody>${x.rows
+        `<div class="flabel">${esc(x.g)}</div><div class="tablewrap"><table class="coa-tbl">${pr ? `<thead><tr><th></th><th></th><th class="coa-v">Year to ${esc(acLongDay(to))}</th><th class="coa-v">Year to ${esc(acLongDay(pr[1]))}</th><th></th></tr></thead>` : ""}<tbody>${x.rows
           .map(
             (r) =>
-              `<tr${r.gone ? ' class="coa-gone"' : ""}><td class="coa-n">${esc(r.num)}</td><td>${esc(r.name)}${r.gone ? ' <span class="tag">Deleted</span>' : ""}</td><td class="coa-v${r.v < 0 ? " neg" : ""}">${r.v ? gbp(r.v) : "–"}</td><td class="coa-b">${r.gone ? `<button type="button" class="pillbtn coa-back" data-k="${esc(r.k)}">↩ Bring back</button>` : `<button type="button" class="pillbtn coa-ed" data-k="${esc(r.k)}" aria-label="Change ${esc(r.name)}">✏️</button>`}</td></tr>`,
+              `<tr${r.gone ? ' class="coa-gone"' : ""}><td class="coa-n">${esc(r.num)}</td><td>${esc(r.name)}${r.gone ? ' <span class="tag">Deleted</span>' : ""}</td>${money(r.v)}${pr ? money(was[r.k] || 0, "coa-was") : ""}<td class="coa-b">${r.gone ? `<button type="button" class="pillbtn coa-back" data-k="${esc(r.k)}">↩ Bring back</button>` : `<button type="button" class="pillbtn coa-ed" data-k="${esc(r.k)}" aria-label="Change ${esc(r.name)}">✏️</button>`}</td></tr>`,
           )
           .join(
             "",
-          )}</tbody><tfoot><tr><td></td><td>Total</td><td class="coa-v">${gbp(sdR2(x.rows.reduce((a, r) => a + r.v, 0)))}</td><td></td></tr></tfoot></table></div>`,
+          )}</tbody><tfoot><tr><td></td><td>Total</td><td class="coa-v">${gbp(sdR2(x.rows.reduce((a, r) => a + r.v, 0)))}</td>${pr ? `<td class="coa-v coa-was">${gbp(sdR2(x.rows.reduce((a, r) => a + (was[r.k] || 0), 0)))}</td>` : ""}<td></td></tr></tfoot></table></div>`,
     ).join("")}</div>`;
+  coaYearWire();
   $("coa-add").onclick = () => coaOpen("");
   document
     .querySelectorAll("#main .coa-ed")
@@ -211,9 +279,15 @@ function coaView(tabs) {
     .forEach((b) => (b.onclick = () => coaGone(b.dataset.k, false)));
   $("coa-csv").onclick = () =>
     csvSave(`Chart of accounts ${from} to ${to}.csv`, [
-      ["Account", "Name", "Group", "Amount (in + / out −)"],
+      ["Account", "Name", "Group", `${from} to ${to} (in + / out −)`].concat(
+        pr ? [`${pr[0]} to ${pr[1]}`] : [],
+      ),
       ...G.flatMap((x) =>
-        x.rows.map((r) => [r.num, r.name + (r.gone ? " (deleted)" : ""), x.g, r.v.toFixed(2)]),
+        x.rows.map((r) =>
+          [r.num, r.name + (r.gone ? " (deleted)" : ""), x.g, r.v.toFixed(2)].concat(
+            pr ? [(was[r.k] || 0).toFixed(2)] : [],
+          ),
+        ),
       ),
     ]);
 }

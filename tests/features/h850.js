@@ -15,7 +15,9 @@ const html='<!doctype html><html><head><meta charset=utf8><meta name=viewport co
 (async()=>{const b=await chromium.launch();
  try{
  const mk=async(geo)=>{const o={viewport:{width:390,height:844},deviceScaleFactor:2};if(geo)Object.assign(o,{geolocation:geo,permissions:['geolocation']});
-  const ctx=await b.newContext(o);ctx.setDefaultTimeout(8000);
+  const ctx=await b.newContext(o);
+  /* always mid-morning: signing out after the 16:30 finish asks about different hours */
+  await ctx.addInitScript(()=>{const R=Date,d=new R();d.setHours(10,0,0,0);const off=d-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};});ctx.setDefaultTimeout(8000);
   await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.tradelook','true');localStorage.setItem('jeb.newlook','true');localStorage.setItem('jeb.instLater','true')}catch(e){}});
   await ctx.route(/^https?:\/\//,r=>r.request().url().startsWith('https://sitehq.test/')?r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html}):r.abort());
   const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.message);bad++;});await p.goto('https://sitehq.test/#in=s2');await p.waitForSelector('.sqi');return p;};

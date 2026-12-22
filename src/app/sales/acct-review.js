@@ -4,6 +4,7 @@ import { closeForm } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { blobUrl } from "../files/files.js";
+import { openFile } from "../files/in-app-files.js";
 import { AC_CATS, acAllTx, acCatKind, acUpdateTx } from "./acct-data.js";
 import {
   acAddRcpts,
@@ -13,6 +14,7 @@ import {
   acRcptParts,
   acReceipts,
   acSaveRcpt,
+  acTradeRcptOpen,
   acTradeRcptsHtml,
 } from "./acct-receipts.js";
 import { cisSubList } from "./cis-returns.js";
@@ -185,6 +187,17 @@ function acRcptView(tabs) {
       }),
   );
   document
+    .querySelectorAll("#main .acv-tro")
+    .forEach((x) => (x.onclick = () => acTradeRcptOpen(x.dataset.k)));
+  if (sel && sel.assetId)
+    document
+      .querySelectorAll("#main .acv-full")
+      .forEach(
+        (x) =>
+          (x.onclick = () =>
+            openFile(sel.assetId, sel.supplier || "Receipt", sel.ctype || "image/jpeg")),
+      );
+  document
     .querySelectorAll("#main .ac-trf")
     .forEach((x) => (x.onclick = () => acFileTradeRc(x.dataset.k)));
   /* 🗑 a trade's receipt that isn't wanted (sent twice, the wrong photo…): two taps, then it's in Deleted items */
@@ -238,8 +251,8 @@ function acvDocHtml(r) {
   const pdf = /pdf/.test(r.ctype || "");
   const tf = `transform:rotate(${ACV.rot}deg) scale(${ACV.zoom})`;
   return `<section class="acv-doc" aria-label="The receipt">
-    <div class="acv-tools">${pdf ? "" : `<button type="button" class="pillbtn" id="acv-zo" aria-label="Zoom out">➖ Zoom out</button><button type="button" class="pillbtn" id="acv-zi" aria-label="Zoom in">➕ Zoom in</button><button type="button" class="pillbtn" id="acv-rl" aria-label="Rotate left">↺ Rotate</button><button type="button" class="pillbtn" id="acv-rr" aria-label="Rotate right">↻ Rotate</button><button type="button" class="pillbtn" id="acv-rs">Reset</button>`}${r.assetId ? `<a class="pillbtn" href="${esc(blobUrl(r.assetId))}" target="_blank" rel="noopener">↗ Open</a>` : ""}</div>
-    <div class="acv-view">${r.assetId ? (pdf ? `<iframe class="acv-pdf" src="${esc(blobUrl(r.assetId))}" title="The bill (PDF)"></iframe>` : `<img src="${esc(blobUrl(r.assetId))}" alt="The receipt" style="${tf}">`) : `<div class="empty"><strong>No picture</strong>This one was typed in.</div>`}</div>
+    <div class="acv-tools">${pdf ? "" : `<button type="button" class="pillbtn" id="acv-zo" aria-label="Zoom out">➖ Zoom out</button><button type="button" class="pillbtn" id="acv-zi" aria-label="Zoom in">➕ Zoom in</button><button type="button" class="pillbtn" id="acv-rl" aria-label="Rotate left">↺ Rotate</button><button type="button" class="pillbtn" id="acv-rr" aria-label="Rotate right">↻ Rotate</button><button type="button" class="pillbtn" id="acv-rs">Reset</button>`}${r.assetId ? `<a class="pillbtn" href="${esc(blobUrl(r.assetId))}" target="_blank" rel="noopener">↗ Open</a><button type="button" class="pillbtn acv-full">⤢ Full screen</button>` : ""}</div>
+    <div class="acv-view">${r.assetId ? (pdf ? `<iframe class="acv-pdf" src="${esc(blobUrl(r.assetId))}" title="The bill (PDF)"></iframe>` : `<img src="${esc(blobUrl(r.assetId))}" alt="The receipt – tap for full screen" class="acv-full acv-tap" style="${tf}">`) : `<div class="empty"><strong>No picture</strong>This one was typed in.</div>`}</div>
   </section>`;
 }
 /* the details on the right */

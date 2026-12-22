@@ -4,6 +4,7 @@ import { closeForm, showErr } from "../core/sheet.js";
 import { S, ownerMode } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { coData } from "../owner/company-details.js";
+import { cisKeep } from "../sales/cis-returns.js";
 export { canInvite, inviteBoxHtml, invitePerson, inviteTicked };
 /* Part of "Add a trade not on the app" (people/personal-details.js). When the platform can invite people
    (S.invites, our own hosting only), the form shows "Invite them to the app". Saving with it ticked asks the
@@ -74,6 +75,7 @@ async function invitePerson(out, rec, role, roleCompany) {
   // made, so it does not go to Deleted items.
   if (rec)
     try {
+      if (r && r.id) await cisKeep("off:" + rec.id, r.id);
       await S.rawDb.doc("offapp/" + rec.id).delete();
     } catch (e) {}
   closeForm();

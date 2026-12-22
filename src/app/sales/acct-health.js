@@ -90,7 +90,7 @@ function ahcItems(all) {
     window.scrollTo(0, 0);
   };
   add(
-    cisSubList().filter((s) => !s.verifiedOn).length,
+    cisSubList().filter((s) => !s.verifiedOn && s.working !== false).length,
     "CIS subcontractor not verified with HMRC",
     "CIS subcontractors not verified with HMRC",
     cisGo("subs"),

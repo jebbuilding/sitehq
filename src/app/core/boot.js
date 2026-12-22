@@ -307,6 +307,7 @@ initOpening();
         S.rfqs = all.filter((t) => t.kind === "rfq");
         S.valuations = all.filter((t) => t.kind === "valuation");
         S.firms = all.filter((t) => t.kind === "firm");
+        S.tradeInvs = all.filter((t) => t.kind === "tradeinv");
         S.bizBook = all.filter((t) => t.kind === "bizbook");
         S.audit = all.filter((t) => t.kind === "audit");
         S.bin = all.filter((t) => t.kind === "bin");

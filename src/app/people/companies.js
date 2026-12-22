@@ -7,13 +7,18 @@ import { render } from "../core/tabs-week.js";
 import { uploadFile } from "../files/files.js";
 import { openFile } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
-import { nameOf, teamIds } from "../owner/owner.js";
+import { allTeam, nameOf, teamIds } from "../owner/owner.js";
+import { canInvite } from "./invite.js";
 import { openDetails } from "./personal-details.js";
+import { ppShow } from "./profile-photos.js";
 import { isInv } from "../purchasing/materials-receipts.js";
+import { tiuOpen } from "../purchasing/trade-invoice-upload.js";
 import { daysTo } from "../safety/expiry-dates.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { shrinkImage } from "../safety/training.js";
+import { cisEditSub, cisKeep, cisOwnSubs, cisSub } from "../sales/cis-returns.js";
 import { empTypeOf } from "../sites/job-details.js";
+import { dlgEsc } from "../survey/glass-colours.js";
 export { cmpDueItems, cmpEdit, cmpFirms, cmpPage, cmpPeople, cmpPerson };
 /* 🏢 on the team page. Companies James adds (todos/firm-*, owner-only): name, trades, contact, phone, email, address,
    website, company, VAT and UTR numbers, CIS (gross, 20% or 30%), public and employer's liability insurance with the
@@ -54,7 +59,7 @@ function cmpExpTag(d) {
 function cmpPeople() {
   const since = iso(addDays(new Date(), -30));
   const app = teamIds()
-    .filter((id) => ["selfemp", "company", "agency"].includes(empTypeOf(id)))
+    .filter((id) => ["cis", "selfemp", "company", "agency"].includes(empTypeOf(id)))
     .map((id) => {
       const d = (S.team[id] && S.team[id].details) || {};
       const last =
@@ -75,10 +80,27 @@ function cmpPeople() {
       onApp: false,
       now: !!o.working,
     }));
-  return app.concat(off);
+  /* self-employed people and companies registered for CIS with no app access (sales/cis-returns.js) */
+  const reg = cisOwnSubs().map((s) => ({
+    key: s.id,
+    sub: s,
+    name: s.name || "Trade",
+    d: {
+      tradingName: s.trading || "",
+      trade: s.trade || "",
+      mobile: s.phone || "",
+      email: s.email || "",
+      utr: s.utr || "",
+      plExpiry: s.plExpiry || "",
+    },
+    onApp: false,
+    now: s.working !== false,
+  }));
+  return app.concat(off, reg);
 }
 /* the Companies page (kind "firms") or the Self-employed trades page (kind "self") */
 function cmpPage(kind) {
+  S.f.ppOne = "";
   const f = S.f.cmpf || "all";
   const q = cmpNorm(S.f.cmpq || "");
   const firms = cmpFirms();
@@ -102,17 +124,20 @@ function cmpPage(kind) {
       exp: fm.plExpiry,
     };
   });
-  const rowsP = people
-    .filter((p) => !firmOf(p))
-    .map((p) => ({
-      t: "person",
-      p,
-      now: p.now,
-      name: p.d.tradingName || p.name,
-      trade: p.d.trade || "",
-      exp: p.d.plExpiry,
-    }));
-  let rows = kind === "firms" ? rowsF : rowsP;
+  const isCo = (p) => !!p.sub && p.sub.type === "company";
+  const rowP = (co) =>
+    people
+      .filter((p) => !firmOf(p) && isCo(p) === co)
+      .map((p) => ({
+        t: "person",
+        p,
+        now: p.now,
+        name: p.d.tradingName || p.name,
+        trade: p.d.trade || "",
+        exp: p.d.plExpiry,
+      }));
+  const all = kind === "firms" ? rowsF.concat(rowP(true)) : rowP(false);
+  let rows = all;
   if (f === "now") rows = rows.filter((r) => r.now);
   if (f === "not") rows = rows.filter((r) => !r.now);
   if (q)
@@ -126,12 +151,12 @@ function cmpPage(kind) {
       ).includes(q),
     );
   rows.sort((a, b) => (b.now ? 1 : 0) - (a.now ? 1 : 0) || a.name.localeCompare(b.name));
-  const nNow = (kind === "firms" ? rowsF : rowsP).filter((r) => r.now).length;
+  const nNow = all.filter((r) => r.now).length;
   const warn2 = rows.filter((r) => r.exp && daysTo(r.exp) <= 30).length;
   $("main").innerHTML = `<div class="cmp">
-    <div class="who">${kind === "firms" ? "Every company that comes in to work: contacts, numbers, CIS, insurance and certificates. Their people show under them." : "Every self-employed trade, on the app or not. Those on the app keep their own business details up to date in My details; you can fill them in or check them too."}</div>
+    <div class="who">${kind === "firms" ? "Every company that comes in to work: contacts, numbers, CIS, insurance and certificates. Their people show under them. They don't get access to the app. Set CIS on a company and it goes on your CIS returns." : "Every self-employed trade, on the app or not. Those on the app keep their own business details up to date in My details; you can fill them in or check them too. Anyone else you can register just for your records and CIS returns, with no access to the app."}</div>
     ${warn2 ? `<div class="notice warn">⚠ ${warn2} with insurance that has run out or runs out within 30 days – ask them for the new certificate.</div>` : ""}
-    <div class="actions">${kind === "firms" ? `<button type="button" class="btn primary" id="cmp-add">+ Add a company</button>` : `<button type="button" class="btn primary" id="cmp-addp">+ Add a self-employed trade not on the app</button>`}</div>
+    <div class="actions">${kind === "firms" ? `<button type="button" class="btn primary" id="cmp-add">+ Add a company (no app access)</button>` : `<button type="button" class="btn primary" id="cmp-addself">+ Add a self-employed person (no app access)</button><button type="button" class="btn" id="cmp-addp">${canInvite() ? "+ Add with full details or invite to the app" : "+ Add with full details"}</button>`}</div>
     <div class="cmp-top"><div class="seg" id="cmp-f">${[
       ["all", "Everyone"],
       ["now", `Working for us now (${nNow})`],
@@ -149,12 +174,13 @@ function cmpPage(kind) {
         .map((r) =>
           r.t === "firm"
             ? `<div class="cmp-row"><button type="button" class="cmp-open" data-firm="${esc(r.fm.id)}"><span><b>${esc(r.fm.name)}</b> <span class="who">${esc(r.trade)}</span><br><span class="tag ${r.now ? "ok" : ""}">${r.now ? "Working for us now" : "Not at the moment"}</span> ${cmpExpTag(r.exp)}${r.fm.cis ? ` <span class="who">CIS: ${esc(CMP_CIS[r.fm.cis] || "")}</span>` : ""}</span><span aria-hidden="true">›</span></button>${r.ppl.length ? `<div class="cmp-ppl">${r.ppl.map((p) => `<button type="button" class="linkbtn cmp-person" data-k="${esc(p.key)}">👷 ${esc(p.name)}${p.onApp ? "" : " (not on the app)"}</button>`).join("")}</div>` : ""}</div>`
-            : `<div class="cmp-row"><button type="button" class="cmp-person" data-k="${esc(r.p.key)}"><span><b>${esc(r.name)}</b>${r.p.d.tradingName && r.p.d.tradingName !== r.p.name ? ` <span class="who">(${esc(r.p.name)})</span>` : ""} <span class="who">${esc(r.trade)} · ${r.p.onApp ? "on the app" : "not on the app"}</span><br><span class="tag ${r.now ? "ok" : ""}">${r.now ? "Working for us now" : "Not at the moment"}</span>${r.p.last ? ` <span class="who">last on site ${esc(shortDay(r.p.last))}</span>` : ""} ${cmpExpTag(r.exp)}${r.p.d.plInsurer || r.p.d.plExpiry ? "" : ' <span class="who">no insurance details yet</span>'}</span><span aria-hidden="true">›</span></button></div>`,
+            : `<div class="cmp-row"><button type="button" class="cmp-person" data-k="${esc(r.p.key)}"><span><b>${esc(r.name)}</b>${r.p.d.tradingName && r.p.d.tradingName !== r.p.name ? ` <span class="who">(${esc(r.p.name)})</span>` : ""} <span class="who">${esc(r.trade)} · ${r.p.onApp ? "on the app" : "no app access"}</span><br><span class="tag ${r.now ? "ok" : ""}">${r.now ? "Working for us now" : "Not at the moment"}</span>${r.p.last ? ` <span class="who">last on site ${esc(shortDay(r.p.last))}</span>` : ""} ${cmpExpTag(r.exp)}${r.p.d.plInsurer || r.p.d.plExpiry ? "" : ' <span class="who">no insurance details yet</span>'}</span><span aria-hidden="true">›</span></button></div>`,
         )
         .join("") ||
       `<div class="nothing">${q || f !== "all" ? "Nobody matches." : "Nobody yet. Add the companies that come in to work, and self-employed trades fill in their own details on the app."}</div>`
     }</div>`;
   if ($("cmp-add")) $("cmp-add").onclick = () => cmpEdit(null);
+  if ($("cmp-addself")) $("cmp-addself").onclick = () => cisEditSub(null, "sole");
   if ($("cmp-addp")) $("cmp-addp").onclick = () => openDetails({ off: true });
   $("cmp-f")
     .querySelectorAll("button")
@@ -184,14 +210,15 @@ function cmpPage(kind) {
     (b) =>
       (b.onclick = () => {
         const p = people.find((x) => x.key === b.dataset.k);
-        if (p) cmpPerson(p);
+        if (p && p.sub) cisEditSub(p.sub);
+        else if (p) cmpPerson(p);
       }),
   );
 }
 let cmpTimer = null;
 /* one self-employed person: their business details, and whether they're working for us now */
 function cmpInvCount(id) {
-  return (((S.data || {}).invoices || {})[id] || []).filter(isInv).length;
+  return allTeam("invoices").filter((v) => v.who === id && isInv(v)).length;
 }
 function cmpPerson(p) {
   const d = p.d;
@@ -203,8 +230,9 @@ function cmpPerson(p) {
     <div class="details">${row("Mobile", d.mobile)}${row("Email", d.email)}${row("Company it's under", d.company)}${row("Company number", d.companyNo)}${row("VAT number", d.vatNo)}${row("UTR", d.utr)}${row("Public liability", [d.plInsurer, d.plCover].filter(Boolean).join(", "))}${row("Insurance runs out", d.plExpiry ? ukDate(d.plExpiry) : "")}${row("Qualifications and schemes", d.accred)}${row("Day rate", d.dayRate ? "£" + d.dayRate : "")}${row("CSCS", d.cscs)}</div>
     ${cmpExpTag(d.plExpiry)}
     ${p.onApp ? `<div class="who">${p.now ? `Working for us now – last on site ${esc(shortDay(p.last))}.` : `Not working for us at the moment${p.last ? " – last on site " + esc(shortDay(p.last)) : ""}.`}</div>` : `<label class="inl"><input type="checkbox" id="cmp-now"${p.now ? " checked" : ""}> Working for us now</label>`}
-    <div class="dimbtns">${p.onApp && cmpInvCount(p.id) ? `<button type="button" class="btn cmp-inv">🧾 Their invoices (${cmpInvCount(p.id)})</button>` : ""}<button type="button" class="btn primary cmp-ed">✎ Fill in or change the details</button><button type="button" class="btn cmp-x">Close</button></div></div>`;
+    <div class="dimbtns">${cmpInvCount(p.id || p.key) ? `<button type="button" class="btn cmp-inv">🧾 Their invoices (${cmpInvCount(p.id || p.key)})</button>` : ""}${p.onApp ? `<button type="button" class="btn cmp-card">👤 Everything about them</button>` : ""}<button type="button" class="btn cmp-upinv">📤 Upload their invoice</button>${p.rec ? `<button type="button" class="btn cmp-cis">💷 CIS details</button>` : ""}<button type="button" class="btn primary cmp-ed">✎ Fill in or change the details</button><button type="button" class="btn cmp-x">Close</button></div></div>`;
   document.body.appendChild(d2);
+  dlgEsc(d2);
   d2.querySelector(".cmp-x").onclick = async () => {
     if ($("cmp-now") && !!$("cmp-now").checked !== p.now)
       try {
@@ -219,9 +247,23 @@ function cmpPerson(p) {
       d2.remove();
       S.otab = "invoices";
       S.f.inv = "all";
-      S.f.invWho = p.id;
+      S.f.invWho = p.id || p.key;
       render();
       window.scrollTo(0, 0);
+    };
+  if (d2.querySelector(".cmp-card"))
+    d2.querySelector(".cmp-card").onclick = () => {
+      d2.remove();
+      ppShow(p.id);
+    };
+  d2.querySelector(".cmp-upinv").onclick = () => {
+    d2.remove();
+    tiuOpen(null, p.id || p.key);
+  };
+  if (d2.querySelector(".cmp-cis"))
+    d2.querySelector(".cmp-cis").onclick = () => {
+      d2.remove();
+      cisEditSub(cisSub(p.key));
     };
   d2.querySelector(".cmp-ed").onclick = () => {
     d2.remove();
@@ -387,6 +429,7 @@ function cmpEdit(fm0) {
   };
   if ($("f-del"))
     armDelete(async () => {
+      await cisKeep(fm0.id);
       await S.db.doc("todos/" + fm0.id).delete();
       S.firms = (S.firms || []).filter((x) => x.id !== fm0.id);
       render();
@@ -412,7 +455,7 @@ function cmpDueItems() {
         what: `Insurance runs out: ${p.d.tradingName || p.name}`,
         date: p.d.plExpiry,
         n: daysTo(p.d.plExpiry),
-        go: () => cmpPerson(p),
+        go: () => (p.sub ? cisEditSub(p.sub) : cmpPerson(p)),
       }),
     );
   return out;

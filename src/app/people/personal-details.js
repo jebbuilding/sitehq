@@ -11,6 +11,7 @@ import { nameOf } from "../owner/owner.js";
 import { EMP_TYPES } from "./employment-types.js";
 import { canInvite, inviteBoxHtml, invitePerson, inviteTicked } from "./invite.js";
 import { autoClearPrompts, markPrompt, promptsOf } from "./reminders.js";
+import { cisKeep } from "../sales/cis-returns.js";
 export { DET_SECTIONS, detailsDone, meBtn, meInfo, myDetails, openDetails, renderDetailsNeeded };
 const DET_SECTIONS = [
   [
@@ -244,6 +245,7 @@ function openDetails(target) {
               details: out,
               role: $("dt-role").value,
               roleCompany: $("dt-rco").value.trim(),
+              ...((target.rec || {}).working == null ? {} : { working: target.rec.working }),
               created: (target.rec || {}).created || Date.now(),
               updated: Date.now(),
             });
@@ -308,7 +310,10 @@ function openDetails(target) {
     forOther ? "dt-fullName" : "dt-dob",
   );
   if (target && target.off && target.rec)
-    armDelete(() => S.db.doc("offapp/" + target.rec.id).delete());
+    armDelete(async () => {
+      await cisKeep("off:" + target.rec.id);
+      await S.db.doc("offapp/" + target.rec.id).delete();
+    });
 }
 function renderDetailsNeeded() {
   $("h1").textContent = "Your details";

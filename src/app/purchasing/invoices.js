@@ -10,14 +10,24 @@ import { openFile } from "../files/in-app-files.js";
 import { newId, submitJob } from "../files/outbox.js";
 import { coData } from "../owner/company-details.js";
 import { nameOf } from "../owner/owner.js";
-import { cmpPeople, cmpPerson } from "../people/companies.js";
+import { cmpEdit, cmpFirms, cmpPeople, cmpPerson } from "../people/companies.js";
 import { myDetails, openDetails } from "../people/personal-details.js";
 import { isInv } from "./materials-receipts.js";
+import { tiuOpen, tiuPath } from "./trade-invoice-upload.js";
 import { shrinkImage } from "../safety/training.js";
-import { cisPayAfter, cisRateOf, cisSubList } from "../sales/cis-returns.js";
+import { cisEditSub, cisIs, cisPayAfter, cisRateOf, cisSub } from "../sales/cis-returns.js";
 import { sdR2 } from "../sales/sales-calc.js";
 import { siteLabel } from "../sites/job-details.js";
-export { empInvoices, invCard, invCisBreak, invDetail, invRcVat, openInvoice, wireInvoices };
+export {
+  empInvoices,
+  invCard,
+  invCisBreak,
+  invDetail,
+  invRcVat,
+  invVatNo,
+  openInvoice,
+  wireInvoices,
+};
 const INV_ST = {
   sent: ["Sent", "day"],
   received: ["Received", ""],
@@ -39,8 +49,7 @@ const INV_FLOW = [
    much to pay them" – an invoice counts as CIS when the trade sent it as CIS or James has them as a CIS subbie
    (sales/cis-returns.js cisSubList), and the invoice's page has 🏛️ Deductions: the total, less VAT and materials, the
    labour, the CIS taken off at their rate, and what to pay them. */
-const invIsCis = (v, who) =>
-  !!v && +v.amount > 0 && (!!v.cis || cisSubList().some((x) => x.id === who));
+const invIsCis = (v, who) => !!v && +v.amount > 0 && (!!v.cis || cisIs(who));
 function invCisBreak(v, who) {
   if (!invIsCis(v, who)) return null;
   const amt = +v.amount || 0,
@@ -72,17 +81,19 @@ function invCisLine(v, who) {
   if (!invIsCis(v, who)) return "";
   const pay = cisPayAfter(who, v.amount, v.vat, v.mat);
   const ded = sdR2((+v.amount || 0) - pay);
-  const d = (S.team && S.team[who] && S.team[who].details) || {};
-  const rc = d.vatNo && !(+v.vat > 0) ? invRcVat(v) : 0;
+  const rc = invVatNo(who) && !(+v.vat > 0) ? invRcVat(v) : 0;
   return `<div class="sub inv-cis">🏛️ CIS: pay <b>${gbp(pay)}</b>${ded > 0 ? `, keep ${gbp(ded)} for HMRC (${esc(cisRateOf(who))}% of ${gbp(sdR2((+v.amount || 0) - (+v.vat || 0) - (+v.mat || 0)))} labour)` : " – no CIS to take off"}${rc ? ` · reverse charge VAT ${gbp(rc)} goes on your VAT return (in and back out)` : ""}</div>`;
 }
 /* the reverse charge VAT on a VAT-registered CIS subbie's invoice: 20% of what they charged (they don't add VAT) */
+/* their VAT number, on the app or not */
+const invVatNo = (who) =>
+  S.team && S.team[who] ? (S.team[who].details || {}).vatNo || "" : cisSub(who).vatNo || "";
 const invRcVat = (v) => sdR2(((+v.amount || 0) - (+v.vat || 0)) * 0.2);
 function invCard(v, owner, who) {
   const st = INV_ST[v.status || "sent"] || INV_ST.sent;
   return `<div class="entry inv" data-i="${esc(v.id)}" data-w="${esc(who || "")}"><div class="main">
     <div class="job"><span class="tag ${st[1]}">${st[0]}</span>Invoice ${esc(v.number || "")}${owner ? ` ${invWhoBtn(who)}` : ""}</div>
-    <div class="sub">Sent ${stamp(v.sentAt)}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? ` (arrived ${stamp(v.deliveredAt)}, no signal when sent)` : ""}${v.invDate ? ` · dated ${shortDay(v.invDate)}` : ""}${v.from && v.to ? ` · work ${shortDay(v.from)} – ${shortDay(v.to)}` : ""}${v.site ? ` · ${esc(siteLabel(v.site))}` : ""}</div>
+    <div class="sub">${v.byOwner ? "Uploaded" + (owner ? " by you" : " by " + esc(bossFirst())) : "Sent"} ${stamp(v.sentAt)}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? ` (arrived ${stamp(v.deliveredAt)}, no signal when sent)` : ""}${v.invDate ? ` · dated ${shortDay(v.invDate)}` : ""}${v.from && v.to ? ` · work ${shortDay(v.from)} – ${shortDay(v.to)}` : ""}${v.site ? ` · ${esc(siteLabel(v.site))}` : ""}</div>
     ${v.status === "paid" && v.paidAt ? `<div class="sub">Paid ${stamp(v.paidAt)}</div>` : ""}${v.status !== "paid" && v.payRun ? `<div class="sub">💷 In the pay run for ${esc(shortDay(v.payRun))}</div>` : ""}
     ${v.notes ? `<div class="sub">${esc(v.notes)}</div>` : ""}
     ${owner ? invCisLine(v, who) : ""}
@@ -95,9 +106,13 @@ function invWhoBtn(who) {
   return `<button type="button" class="inv-who" data-w="${esc(who || "")}" aria-label="Open ${esc(nameOf(who))}'s page">👤 ${esc(nameOf(who))} ›</button>`;
 }
 function invOpenPerson(who) {
-  const p = cmpPeople().find((x) => x.id === who);
+  const p = cmpPeople().find((x) => (x.id || x.key) === who);
+  const fm = cmpFirms().find((x) => x.id === who);
   if ($("sheet") && !$("sheet").hidden) closeForm();
-  if (p) cmpPerson(p);
+  if (fm) cmpEdit(fm);
+  else if (p && p.sub) cisEditSub(p.sub);
+  else if (p) cmpPerson(p);
+  else if (!S.team[who]) toast(nameOf(who) + " isn't on your books any more");
   else openDetails({ id: who });
 }
 function invWireWho(root) {
@@ -155,11 +170,11 @@ function invDetail(v, owner, who) {
     }
     <div class="flabel">Details</div>
     <div class="details">${row("Invoice number", esc(v.number || ""))}${row("Amount", v.amount ? gbp(v.amount) : "")}${row("Invoice date", v.invDate ? esc(shortDay(v.invDate)) : "")}${row("Work period", v.from && v.to ? esc(shortDay(v.from) + " – " + shortDay(v.to)) : "")}${row("Site", esc(siteLabel(v.site) || ""))}
-      ${row("Sent", esc(stamp(v.sentAt)))}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? row("Arrived", esc(stamp(v.deliveredAt)) + " (no signal when sent)") : ""}${row("Received", v.receivedAt ? esc(stamp(v.receivedAt)) : "")}${row("Approved", v.approvedAt ? esc(stamp(v.approvedAt)) : "")}
+      ${row(v.byOwner ? "Uploaded by " + (owner ? "you" : bossFirst()) : "Sent", esc(stamp(v.sentAt)))}${v.deliveredAt && v.deliveredAt - v.sentAt > 600000 ? row("Arrived", esc(stamp(v.deliveredAt)) + " (no signal when sent)") : ""}${row("Received", v.receivedAt ? esc(stamp(v.receivedAt)) : "")}${row("Approved", v.approvedAt ? esc(stamp(v.approvedAt)) : "")}
       ${row("Paid", v.paidAt ? esc(v.paidOn ? shortDay(v.paidOn) : stamp(v.paidAt)) : "")}${row("Payment ref", esc(v.paidRef || ""))}${row("Their notes", esc(v.notes || ""))}</div>
     <div class="flabel">The invoice</div>
     ${img ? `<button type="button" class="invimg" id="iv-img"><img src="${blobUrl(v.assetId)}" alt="Invoice ${esc(v.number || "")}"></button>` : ""}
-    <div class="actions"><button type="button" class="btn" id="iv-file">📄 Open ${esc(v.fileName || "file")}</button></div>
+    <div class="actions"><button type="button" class="btn" id="iv-file">📄 Open ${esc(v.fileName || "file")}</button>${owner && v.byOwner ? `<button type="button" class="btn" id="iv-change">✎ Change or delete</button>` : ""}</div>
     <div class="formactions"><span></span><span><button type="button" class="btn" id="f-cancel">Close</button></span></div>`,
     null,
   );
@@ -168,9 +183,10 @@ function invDetail(v, owner, who) {
   if ($("iv-img"))
     $("iv-img").onclick = () => openFile(v.assetId, v.fileName || "invoice", v.contentType);
   if (!owner) return;
+  if ($("iv-change")) $("iv-change").onclick = () => tiuOpen(Object.assign({}, v, { who }));
   const save = async (patch, msg) => {
     try {
-      await S.db.doc("sheets/" + who + "/invoices/" + v.id).update(patch);
+      await S.db.doc(tiuPath(who, v.id)).update(patch);
       Object.assign(v, patch);
       toast(msg);
       render();

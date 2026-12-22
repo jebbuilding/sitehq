@@ -1,9 +1,10 @@
 /* ================= ACCOUNTS RECEIPTS: snap a receipt, Claude reads it, it's matched to the bank payment ================= */
-import { addDays, esc, gbp, iso, parse, shortDay, toast } from "../core/helpers.js";
+import { $, addDays, esc, gbp, iso, parse, shortDay, stamp, toast } from "../core/helpers.js";
+import { closeForm, openSheet } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { blobUrl, uploadFile } from "../files/files.js";
-import { getFileBlob, loadPdfJs } from "../files/in-app-files.js";
+import { getFileBlob, loadPdfJs, openFile } from "../files/in-app-files.js";
 import { newId } from "../files/outbox.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { shrinkImage } from "../safety/training.js";
@@ -11,6 +12,7 @@ import { AC_CATS, acAllTx, acUpdateTx } from "./acct-data.js";
 import { acRcptSheet } from "./acct-review.js";
 import { rcsLearn } from "./receipt-smarts.js";
 import { sdR2 } from "./sales-calc.js";
+import { siteFull } from "../sites/job-details.js";
 export {
   acAddRcpts,
   acFileTradeRc,
@@ -21,6 +23,7 @@ export {
   acRcptParts,
   acReceipts,
   acSaveRcpt,
+  acTradeRcptOpen,
   acTradeRcpts,
   acTradeRcptsHtml,
 };
@@ -261,7 +264,7 @@ function acTradeRcptsHtml() {
     ? `<section class="card ac-owed"><div class="cardbody"><b>Owed back to your trades: ${gbp(owed.reduce((a, v) => a + (+v.amount || 0), 0))}</b><div class="who">Receipts they paid with their own money. Tap Paid back once you've paid them.</div>${owed
         .map(
           (v) =>
-            `<div class="jf-item"><span class="jf-ic">💷</span><span class="jf-nm"><b>${esc(nameOf(v.who))} · ${v.amount != null ? gbp(v.amount) : ""}</b><small>${esc([shortDay(v.date), v.supplier, v.site].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn ac-repaid" data-w="${esc(v.who)}" data-id="${esc(v.id)}">✓ Paid back</button></div>`,
+            `<div class="jf-item"><button type="button" class="acv-tro" data-k="${esc(v.who + "|" + v.id)}"><span class="jf-ic">💷</span><span class="jf-nm"><b>${esc(nameOf(v.who))} · ${v.amount != null ? gbp(v.amount) : ""}</b><small>${esc([shortDay(v.date), v.supplier, v.site].filter(Boolean).join(" · "))}</small><small>Tap to see it</small></span></button><button type="button" class="btn ac-repaid" data-w="${esc(v.who)}" data-id="${esc(v.id)}">✓ Paid back</button></div>`,
         )
         .join("")}</div></section>`
     : "";
@@ -274,11 +277,37 @@ function acTradeRcptsHtml() {
       .slice(0, 30)
       .map(
         (v) =>
-          `<div class="jf-item">${v.fileId ? `<img src="${esc(blobUrl(v.fileId))}" alt="" loading="lazy">` : '<span class="jf-ic">🧾</span>'}<span class="jf-nm"><b>${esc(nameOf(v.who))} · ${esc(AC_RC_TYPE[v.type] || "Receipt")}${v.amount != null ? " · " + gbp(v.amount) : ""}</b><small>${esc([shortDay(v.date), v.supplier, v.site, v.paidBy === "own" ? "their own money – pay them back" : "company card / account"].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn primary ac-trf" data-k="${esc(v.who + "|" + v.id)}">File it</button><button type="button" class="linkdanger ac-trdel" data-k="${esc(v.who + "|" + v.id)}">🗑 Delete</button></div>`,
+          `<div class="jf-item"><button type="button" class="acv-tro" data-k="${esc(v.who + "|" + v.id)}">${v.fileId ? `<img src="${esc(blobUrl(v.fileId))}" alt="" loading="lazy">` : '<span class="jf-ic">🧾</span>'}<span class="jf-nm"><b>${esc(nameOf(v.who))} · ${esc(AC_RC_TYPE[v.type] || "Receipt")}${v.amount != null ? " · " + gbp(v.amount) : ""}</b><small>${esc([shortDay(v.date), v.supplier, v.site, v.paidBy === "own" ? "their own money – pay them back" : "company card / account"].filter(Boolean).join(" · "))}</small><small>Tap to see it</small></span></button><button type="button" class="btn primary ac-trf" data-k="${esc(v.who + "|" + v.id)}">File it</button><button type="button" class="linkdanger ac-trdel" data-k="${esc(v.who + "|" + v.id)}">🗑 Delete</button></div>`,
       )
       .join("")}
   </div></section>`
   );
+}
+/* a trade's receipt opened up: the picture and everything they put (James, Dec 2026: "it doesn't allow me to expand the
+   receipt to see the details") */
+function acTradeRcptOpen(k) {
+  const v = allTeam("invoices").find((x) => x.who + "|" + x.id === k);
+  if (!v) return;
+  const row = (l, x) =>
+    x ? `<div class="drow"><span>${esc(l)}</span><span>${esc(x)}</span></div>` : "";
+  const pic = v.fileId && !/pdf/.test(v.contentType || "");
+  const waiting = acTradeRcpts().some((x) => x.who + "|" + x.id === k);
+  openSheet(
+    `<h3 id="sheettitle">🧾 ${esc(v.supplier || AC_RC_TYPE[v.type] || "Receipt")}${v.amount != null ? " · " + gbp(v.amount) : ""}</h3>
+    ${pic ? `<button type="button" class="invimg" id="atr-img" aria-label="See it full screen"><img src="${esc(blobUrl(v.fileId))}" alt="The receipt"></button>` : ""}
+    ${v.fileId ? `<div class="actions"><button type="button" class="btn" id="atr-file">⤢ ${pic ? "Full screen" : "Open the PDF"}</button></div>` : '<div class="who">No picture was sent with this one.</div>'}
+    <div class="details">${row("From", nameOf(v.who))}${row("Date", v.date ? shortDay(v.date) : "")}${row("Shop", v.supplier)}${row("What for", AC_RC_TYPE[v.type] || v.type)}${row("Amount", v.amount != null ? gbp(v.amount) : "")}${row("Site", v.site ? siteFull(v.site) : "")}${row("Vehicle", v.vehicle)}${row("Paid with", v.paidBy === "own" ? "Their own money" + (v.repaid ? " – paid back" : " – pay them back") : "Company card / account")}${row("Sent", v.sentAt ? stamp(v.sentAt) : "")}${row("Their notes", v.notes)}</div>
+    <div class="formactions">${waiting ? `<button type="button" class="btn primary" id="atr-go">File it</button>` : "<span></span>"}<button type="button" class="btn" id="f-cancel">Close</button></div>`,
+    null,
+  );
+  ["atr-img", "atr-file"].forEach((id) => {
+    if ($(id)) $(id).onclick = () => openFile(v.fileId, v.fileName || "receipt", v.contentType);
+  });
+  if ($("atr-go"))
+    $("atr-go").onclick = () => {
+      closeForm();
+      acFileTradeRc(k);
+    };
 }
 /* bring one in: a receipt record in the right category, the VAT read from the photo, then checked and matched */
 async function acFileTradeRc(k) {

@@ -6,7 +6,7 @@ import { render } from "../core/tabs-week.js";
 import { coData } from "../owner/company-details.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { BRGB } from "../photos/photos.js";
-import { invRcVat } from "../purchasing/invoices.js";
+import { invRcVat, invVatNo } from "../purchasing/invoices.js";
 import { isInv } from "../purchasing/materials-receipts.js";
 import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
@@ -151,8 +151,7 @@ function vtBoxes(from, to) {
   allTeam("invoices")
     .filter((v) => v && v.cis && isInv(v) && +v.amount > 0 && !(+v.vat > 0))
     .forEach((v) => {
-      const det = (S.team && S.team[v.who] && S.team[v.who].details) || {};
-      if (!det.vatNo) return;
+      if (!invVatNo(v.who)) return;
       const d = cash
         ? v.status === "paid" && v.paidAt
           ? iso(new Date(v.paidAt))

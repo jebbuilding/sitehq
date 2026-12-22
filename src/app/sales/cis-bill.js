@@ -7,6 +7,7 @@ import {
   cisDown,
   cisLab,
   cisMonthOf,
+  cisNow,
   cisRateOf,
   cisRec,
   cisSaveMonth,
@@ -81,6 +82,9 @@ function cisBill(key, x0, idx) {
     { who: subs[0].id, date: td, due: "", inv: "", inc: false, status: "draft", lines: [] },
     JSON.parse(JSON.stringify(x0 || {})),
   );
+  b.who = cisNow(b.who);
+  /* an old bill from someone taken off CIS since stays theirs */
+  if (!subs.some((s) => s.id === b.who)) subs.push(Object.assign({}, cisSub(b.who), { id: b.who }));
   /* an older payment typed as labour / materials / VAT becomes lines */
   if (!b.lines.length && x0 && (x0.lab != null || x0.amt != null)) {
     if (+x0.lab)

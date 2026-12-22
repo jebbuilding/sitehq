@@ -66,3 +66,4 @@
 .smp-up input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .dnt-h{margin-top:18px}
 .dnt-none{margin:6px 2px 12px}
+.tiu-paidw[hidden],.tiu-new[hidden]{display:none}

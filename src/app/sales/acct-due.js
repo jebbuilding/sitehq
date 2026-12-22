@@ -6,6 +6,7 @@ import { render } from "../core/tabs-week.js";
 import { coData } from "../owner/company-details.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { isInv } from "../purchasing/materials-receipts.js";
+import { tiuPath } from "../purchasing/trade-invoice-upload.js";
 import { acLinkRcpt, acReceipts, acSaveRcpt } from "./acct-receipts.js";
 import { cisBill, cisBillCalc } from "./cis-bill.js";
 import { sdCalc, sdCounts, sdDueDate, sdNo, sdR2, sdSales, sdSaveRec } from "./sales-calc.js";
@@ -177,35 +178,51 @@ function adView(tabs) {
   const sIn = show(inn),
     sOut = show(outs);
   const recent = adPaidRecently();
+  /* two areas that can't be mixed up (James, Dec 2026: "in paid and not paid they need to be more distinct between the
+     two area"): NOT PAID in red, with what's coming in and what's going out side by side in it; PAID in green */
+  const paidOf = (dir) => recent.filter((x) => x.dir === dir);
+  const paidHtml = (dir) => {
+    const L = paidOf(dir);
+    return L.length
+      ? L.slice(0, 30)
+          .map(
+            (x) =>
+              `<div class="drow"><span>✓ ${esc(shortDay(x.date))} · ${esc(x.who)}${x.ref ? " · " + esc(x.ref) : ""}</span><span>${gbp(x.amt)}</span></div>`,
+          )
+          .join("") + (L.length > 30 ? `<div class="who">and ${L.length - 30} more</div>` : "")
+      : '<div class="who">Nothing in the last 30 days.</div>';
+  };
+  const overTxt = (l) => {
+    const o = l.filter((x) => x.over > 0);
+    return o.length ? `${o.length} overdue · ${gbp(sum(o))}` : "none overdue";
+  };
   $("main").innerHTML = `<div class="ac-page">${tabs}
-    <div class="sd-boxes">
-      <div class="sd-box${inn.some((x) => x.over > 0) ? " bad" : ""}"><small>Owed to you</small><b>${gbp(sum(inn))}</b><span>${inn.filter((x) => x.over > 0).length} overdue · ${gbp(sum(inn.filter((x) => x.over > 0)))}</span></div>
-      <div class="sd-box${outs.some((x) => x.over > 0) ? " bad" : ""}"><small>You owe</small><b>${gbp(sum(outs))}</b><span>${outs.filter((x) => x.over > 0).length} overdue · ${gbp(sum(outs.filter((x) => x.over > 0)))}</span></div>
-      <div class="sd-box ok"><small>Paid in, last 30 days</small><b>${gbp(sum(recent.filter((x) => x.dir === "in")))}</b><span>paid out ${gbp(sum(recent.filter((x) => x.dir === "out")))}</span></div>
-    </div>
-    <div class="seg" id="ad-f">${[
-      ["all", "Everything not paid"],
-      ["over", "Overdue"],
-      ["week", "Due in the next week"],
-    ]
-      .map(
-        ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${f === k}">${l}</button>`,
-      )
-      .join("")}</div>
-    <section class="card"><div class="cardbody"><b>💷 Owed to you (${sIn.length})</b>${aged(inn)}${sIn.map(rowIn).join("") || '<div class="who">Nothing here. 👍</div>'}</div></section>
-    <section class="card"><div class="cardbody"><b>🧾 You owe (${sOut.length})</b><div class="who">Bills on account, trades' invoices and approved CIS bills not paid yet.</div>${aged(outs)}${sOut.map(rowOut).join("") || '<div class="who">Nothing here. 👍</div>'}</div></section>
-    <section class="card"><div class="cardbody"><b>Paid in the last 30 days</b>${
-      recent.length
-        ? recent
-            .slice(0, 30)
-            .map(
-              (x) =>
-                `<div class="drow"><span>${x.dir === "in" ? "⬇ In" : "⬆ Out"} · ${esc(shortDay(x.date))} · ${esc(x.who)}${x.ref ? " · " + esc(x.ref) : ""}</span><span>${gbp(x.amt)}</span></div>`,
-            )
-            .join("")
-        : '<div class="who">No payments in the last 30 days.</div>'
-    }</div></section>
+    <div class="ad-jump"><button type="button" class="ad-j ad-jno" data-to="ad-no"><small>✗ Not paid</small><span>To come in <b>${gbp(sum(inn))}</b></span><span>To pay out <b>${gbp(sum(outs))}</b></span></button>
+      <button type="button" class="ad-j ad-jyes" data-to="ad-yes"><small>✓ Paid, last 30 days</small><span>Came in <b>${gbp(sum(paidOf("in")))}</b></span><span>Went out <b>${gbp(sum(paidOf("out")))}</b></span></button></div>
+    <section class="ad-area ad-no" id="ad-no" aria-labelledby="ad-noh"><h3 class="ad-band" id="ad-noh">✗ Not paid yet</h3><div class="ad-in">
+      <div class="seg" id="ad-f">${[
+        ["all", "Everything not paid"],
+        ["over", "Overdue"],
+        ["week", "Due in the next week"],
+      ]
+        .map(
+          ([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${f === k}">${l}</button>`,
+        )
+        .join("")}</div>
+      <div class="card"><div class="cardbody"><div class="ad-h"><b>⬇ Owed to you (${sIn.length})</b><b>${gbp(sum(inn))}</b></div><div class="who">Your invoices clients haven't paid – ${overTxt(inn)}.</div>${aged(inn)}${sIn.map(rowIn).join("") || '<div class="who">Nothing here. 👍</div>'}</div></div>
+      <div class="card"><div class="cardbody"><div class="ad-h"><b>⬆ You owe (${sOut.length})</b><b>${gbp(sum(outs))}</b></div><div class="who">Bills on account, trades' invoices and approved CIS bills not paid yet – ${overTxt(outs)}.</div>${aged(outs)}${sOut.map(rowOut).join("") || '<div class="who">Nothing here. 👍</div>'}</div></div>
+    </div></section>
+    <section class="ad-area ad-yes" id="ad-yes" aria-labelledby="ad-yesh"><h3 class="ad-band" id="ad-yesh">✓ Paid in the last 30 days</h3><div class="ad-in">
+      <div class="card"><div class="cardbody"><div class="ad-h"><b>⬇ Came in</b><b>${gbp(sum(paidOf("in")))}</b></div>${paidHtml("in")}</div></div>
+      <div class="card"><div class="cardbody"><div class="ad-h"><b>⬆ Went out</b><b>${gbp(sum(paidOf("out")))}</b></div>${paidHtml("out")}</div></div>
+    </div></section>
   </div>`;
+  document
+    .querySelectorAll("#main .ad-j")
+    .forEach(
+      (x) =>
+        (x.onclick = () => $(x.dataset.to).scrollIntoView({ behavior: "smooth", block: "start" })),
+    );
   $("ad-f")
     .querySelectorAll("button")
     .forEach(
@@ -255,7 +272,7 @@ function adMarkPaid(x) {
           );
           if (how !== "cash") await acLinkRcpt(r);
         } else
-          await S.db.doc("sheets/" + x.v.who + "/invoices/" + x.v.id).update({
+          await S.db.doc(tiuPath(x.v.who, x.v.id)).update({
             status: "paid",
             paidAt: Date.now(),
             paidOn: on,

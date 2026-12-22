@@ -89,3 +89,4 @@
 /* not working for us (h837) */
 .awy-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .awy-line .pillbtn{min-height:44px}
+.cmp-box .dimbtns{flex-wrap:wrap}.cmp-box .dimbtns .btn{flex:1 1 auto;min-height:44px}

@@ -23,8 +23,8 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('#tabs .tab[data-t=accounts]');await p.waitForTimeout(300);
  await p.click('#ac-tabs button[data-v=due]');await p.waitForTimeout(300);
  let m=await p.innerText('#main');
- ok(/Owed to you\s+£1,800\.00\s+1 overdue · £1,200\.00/.test(m),'owed to you £1,800, £1,200 overdue');
- ok(/You owe\s+£1,590\.00\s+1 overdue · £240\.00/.test(m),'you owe £1,590 (Jewson £240 overdue, Sam £500 and £850)');
+ ok(/Owed to you \(\d+\)\s+£1,800\.00[^£]*1 overdue · £1,200\.00/.test(m),'owed to you £1,800, £1,200 overdue');
+ ok(/You owe \(\d+\)\s+£1,590\.00[^£]*1 overdue · £240\.00/.test(m),'you owe £1,590 (Jewson £240 overdue, Sam £500 and £850)');
  ok(/Mrs Owe Test[\s\S]*40 days overdue/.test(m)&&/31–60 days over\s+£1,200\.00/.test(m),'invoice 21 is 40 days overdue, in the 31–60 column');
  ok(await p.isVisible('.ad-chase'),'✉ Chase for the overdue invoice (email ready to send)');
  await p.click('#ad-f button[data-v=over]');await p.waitForTimeout(200);
@@ -40,7 +40,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const s=await st();
  ok(s['todos/rc-b1'].paidOn&&s['sheets/emp1/invoices/iv5'].status==='paid','the Jewson bill and Sam\'s invoice marked paid');
  m=await p.innerText('#main');
- ok(/You owe\s+£850\.00/.test(m)&&/Paid in, last 30 days\s+£1,200\.00/.test(m)&&/Jewson/.test(m)&&/Sam Test/.test(m),'£850 left to pay; the two paid show under Paid in the last 30 days');
+ ok(/You owe \(\d+\)\s+£850\.00/.test(m)&&/Came in\s+£1,200\.00/.test(m)&&/Jewson/.test(m)&&/Sam Test/.test(m),'£850 left to pay; the two paid show under Paid in the last 30 days');
  await p.screenshot({path:'h440-due.png',fullPage:true});
  }catch(err){console.log('FAIL',String(err.message).split('\n').slice(0,6).join(' | '));bad++}
  console.log(bad?'h440: '+bad+' FAILED':'h440: all passed');

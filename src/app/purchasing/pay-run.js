@@ -7,6 +7,7 @@ import { csvSave } from "../files/files.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { invCisBreak } from "./invoices.js";
 import { isInv } from "./materials-receipts.js";
+import { tiuPath } from "./trade-invoice-upload.js";
 import { sdR2 } from "../sales/sales-calc.js";
 export { PAYRUN };
 /* James, Dec 2026 ("all" – the accounts joined up with the rest of the app). Every approved trade's invoice in one
@@ -152,8 +153,7 @@ const PAYRUN = (() => {
     /* in the pay run for that day: the bank statement marks them paid */
     try {
       for (const v of picked)
-        if (v.payRun !== payDay)
-          await S.db.doc("sheets/" + v.who + "/invoices/" + v.id).update({ payRun: payDay });
+        if (v.payRun !== payDay) await S.db.doc(tiuPath(v.who, v.id)).update({ payRun: payDay });
       picked.forEach((v) => (v.payRun = payDay));
     } catch (e) {
       toast("The file's made, but couldn't note the pay run. Check your connection.");
@@ -174,7 +174,7 @@ const PAYRUN = (() => {
       let n = 0;
       try {
         for (const v of picked) {
-          await S.db.doc("sheets/" + v.who + "/invoices/" + v.id).update({
+          await S.db.doc(tiuPath(v.who, v.id)).update({
             status: "paid",
             paidAt: now,
             paidOn: payDay,

@@ -20,19 +20,29 @@ import { sdCalc, sdR2, sdSales, sdSet, sdTaxYear } from "./sales-calc.js";
 import { sdShareMail } from "./sales-email.js";
 import { sdHeadLines, sdImgData, sdLongDate } from "./sales-pdf.js";
 export {
+  cisAddSub,
+  cisBooks,
   cisDown,
+  cisEditSub,
+  cisIs,
+  cisKeep,
+  cisKeptName,
   cisLab,
   cisMonthOf,
+  cisNow,
   cisOwedHmrc,
+  cisOwnSubs,
   cisPayAfter,
   cisPayments,
   cisRange,
   cisRateOf,
   cisRec,
+  cisSame,
   cisSaveMonth,
   cisSub,
   cisSubList,
   cisTotals,
+  cisTwin,
   cisView,
 };
 /* Three tabs. This month: the tax month (6th–5th), what's due when (return by the 19th, tax paid by the 22nd), the
@@ -82,7 +92,130 @@ const cisDown = (n) => Math.floor((+n || 0) * 100 + 1e-6) / 100;
 const cisCfg = () => Object.assign({ subs: {}, empRef: "", aoRef: "", utr: "" }, S.cisSubs || {});
 const cisRec = (key) => (S.cisMonths || []).find((m) => m.month === key) || { pays: {}, extra: [] };
 const cisTeamDet = (w) => (S.team && S.team[w] && S.team[w].details) || {};
-/* every subcontractor: app workers set as CIS, then those added by hand; each with its saved record over the app details */
+/* a self-employed person (offapp/*) or company (todos/firm-*) on James's books with no app access, as a subcontractor.
+   Their own record is the one truth for name, numbers and contact; what only CIS needs (verification, reverse charge…)
+   is kept in todos/cissubs under their id (James, Dec 2026: "register self employed people … mostly for cis returns
+   but without them having access to the app … same for companies") */
+const CIS_FIRM = { gross: "0", net20: "20", net30: "30" };
+function cisFromBooks(id) {
+  const extra = cisCfg().subs[id] || {};
+  const fm = (S.firms || []).find((f) => f.id === id);
+  const o = fm ? null : (S.offapp || []).find((x) => "off:" + x.id === id);
+  if (!fm && !o) return null;
+  const d = o ? o.details || {} : {};
+  const own = fm
+    ? {
+        name: fm.name,
+        utr: fm.utr,
+        email: fm.email,
+        phone: fm.phone,
+        crn: fm.companyNo,
+        vatNo: fm.vatNo,
+        addr: fm.address,
+        plInsurer: fm.plInsurer,
+        plExpiry: fm.plExpiry,
+        trade: fm.trades,
+        rate: CIS_FIRM[fm.cis] || "20",
+      }
+    : {
+        name: d.fullName,
+        trading: d.cisName || d.tradingName,
+        utr: d.utr,
+        email: d.email,
+        phone: d.mobile,
+        nino: d.ni,
+        crn: d.companyNo,
+        partUtr: d.cisPutr,
+        vatNo: d.vatNo,
+        plInsurer: d.plInsurer,
+        plExpiry: d.plExpiry,
+        trade: d.trade,
+      };
+  /* a box cleared on their record is cleared here too */
+  Object.keys(own).forEach((k) => (own[k] = own[k] || ""));
+  return Object.assign(
+    {
+      type: d.cisBiz || (fm || (o.role === "company" && d.companyNo) ? "company" : "sole"),
+      said: d.cisStatus || "",
+      rate: d.cisStatus === "gross" ? "0" : d.cisStatus === "none" ? "30" : undefined,
+      addr: [d.address, d.postcode].filter(Boolean).join("\n"),
+    },
+    extra,
+    own,
+    {
+      id,
+      name: own.name || extra.name || "No name yet",
+      books: fm ? "firm" : "off",
+      working: fm ? fm.status !== "past" : o.working !== false,
+      cisOn: fm
+        ? !!CIS_FIRM[fm.cis]
+        : extra.cis === true ||
+          (extra.cis !== false && (d.empType === "cis" || (!!d.cisStatus && d.cisStatus !== "no"))),
+    },
+  );
+}
+const cisBooks = () =>
+  (S.firms || [])
+    .map((f) => f.id)
+    .concat((S.offapp || []).filter((o) => o.role !== "employee").map((o) => "off:" + o.id))
+    .map(cisFromBooks)
+    .filter(Boolean);
+/* those typed in here by hand (id sub-…); the team pages list them too */
+const cisOwnSubs = () =>
+  Object.entries(cisCfg().subs)
+    .filter(([id, s]) => /^sub-/.test(id) && !s.archived)
+    .map(([id, s]) => Object.assign({ id, type: "sole" }, s, { cisOn: s.cis !== false }));
+/* the same person or company twice: same UTR, or the same name */
+const cisSame = (a, b) => {
+  const u = (x) => String(x.utr || "").replace(/\s/g, "");
+  const n = (x) =>
+    String(x || "")
+      .toLowerCase()
+      .replace(/\b(ltd|limited)\b/g, "")
+      .replace(/[^a-z0-9]/g, "");
+  if (u(a) && u(b)) return u(a) === u(b);
+  return !!n(a.name) && n(a.name) === n(b.name);
+};
+/* already on the books? */
+const cisTwin = (x) =>
+  cisSubList()
+    .concat(cisBooks(), cisOwnSubs())
+    .find((s) => cisSame(s, x));
+/* a new one in one go (uploading an invoice from someone new): { name, utr, type, cis } → their id */
+async function cisAddSub(rec) {
+  const id = "sub-" + newId();
+  await cisSaveCfg({
+    subs: Object.assign({}, cisCfg().subs, {
+      [id]: Object.assign({ rate: "20", working: true }, rec),
+    }),
+  });
+  return id;
+}
+/* someone not on the app who was invited later: what they were paid before goes with them */
+const cisNow = (id) => (cisCfg().subs[id] || {}).movedTo || id;
+/* before their own record goes (deleted, or invited to the app): keep what the CIS returns need */
+async function cisKeep(id, movedTo) {
+  const s = cisFromBooks(id);
+  if (!s) return;
+  if (!s.cisOn && !cisCfg().subs[id] && !(S.tradeInvs || []).some((v) => v.who === id)) return;
+  const keep = JSON.parse(JSON.stringify(s));
+  ["id", "books", "cisOn", "working", "said"].forEach((k) => delete keep[k]);
+  keep.cis = s.cisOn;
+  const subs = Object.assign({}, cisCfg().subs, {
+    [id]: Object.assign({}, keep, movedTo ? { movedTo } : {}),
+  });
+  /* on the app they keep their own details up to date: only HMRC's part goes over */
+  if (movedTo) {
+    const hm = {};
+    ["type", "partner", "rate", "verifiedOn", "vno", "verifyHow", "drc", "start", "notes"].forEach(
+      (k) => keep[k] != null && (hm[k] = keep[k]),
+    );
+    subs[movedTo] = Object.assign(hm, subs[movedTo] || {}, { cis: s.cisOn });
+  }
+  await cisSaveCfg({ subs });
+}
+/* every subcontractor: app workers set as CIS, people and companies on the books, then those added by hand; each with
+   its saved record over the app details */
 function cisSubList() {
   const cfg = cisCfg();
   const app = teamIds()
@@ -118,18 +251,24 @@ function cisSubList() {
         { app: true },
       );
     });
-  const own = Object.entries(cfg.subs)
-    .filter(([id, s]) => /^sub-/.test(id) && !s.archived)
-    .map(([id, s]) => Object.assign({ id, type: "sole" }, s));
-  return app.concat(own).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const own = cisOwnSubs().filter((s) => s.cisOn);
+  const known = app.concat(own);
+  const books = cisBooks().filter((s) => s.cisOn && !known.some((k) => cisSame(k, s)));
+  return known.concat(books).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 }
 const cisSub = (id) =>
   cisSubList().find((s) => s.id === id) ||
-  Object.assign(
-    { id, name: String(id).startsWith("sub-") ? "?" : nameOf(id) },
-    cisCfg().subs[id] || {},
+  cisFromBooks(id) ||
+  Object.assign({ id, name: /^(sub|firm)-/.test(id) ? "?" : nameOf(id) }, cisCfg().subs[id] || {});
+const cisKeptName = (id) => (cisCfg().subs[id] || {}).name || "";
+/* paid under CIS: on the list now, or was before their record went */
+const cisGone = (id) =>
+  Object.entries(cisCfg().subs).some(
+    ([k, s]) => k === id && /^(sub-|firm-|off:)/.test(k) && s.cis !== false && !cisFromBooks(k),
   );
-const cisRateOf = (id) => {
+const cisIs = (id) => !!id && (cisSubList().some((s) => s.id === cisNow(id)) || cisGone(id));
+const cisRateOf = (id0) => {
+  const id = cisNow(id0);
   const s = cisSub(id);
   const r = String(s.rate == null ? "20" : s.rate);
   return r === "0" || r === "30" ? r : "20";
@@ -138,7 +277,7 @@ const cisRateOf = (id) => {
    no materials), so the bank payment can be matched to it */
 function cisPayAfter(who, total, vat, mat) {
   const amt = +total || 0;
-  if (!who || !cisSubList().some((s) => s.id === who)) return amt;
+  if (!cisIs(who)) return amt;
   const lab = Math.max(0, amt - (+vat || 0) - (+mat || 0));
   return sdR2(amt - cisDown((lab * +cisRateOf(who)) / 100));
 }
@@ -146,16 +285,13 @@ function cisPayAfter(who, total, vat, mat) {
 function cisPayments(key) {
   const [from, to] = cisRange(key);
   const rec = cisRec(key);
-  const ws = cisSubList()
-    .filter((s) => s.app)
-    .map((s) => s.id);
   const out = [];
   allTeam("invoices")
     .filter(isInv)
     .forEach((v) => {
-      if (!ws.includes(v.who) || (v.status || "") !== "paid" || !(v.paidOn || v.paidAt)) return;
+      if ((v.status || "") !== "paid" || !(v.paidOn || v.paidAt)) return;
       const di = v.paidOn || iso(new Date(v.paidAt));
-      if (di < from || di > to) return;
+      if (di < from || di > to || !cisIs(v.who)) return;
       const k = v.who + "|" + v.id;
       const o = (rec.pays || {})[k] || {};
       const amt = +v.amount || 0;
@@ -226,6 +362,7 @@ function cisPayments(key) {
     });
   });
   out.forEach((p) => {
+    p.who = cisNow(p.who);
     p.gross = sdR2(Math.max(0, p.amt - p.vat));
     p.labour = sdR2(Math.max(0, p.gross - p.mat));
     p.ded = p.skip || p.unpaid ? 0 : cisDown((p.labour * +cisRateOf(p.who)) / 100);
@@ -457,7 +594,7 @@ function cisMonthView(tabs) {
     }
   };
   const yearIds = () =>
-    cisSubList()
+    cisYearSubs(ty)
       .filter((s) => cisYearTotals(ty, s.id).some((m) => m.gross > 0))
       .map((s) => s.id);
   document.querySelectorAll("#main .cis-srow").forEach((r) => {
@@ -675,7 +812,7 @@ function cisSubsView(tabs) {
   const cfg = cisCfg();
   const subs = cisSubList();
   /* new CIS trades to verify with HMRC: their details ready to copy, then the verification number put in */
-  const toV = subs.filter((s) => !s.verifiedOn);
+  const toV = subs.filter((s) => !s.verifiedOn && s.working !== false);
   const said = {
     reg: "registered (20%)",
     gross: "gross payment status (0%)",
@@ -688,7 +825,7 @@ function cisSubsView(tabs) {
       ["Name as HMRC has it", s.trading || s.name],
       ["UTR", s.utr],
       s.type === "company" ? ["Company number", s.crn] : ["NI number", s.nino],
-      s.type === "partnership" ? ["Partnership UTR", s.putr] : null,
+      s.type === "partnership" ? ["Partnership UTR", s.partUtr || s.putr] : null,
     ].filter(Boolean);
   const vCard = toV.length
     ? `<section class="card cis-verify"><div class="cardbody"><b>✅ To verify with HMRC (${toV.length})</b><div class="who">Check each one on HMRC's CIS online service before you pay them, then put in the verification number and rate HMRC gives you.</div>${toV
@@ -709,14 +846,15 @@ function cisSubsView(tabs) {
     : "";
   $("main").innerHTML = `<div class="cis-page">${tabs}
     ${vCard}
-    <div class="sd-acts"><button type="button" class="btn primary" id="cis-newsub">+ Add a subcontractor</button><a class="btn" href="${CIS_HMRC}" target="_blank" rel="noopener">Verify with HMRC</a></div>
+    <div class="sd-acts"><button type="button" class="btn primary" id="cis-newsub">+ Add a self-employed person or company</button><a class="btn" href="${CIS_HMRC}" target="_blank" rel="noopener">Verify with HMRC</a></div>
+    <div class="who">They don't get access to the app – this is only for your records and the CIS return.</div>
     ${
       subs.length
         ? subs
             .map((s) => {
               const w = cisWarn(s);
               return `<div class="card cis-subcard"><div class="cardbody">
-          <div class="cis-ph"><b>${esc(s.name)}</b>${s.trading ? `<span class="who">t/a ${esc(s.trading)}</span>` : ""}<span class="tag ${String(s.rate) === "0" ? "ok" : String(s.rate) === "30" ? "bad" : "day"}">${cisRateOf(s.id)}%</span>${s.app ? `<span class="tag">Uses the app</span>` : ""}</div>
+          <div class="cis-ph"><b>${esc(s.name)}</b>${s.trading ? `<span class="who">t/a ${esc(s.trading)}</span>` : ""}<span class="tag ${String(s.rate) === "0" ? "ok" : String(s.rate) === "30" ? "bad" : "day"}">${cisRateOf(s.id)}%</span><span class="tag">${s.app ? "Uses the app" : "No app access"}</span></div>
           <div class="cis-subgrid">
             <span><small>Business</small>${esc(CIS_TYPES[s.type] || "Sole trader")}</span>
             <span><small>UTR</small>${esc(s.utr || "–")}</span>
@@ -730,7 +868,7 @@ function cisSubsView(tabs) {
         </div></div>`;
             })
             .join("")
-        : `<div class="empty"><strong>No CIS subcontractors yet</strong>Add each subbie you pay under CIS. People who use the app and are set as Self-employed (CIS) show here by themselves.</div>`
+        : `<div class="empty"><strong>No CIS subcontractors yet</strong>Add each self-employed person or company you pay under CIS – they don't need the app. People set as Self-employed (CIS), and companies with CIS set, show here by themselves.</div>`
     }
     ${(() => {
       const others = teamIds().filter(
@@ -743,6 +881,17 @@ function cisSubsView(tabs) {
                 `<div class="drow"><span>${esc(nameOf(w))} <small class="who">${esc(EMP_TYPES[cisTeamDet(w).empType] || "Type not set")}</small></span><button type="button" class="btn cis-addapp" data-w="${esc(w)}">Add to CIS</button></div>`,
             )
             .join("")}</div></section>`
+        : "";
+    })()}
+    ${(() => {
+      const L = cisBooks()
+        .concat(cisOwnSubs())
+        .filter((s) => !s.cisOn && !subs.some((k) => cisSame(k, s)));
+      return L.length
+        ? `<section class="card"><div class="cardbody"><b>Others on your books, not on the app</b><div class="who">From Companies and Self-employed trades. If you pay one of them under CIS, add them here.</div>${L.map(
+            (s) =>
+              `<div class="drow"><span>${esc(s.name)} <small class="who">${s.type === "company" ? "Company" : "Self-employed"}</small></span><button type="button" class="btn cis-addbook" data-w="${esc(s.id)}">Add to CIS</button></div>`,
+          ).join("")}</div></section>`
         : "";
     })()}
     <section class="card"><div class="cardbody"><b>Your contractor details</b>
@@ -774,6 +923,12 @@ function cisSubsView(tabs) {
         }
       }),
   );
+  document
+    .querySelectorAll("#main .cis-addbook")
+    .forEach(
+      (x) =>
+        (x.onclick = () => cisEditSub(Object.assign({}, cisSub(x.dataset.w), { cisOn: true }))),
+    );
   document.querySelectorAll("#main .cis-vrow").forEach((r) => {
     const sub = cisSub(r.dataset.id);
     r.querySelector(".cis-vdone").onclick = () => cisEditSub(sub);
@@ -814,18 +969,69 @@ function cisSubsView(tabs) {
   };
   ["cis-aoref", "cis-cutr"].forEach((id) => ($(id).onchange = saveRefs));
 }
-function cisEditSub(s0) {
-  const s = Object.assign({ type: "sole", rate: "20" }, s0 || {});
+/* the name, numbers and contact go back to their own record, so Companies / Self-employed trades and CIS always agree */
+async function cisSaveBooks(s, rec) {
+  if (s.books === "firm") {
+    const fm = (S.firms || []).find((f) => f.id === s.id);
+    const cis = !rec.cis ? "" : rec.rate === "0" ? "gross" : rec.rate === "30" ? "net30" : "net20";
+    const up = {
+      name: rec.name,
+      utr: rec.utr,
+      companyNo: rec.crn,
+      vatNo: rec.vatNo,
+      email: rec.email,
+      phone: rec.phone,
+      address: rec.addr,
+      plInsurer: rec.plInsurer,
+      plExpiry: rec.plExpiry,
+      trades: rec.trade,
+      status: rec.working ? "now" : "past",
+      cis,
+      updated: Date.now(),
+    };
+    await S.db.doc("todos/" + s.id).update(up);
+    Object.assign(fm, up);
+    return;
+  }
+  const o = (S.offapp || []).find((x) => "off:" + x.id === s.id);
+  const details = Object.assign({}, o.details, {
+    fullName: rec.name,
+    cisName: rec.trading,
+    utr: rec.utr,
+    ni: rec.nino,
+    cisBiz: rec.type,
+    companyNo: rec.crn,
+    cisPutr: rec.partUtr,
+    vatNo: rec.vatNo,
+    email: rec.email,
+    mobile: rec.phone,
+    plInsurer: rec.plInsurer,
+    plExpiry: rec.plExpiry,
+    trade: rec.trade,
+  });
+  /* their address on file is in two boxes (address, postcode): only a changed one is written back */
+  if (rec.addr !== [details.address, details.postcode].filter(Boolean).join("\n")) {
+    details.address = rec.addr;
+    details.postcode = "";
+  }
+  const up = { details, working: rec.working, updated: Date.now() };
+  await S.db.doc("offapp/" + o.id).update(up);
+  Object.assign(o, up);
+}
+/* s0: who to change, nothing for a new one; type: what a new one starts as */
+function cisEditSub(s0, type) {
+  const s = Object.assign({ type: type || "sole", rate: "20", cisOn: true }, s0 || {});
   const inp = (id, label, v, o) =>
     `<label for="${id}">${label}<input id="${id}" ${o || ""} value="${esc(v || "")}"></label>`;
   openSheet(
-    `<h3 id="sheettitle">${s0 ? "👷 " + esc(s.name) : "+ CIS subcontractor"}</h3>
+    `<h3 id="sheettitle">${s0 ? "👷 " + esc(s.name) : "+ Self-employed person or company"}</h3>
+    ${s.app ? "" : `<div class="who">They don't get access to the app. Just the name is enough to start; the rest can follow.</div><div class="cs-tick"><label class="inl"><input type="checkbox" id="cs-cis"${s.cisOn ? " checked" : ""}> Pay them under CIS (they go on the CIS return)</label><label class="inl"><input type="checkbox" id="cs-work"${s.working === false ? "" : " checked"}> Working for us now</label></div>`}
     ${s.app ? `<div class="who">Uses the app. Their name, UTR and contact details come from their own details; anything you put here is used on the CIS paperwork.</div>` : ""}
     <div class="grid2">${inp("cs-name", "Name (as registered with HMRC)", s.name, 'maxlength="80"')}${inp("cs-trad", "Trading name", s.trading, 'maxlength="80"')}</div>
     <label for="cs-type">Business type<select id="cs-type">${Object.entries(CIS_TYPES)
       .map(([k, v]) => `<option value="${k}"${k === s.type ? " selected" : ""}>${v}</option>`)
       .join("")}</select></label>
-    <div class="grid2">${inp("cs-utr", "UTR (10 digits)", s.utr, 'maxlength="13" inputmode="numeric"')}<div class="cs-sole">${inp("cs-nino", "National Insurance number", s.nino, 'maxlength="13" placeholder="e.g. QQ123456C"')}</div><div class="cs-co">${inp("cs-crn", "Company registration number", s.crn, 'maxlength="10"')}</div><div class="cs-part">${inp("cs-putr", "Partnership UTR", s.partUtr, 'maxlength="13"')}</div></div>
+    <div class="grid2">${inp("cs-utr", "UTR (10 digits)", s.utr, 'maxlength="13" inputmode="numeric"')}<div class="cs-sole">${inp("cs-nino", "National Insurance number", s.nino, 'maxlength="13" placeholder="e.g. QQ123456C"')}</div><div class="cs-co">${inp("cs-crn", "Company registration number", s.crn, 'maxlength="10"')}</div><div class="cs-part">${inp("cs-putr", "Partnership UTR", s.partUtr || s.putr, 'maxlength="13"')}</div></div>
     <div class="cs-part">${inp("cs-pnom", "Nominated partner", s.partner, 'maxlength="80"')}</div>
     <div class="flabel">Verification with HMRC</div>
     <div class="grid2"><label for="cs-rate">Tax rate HMRC gave<select id="cs-rate">${Object.entries(
@@ -847,12 +1053,17 @@ function cisEditSub(s0) {
     <div class="grid2">${inp("cs-start", "Started working for you", s.start, 'type="date"')}${inp("cs-trade", "Trade", s.trade, 'maxlength="40" placeholder="e.g. Bricklayer"')}</div>
     <label for="cs-notes">Notes<textarea id="cs-notes" rows="2" maxlength="1000">${esc(s.notes || "")}</textarea></label>
     ${s.app && (cisCfg().subs[s.id] || {}).cis ? `<div class="actions"><button type="button" class="linkdanger" id="cs-uncis">Take off CIS (they were added here)</button></div>` : ""}
-    ${formFoot(!!(s0 && !s.app), "Save")}`,
+    ${formFoot(!!(s0 && !s.app && !s.books), "Save")}`,
     async () => {
       const name = $("cs-name").value.trim();
       if (!name) return showErr("Put their name.");
       const utr = $("cs-utr").value.replace(/\s/g, "");
       if (utr && !/^\d{10}$/.test(utr)) return showErr("A UTR is 10 numbers.");
+      const twin = !s0 && cisTwin({ name, utr });
+      if (twin)
+        return showErr(
+          `${twin.name} is already on your books${twin.utr && twin.utr === utr ? " with that UTR" : ""} – change their details instead of adding them again.`,
+        );
       const rec = {
         name,
         trading: $("cs-trad").value.trim(),
@@ -877,13 +1088,18 @@ function cisEditSub(s0) {
         trade: $("cs-trade").value.trim(),
         notes: $("cs-notes").value.trim(),
       };
+      if (!s.app) {
+        rec.cis = $("cs-cis").checked;
+        rec.working = $("cs-work").checked;
+      } else if ((cisCfg().subs[s.id] || {}).cis) rec.cis = true;
       const id = s0 ? s0.id : "sub-" + newId();
       try {
         await cisSaveCfg({
           subs: Object.assign({}, cisCfg().subs, {
-            [id]: Object.assign(rec, (cisCfg().subs[id] || {}).cis ? { cis: true } : {}),
+            [id]: rec,
           }),
         });
+        if (s.books) await cisSaveBooks(s, rec);
         closeForm();
         toast("Saved");
         render();
@@ -948,9 +1164,18 @@ function cisYearTotals(y, who) {
     };
   });
 }
+/* everyone for a tax year: today's subcontractors, and anyone taken off since who was paid in it */
+function cisYearSubs(y) {
+  const now = cisSubList();
+  const gone = Object.keys(cisCfg().subs)
+    .filter((id) => cisNow(id) === id && !now.some((s) => s.id === id))
+    .filter((id) => cisYearTotals(y, id).some((m) => m.gross > 0))
+    .map((id) => Object.assign({}, cisSub(id), { id }));
+  return now.concat(gone);
+}
 function cisYearView(tabs) {
   const y = S.f.cisy || sdTaxYear(iso(new Date()));
-  const subs = cisSubList();
+  const subs = cisYearSubs(y);
   const rows = subs.map((s) => {
     const ms = cisYearTotals(y, s.id);
     const t = ms.reduce(

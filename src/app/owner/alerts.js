@@ -66,7 +66,7 @@ function ownerFeed() {
     add("photos", x, x.kind === "sketch" ? "sent a drawing to check" : "sent a photo", "p");
   });
   allTeam("invoices").forEach((x) => {
-    if (x.fromOwner) return;
+    if (x.fromOwner || x.byOwner) return;
     if (x.kind === "receipt") add("accounts", x, "sent a receipt", "i");
     else if (x.kind === "materials") add("materials", x, "asked for materials or tools", "i");
     else if (x.kind === "delnote") add("materials", x, "sent a delivery note", "i");

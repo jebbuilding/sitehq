@@ -3,6 +3,7 @@ import { addDays, iso, parse } from "../core/helpers.js";
 import { S } from "../core/state.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { isInv } from "../purchasing/materials-receipts.js";
+import { tiuPath } from "../purchasing/trade-invoice-upload.js";
 import { acAllTx, acUpdateTx } from "./acct-data.js";
 import { acLockedRec } from "./acct-reconcile.js";
 import { cisPayAfter } from "./cis-returns.js";
@@ -114,7 +115,7 @@ async function atpMatchBank() {
   if (n) await acUpdateTx(changes);
   const now = Date.now();
   for (const [v, t] of paidNow)
-    await S.db.doc("sheets/" + v.who + "/invoices/" + v.id).update({
+    await S.db.doc(tiuPath(v.who, v.id)).update({
       status: "paid",
       paidAt: now,
       paidOn: t.date,

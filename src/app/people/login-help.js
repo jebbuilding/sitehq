@@ -3,6 +3,7 @@ import { esc, toast } from "../core/helpers.js";
 import { S, ownerMode } from "../core/state.js";
 import { coData } from "../owner/company-details.js";
 import { nameOf } from "../owner/owner.js";
+import { dlgEsc } from "../survey/glass-colours.js";
 export { lghCanUse, lghOpen };
 /* James (Nov 2026): "I need a button on each profile to be able to resend or reset their login". Our own hosting
    only (S.invites, server/core/people.mjs › resend): the address has to be the one their sign-in account has.
@@ -33,6 +34,7 @@ function lghOpen(id) {
     <button type="button" class="btn lgh-b" id="lgh-reset">🔄 Reset their login<small>Signs them out on every phone and tablet, then emails them to sign in again – for when it's stuck or a phone was lost</small></button>
     <div class="dimbtns"><button type="button" class="btn" id="lgh-x">Close</button></div></div>`;
   document.body.appendChild(d);
+  dlgEsc(d);
   const close = () => d.remove();
   d.querySelector("#lgh-x").onclick = close;
   d.onclick = (e) => e.target === d && close();

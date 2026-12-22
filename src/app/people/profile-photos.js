@@ -24,9 +24,10 @@ import { CND } from "./want-to-work.js";
 import { loadImage } from "../photos/photos.js";
 import { holTeamHtml, holTeamWire } from "../planner/holidays.js";
 import { sdSigCard, sdWireSig } from "../sales/sig-setup.js";
+import { empTypeOf } from "../sites/job-details.js";
 import { myName } from "../survey/door-window-survey.js";
 import { dayFor, openMyDay, wdWeekHrs } from "../timesheets/working-day.js";
-export { avatarHtml, myDetailsView, peopleView, personPhoto };
+export { avatarHtml, myDetailsView, peopleView, personPhoto, ppShow };
 const personPhoto = (id) => {
   const t = (S.team || {})[id];
   if (t && t.photo) return t.photo;
@@ -146,35 +147,36 @@ function ppEmpOf(id) {
         ? "employed"
         : e || "";
 }
-/* the Everyone / Employees / Subcontractors / Other companies / Want to work for us buttons */
+/* one place for each person (James, Dec 2026: "i have self employed trades and self employed in employees. I only need
+   one"): the self-employed and companies' people are on 🧑‍🔧 Self-employed trades and 🏢 Companies, everyone else is an
+   employee here. What their details say they are comes first, so nobody is on both. */
+const ppKind = (id) =>
+  String(id).startsWith("off:") ? roleOf(id) : PP_ROLE_OF[empTypeOf(id)] || roleOf(id);
+/* someone's whole card (documents, working day, messages, "They've left"…), opened from the other two pages */
+function ppShow(id) {
+  S.f.ppOne = id;
+  S.f.ppBack = S.otab;
+  S.otab = "people";
+  S.open.add("__p" + id);
+  render();
+  window.scrollTo(0, 0);
+}
 function ppSeg(ids, rf) {
   return `<div class="seg" id="pp-rf">${[
     ["", "Everyone"],
     [
       "employee",
       "Employees (" +
-        (ids.filter((i) => roleOf(i) === "employee").length +
+        (ids.filter((i) => ppKind(i) === "employee").length +
           S.offapp.filter((o) => o.role === "employee").length) +
-        ")",
-    ],
-    [
-      "sub",
-      "Subcontractors (" +
-        (ids.filter((i) => roleOf(i) === "sub").length +
-          S.offapp.filter((o) => (o.role || "sub") === "sub").length) +
-        ")",
-    ],
-    [
-      "company",
-      "Other companies (" +
-        (ids.filter((i) => roleOf(i) === "company").length +
-          S.offapp.filter((o) => o.role === "company").length) +
         ")",
     ],
     ["cand", "🙋 Want to work for us (" + CND.count() + ")"],
   ]
     .map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${rf === k}">${l}</button>`)
-    .join("")}</div>`;
+    .join(
+      "",
+    )}</div><div class="who pp-where">Self-employed people and companies have their own pages: 🧑‍🔧 Self-employed trades and 🏢 Companies.</div>`;
 }
 function wirePpSeg() {
   $("pp-rf")
@@ -199,23 +201,24 @@ function peopleView() {
     CND.wire(render);
     return;
   }
+  const one = S.f.ppOne && ids.includes(S.f.ppOne) ? S.f.ppOne : "";
   const rows = ids
-    .filter((id) => !rf || roleOf(id) === rf)
+    .filter((id) => (one ? id === one : !rf || ppKind(id) === rf))
     .map((id) => ({ id, d: (S.team[id] && S.team[id].details) || null }))
     .concat(
       S.offapp
-        .filter((o) => !rf || (o.role || "sub") === rf)
+        .filter((o) => !one && (!rf || (o.role || "sub") === rf))
         .map((o) => ({ id: "off:" + o.id, off: o, d: o.details || null })),
     );
   /* the account holder is in People like everyone else (James, Nov 2026) – under Everyone and Employees */
-  if (S.owner && S.me && (!rf || rf === "employee"))
+  if (S.owner && S.me && !one && (!rf || rf === "employee"))
     rows.unshift({ id: S.me, d: myDetails(), me: true });
   const missing = rows.filter((r) => !r.off && !r.me && !detailsDone(r.d));
   $("main").innerHTML =
     `<div class="actions"><button class="btn primary" id="pp-add" type="button">${canInvite() ? "+ Add a trade" : "+ Add a trade not on the app"}</button><button class="btn pr-send" type="button">Send a reminder</button>${missing.length ? `<button class="btn" id="pp-askdet" type="button">Ask everyone missing details</button>` : ""}</div>${remindersPanel()}
     <div class="actions"><button class="btn" id="pp-map" type="button">🗺️ Map of where everyone lives</button><button class="btn" id="pp-ec" type="button">Download emergency contacts (CSV)</button><button class="btn" id="pp-all" type="button">Download all details (CSV)</button></div>
     ${missing.length ? `<div class="notice warn"><b>Not filled in yet:</b> ${missing.map((r) => esc(nameOf(r.id))).join(", ")}. They'll be asked next time they open the app.</div>` : ""}
-    ${ppSeg(ids, rf)}
+    ${one ? `<div class="actions"><button type="button" class="btn primary" id="pp-back">‹ Back to ${S.f.ppBack === "firms" ? "Companies" : "Self-employed trades"}</button></div>` : ppSeg(ids, rf)}
     <div class="day"><div class="dayh"><span>Emergency contacts</span><span class="sum">${rows.length}</span></div>
     ${
       rows.length
@@ -332,7 +335,14 @@ function peopleView() {
           if (o) openDetails({ off: true, rec: o, invite: true });
         }),
     );
-  wirePpSeg();
+  if (one)
+    $("pp-back").onclick = () => {
+      S.f.ppOne = "";
+      S.otab = S.f.ppBack === "firms" ? "firms" : "selfemp";
+      render();
+      window.scrollTo(0, 0);
+    };
+  else wirePpSeg();
   $("main").insertAdjacentHTML("afterbegin", accessNotice());
   $("main").insertAdjacentHTML("beforeend", leaversBlock() + privacyBlock(false));
   wireLeavers();
@@ -437,7 +447,7 @@ function peopleView() {
             S.team[w] = cur;
             const page =
               role === "sub"
-                ? "Subcontractors"
+                ? "Self-employed trades"
                 : role === "company"
                   ? "Other companies"
                   : "Employees";

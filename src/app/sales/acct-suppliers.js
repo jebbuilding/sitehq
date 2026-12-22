@@ -2,7 +2,7 @@
 import { $, esc, gbp, iso, shortDay, toast } from "../core/helpers.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
-import { acPeriod } from "./accounts.js";
+import { acPerKey, acPeriod, acPeriods } from "./accounts.js";
 import { acAllTx, acCatName } from "./acct-data.js";
 import { acRcptParts, acReceipts, acSaveRcpt } from "./acct-receipts.js";
 import { acRcptSheet } from "./acct-review.js";
@@ -103,14 +103,9 @@ const acsMonth = (d) =>
 function acSupView(tabs) {
   const D = acSupData();
   const mode = S.f.acsm || "sup";
-  const periods = [
-    ["ty", "This tax year"],
-    ["lty", "Last tax year"],
-    ["12m", "Last 12 months"],
-    ["3m", "Last 3 months"],
-  ];
+  const periods = acPeriods().filter(([k]) => k !== "m");
   const head = `${tabs}
-    <div class="seg ac-per" id="acs-per">${periods.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${(S.f.acp || "ty") === k}">${l}</button>`).join("")}</div>
+    <div class="seg ac-per" id="acs-per">${periods.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${acPerKey() === k}">${l}</button>`).join("")}</div>
     <div class="acv-tabs" id="acs-mode"><button type="button" data-v="sup" aria-pressed="${mode === "sup"}">🏪 By supplier</button><button type="button" data-v="site" aria-pressed="${mode === "site"}">🏗️ By site</button></div>`;
   let body = "";
   const file = S.f.acsup && D.sups[S.f.acsup];

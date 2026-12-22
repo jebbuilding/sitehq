@@ -7,6 +7,7 @@ import { newId } from "../files/outbox.js";
 import { allTeam, nameOf } from "../owner/owner.js";
 import { invDetail } from "../purchasing/invoices.js";
 import { isInv } from "../purchasing/materials-receipts.js";
+import { tiuPath } from "../purchasing/trade-invoice-upload.js";
 import { acgHtml, acgWire } from "./acct-charts.js";
 import { coaView } from "./acct-coa.js";
 import {
@@ -66,14 +67,50 @@ import { vtPeriodAsk, vtView } from "./vat-return.js";
 import { YEP } from "./year-end-pack.js";
 import { siteFull, siteLabel } from "../sites/job-details.js";
 import { WGB } from "../timesheets/wage-bank.js";
-export { acPeriod, accountsView };
+export { acLongDay, acPerKey, acPeriod, acPeriods, acYear, accountsView };
 /* Two tabs. Overview: money in, money out and profit for the period, bank balances, month-by-month bars, the profit
    and loss by category, a VAT estimate, what customers owe and what's owed to trades, and an export for the
    accountant. Bank: bring in a statement (CSV from any bank), sort each payment into a category (rules do the
    regular ones by themselves), match money in to invoices (records the payment) and money out to trades'
    invoices (marks them paid), add the VAT on a receipt. A live bank feed needs our own server (Open Banking). */
+/* James's own accounting year, from the year end on the accounts record (yearEnd "MM-DD", set in Chart of accounts or the
+   year-end pack): n = 0 the year we're in, 1 the last one… */
+function acYear(n) {
+  const ye = acCfg().yearEnd || "03-31";
+  const endOf = (y) =>
+    /^02-2[89]$/.test(ye) ? iso(addDays(parse(`${y}-03-01`), -1)) : `${y}-${ye}`;
+  const today = iso(new Date());
+  let y = +today.slice(0, 4);
+  if (endOf(y) < today) y++;
+  y -= n;
+  return [iso(addDays(parse(endOf(y - 1)), 1)), endOf(y)];
+}
+const acLongDay = (d) =>
+  parse(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/* which dates the accounts are showing: his own year once he's put his year end in */
+const acPerKey = () => S.f.acp || (acCfg().yearEnd ? "ay0" : "ty");
+const acPeriods = () =>
+  (acCfg().yearEnd
+    ? [
+        ["ay0", "My year"],
+        ["ay1", "My last year"],
+      ]
+    : []
+  ).concat([
+    ["ty", "This tax year"],
+    ["lty", "Last tax year"],
+    ["12m", "12 months"],
+    ["3m", "3 months"],
+    ["m", "This month"],
+  ]);
 const acPeriod = () => {
-  const p = S.f.acp || "ty";
+  const p = acPerKey();
+  if (/^ay\d+$/.test(p)) {
+    const [a, b] = acYear(+p.slice(2));
+    return [a, b, `Your accounting year, ${acLongDay(a)} – ${acLongDay(b)}`];
+  }
+  if (p === "own" && S.f.acpFrom && S.f.acpTo)
+    return [S.f.acpFrom, S.f.acpTo, `${acLongDay(S.f.acpFrom)} – ${acLongDay(S.f.acpTo)}`];
   const today = iso(new Date());
   const ty = sdTaxYear(today);
   if (p === "lty")
@@ -224,15 +261,9 @@ function acOverView(tabs) {
         ([n, v]) => `<div class="drow"><span>${esc(n)}</span><span>${gbp(sign * v)}</span></div>`,
       )
       .join("");
-  const periods = [
-    ["ty", "This tax year"],
-    ["lty", "Last tax year"],
-    ["12m", "12 months"],
-    ["3m", "3 months"],
-    ["m", "This month"],
-  ];
+  const periods = acPeriods();
   $("main").innerHTML = `<div class="ac-page">${tabs}
-    <div class="seg ac-per" id="ac-per">${periods.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${(S.f.acp || "ty") === k}">${l}</button>`).join("")}</div>
+    <div class="seg ac-per" id="ac-per">${periods.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${acPerKey() === k}">${l}</button>`).join("")}</div>
     ${ahcCardHtml()}
     <div class="who">${esc(lab)}. From your bank statements; VAT on costs taken out where you've added it.</div>
     <div class="sd-boxes">
@@ -839,7 +870,7 @@ async function acMatch(t, kind, id, who) {
       const v = allTeam("invoices").find((x) => x.id === id && x.who === who) || {};
       if (v.status !== "paid")
         await S.db
-          .doc(`sheets/${who}/invoices/${id}`)
+          .doc(tiuPath(who, id))
           .update({ status: "paid", paidAt: Date.now(), paidOn: t.date });
       await acUpdateTx({
         [t.rec + "|" + t.id]: {
