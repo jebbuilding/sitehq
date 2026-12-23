@@ -1,6 +1,6 @@
 /* ================= PAYSLIPS: each employee's payslips month by month – put there by the pay run, or uploaded ================= */
 import { $, esc, gbp, iso, parse, shortDay, toast } from "../core/helpers.js";
-import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
+import { closeForm, formFoot, openSheet, sheetEnterNext, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { openViewer } from "../core/viewer.js";
@@ -296,6 +296,7 @@ Use this pay period's figures, never the year-to-date ones. Numbers without £ o
     );
     let msgOk = "";
     let turn = 0;
+    sheetEnterNext();
     const say = (t, warn) => {
       const m = $("psl-msg");
       if (!m) return;

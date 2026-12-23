@@ -56,7 +56,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const row=await p.innerText('.pyr-p');
  ok(/Basic: 144 hours/.test(row)&&/Holiday pay: 16 hours/.test(row)&&/£2,524\.65/.test(row),'the pay run has it by itself: 144 hours, 16 of holiday, the extras, £2,524.65');
  ok(await p.inputValue('#pyr-pdate')==='2026-11-30','pay day the last of the month');
- await p.click('#pyr-fin');await w(700);
+ await p.click('#pyr-fin');await w(400);await p.selectOption('#pyr-sf','none');await p.click('#f-save');await w(500);await p.click('#pyr-fin');await w(700);
  const run=await p.evaluate(()=>window.__st['todos/payrun-2026-m08']);ok(run&&run.workFrom==='2026-11-01'&&run.workTo==='2026-11-30'&&run.lines[0].gross===2524.65,'finished for 1–30 November');
  await p.click('#pyr-tabs button[data-v=month]');await w(400);if(await p.isVisible('#smo-back')){await p.click('#smo-back');await w(300);}
  r=await p.innerText('.smo-row[data-id=emp1]');ok(/On a finished pay run/.test(r)&&!/Changed since/.test(r),'the month says it\'s on a finished pay run');

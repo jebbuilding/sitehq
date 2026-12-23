@@ -1,6 +1,6 @@
 /* ================= PAY LINES: everything on someone's pay for a pay run – hours, overtime, holiday, sick pay, leave, bonuses, money off ================= */
 import { $, esc, gbp, toast } from "../core/helpers.js";
-import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
+import { closeForm, formFoot, openSheet, sheetEnterNext, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { nameOf } from "../owner/owner.js";
 import { dayFor, wdWeekHrs } from "../timesheets/working-day.js";
@@ -250,6 +250,7 @@ const PLN = (() => {
     ["hours", "hol", "rate"].forEach((k) => $("pln-" + k) && ($("pln-" + k).oninput = sum));
     $("pln-look").onclick = () => done(true);
     list();
+    sheetEnterNext();
   }
   const hasSick = (o) => known(o).some((i) => i.t === "ssp" || i.t === "sickco");
   return { of, rec, signed, line, finish, extras, save, form, hasSick };

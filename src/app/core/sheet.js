@@ -23,6 +23,7 @@ export {
   setFormType,
   setKindVal,
   setSheetBackTo,
+  sheetEnterNext,
   showErr,
   touch,
 };
@@ -286,6 +287,31 @@ function closeForm() {
   const r = sheetBackTo;
   sheetBackTo = null;
   if (r) setTimeout(r, 150);
+}
+/* Enter (Go on a phone or iPad keyboard) moves to the next box instead of saving a half-filled form. For forms with
+   several figures (James, Dec 2026: "start inputting amounts and then it came out of that tab"). Call after openSheet;
+   boxes added later count too. */
+function sheetEnterNext() {
+  const f = $("form");
+  const h3 = f.querySelector("h3");
+  const mark = document.createElement("span");
+  mark.hidden = true;
+  f.append(mark);
+  f.onkeydown = (e) => {
+    /* another form has opened since */
+    if (!f.contains(mark) || (h3 && !f.contains(h3))) {
+      f.onkeydown = null;
+      return;
+    }
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "file") return;
+    e.preventDefault();
+    const L = [...f.querySelectorAll("input,select,textarea")].filter(
+      (x) => !x.disabled && x.type !== "file" && x.offsetParent,
+    );
+    const next = L[L.indexOf(e.target) + 1];
+    if (next) next.focus();
+    else e.target.blur();
+  };
 }
 const formFoot = (del, save = "Save") => `<div class="err" id="f-err" hidden></div>
   <div class="formactions"><span>${del ? `<button type="button" class="linkdanger" id="f-del">Delete</button>` : ""}</span>

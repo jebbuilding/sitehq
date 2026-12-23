@@ -6,6 +6,7 @@ import { S, isArchivedSite } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { uploadErr, uploadFile } from "../files/files.js";
 import { allTeam } from "../owner/owner.js";
+import { HOL_BANK } from "../planner/holidays.js";
 import { pgCalc, pgOnWork, pgRec } from "../planner/programme.js";
 import { shrinkImage } from "../safety/training.js";
 import { bcSave } from "./building-control.js";
@@ -86,13 +87,13 @@ const BCL = (() => {
       .filter((x) => x.id !== recId(site))
       .concat([Object.assign({ id: recId(site) }, out)]);
   }
-  /* a working day so many working days from another */
+  /* a working day so many working days from another (bank holidays don't count, as in the programme) */
   const wdAdd = (ds, n) => {
     const d = parse(ds);
     let k = Math.abs(n);
     while (k > 0) {
       d.setDate(d.getDate() + (n > 0 ? 1 : -1));
-      if (d.getDay() !== 0 && d.getDay() !== 6) k--;
+      if (d.getDay() !== 0 && d.getDay() !== 6 && !HOL_BANK.includes(iso(d))) k--;
     }
     return iso(d);
   };

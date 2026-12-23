@@ -14,6 +14,7 @@ import { empTypeOf } from "../sites/job-details.js";
 import { personEntries } from "../timesheets/monthly-sheet.js";
 import { wdWorks } from "../timesheets/working-day.js";
 export {
+  HOL_BANK,
   holAdj,
   holBankIs,
   holBankName,

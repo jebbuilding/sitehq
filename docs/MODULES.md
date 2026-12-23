@@ -6,9 +6,9 @@ What each file under `src/app/` declares at its top level, which of those names 
 
 ## Totals
 
-- 407 files, 7941 KB, 179952 lines.
-- 3527 names declared at the top level (the shared scope); 1723 of them are used by a file other than the one that declares them.
-- 4331 file-to-file dependencies (file A uses at least one name from file B).
+- 407 files, 7944 KB, 180007 lines.
+- 3528 names declared at the top level (the shared scope); 1725 of them are used by a file other than the one that declares them.
+- 4332 file-to-file dependencies (file A uses at least one name from file B).
 - 35 statements run while the page loads, all in `core/boot.js`.
 - Dependency cycles: 354 files, 12 files depend on each other in a loop (directly or through other files); the other 41 files are outside any loop.
 
@@ -801,8 +801,8 @@ REPORT AN ISSUE with the app
 
 SHEET (forms)
 
-- 441 lines, 15 KB. Declares 20 names, 17 used elsewhere.
-- **Used elsewhere:** `closeForm` (187), `openSheet` (186), `formFoot` (181), `showErr` (173), `armDelete` (34), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `setSheetBackTo` (2), `enhanceCamera` (1), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
+- 467 lines, 16 KB. Declares 21 names, 18 used elsewhere.
+- **Used elsewhere:** `closeForm` (187), `openSheet` (186), `formFoot` (181), `showErr` (173), `armDelete` (34), `setEditing` (12), `setFormType` (12), `myDoc` (8), `editing` (4), `sheetEnterNext` (3), `setSheetBackTo` (2), `enhanceCamera` (1), `formType` (1), `initSheet` (1), `kindVal` (1), `myColl` (1), `setKindVal` (1), `touch` (1)
 - **Uses names from 8 files:** `core/helpers.js` (3), `core/state.js` (2), `photos/quick-camera.js` (2), `core/fields.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/files.js` (1), `photos/photos.js` (1)
 - **Used by 194 files**
 
@@ -1782,9 +1782,9 @@ LOGIN HELP: resend someone's sign-in email, or reset their login, from their car
 
 PAYSLIPS: each employee's payslips month by month – put there by the pay run, or uploaded
 
-- 338 lines, 16 KB. Declares 1 names, 1 used elsewhere.
+- 339 lines, 16 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `PSL` (3)
-- **Uses names from 15 files:** `core/helpers.js` (7), `core/sheet.js` (4), `files/files.js` (2), `owner/owner.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `people/personal-documents.js` (1), `safety/rams-maker.js` (1), `safety/training.js` (1), `sales/acct-receipts.js` (1), `sales/payroll.js` (1), `sales/sales-calc.js` (1)
+- **Uses names from 15 files:** `core/helpers.js` (7), `core/sheet.js` (5), `files/files.js` (2), `owner/owner.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `core/viewer.js` (1), `files/in-app-files.js` (1), `files/outbox.js` (1), `people/personal-documents.js` (1), `safety/rams-maker.js` (1), `safety/training.js` (1), `sales/acct-receipts.js` (1), `sales/payroll.js` (1), `sales/sales-calc.js` (1)
 - **Used by 3 files**
 
 ### `people/personal-details.js`
@@ -2016,10 +2016,10 @@ HOLIDAY TAB: the planner's 🌴 Holidays tab – requests to answer, holidays bo
 
 HOLIDAYS: each employee's allowance for the year, what's taken, booked, waiting and left
 
-- 316 lines, 15 KB. Declares 20 names, 15 used elsewhere.
-- **Used elsewhere:** `holBankIs` (3), `holBankName` (2), `holPlanOnly` (2), `holTeamHtml` (2), `holTeamWire` (2), `holAdj` (1), `holCardHtml` (1), `holCfg` (1), `holDays` (1), `holN` (1), `holOwnerHtml` (1), `holSettings` (1), `holSum` (1), `holWire` (1), `holYear` (1)
+- 317 lines, 15 KB. Declares 20 names, 16 used elsewhere.
+- **Used elsewhere:** `holBankIs` (3), `holBankName` (2), `holPlanOnly` (2), `holTeamHtml` (2), `holTeamWire` (2), `HOL_BANK` (1), `holAdj` (1), `holCardHtml` (1), `holCfg` (1), `holDays` (1), `holN` (1), `holOwnerHtml` (1), `holSettings` (1), `holSum` (1), `holWire` (1), `holYear` (1)
 - **Uses names from 14 files:** `core/helpers.js` (6), `core/sheet.js` (4), `owner/owner.js` (3), `planner/board.js` (3), `core/state.js` (1), `core/tabs-week.js` (1), `owner/today.js` (1), `people/employment-types.js` (1), `planner/holiday-person.js` (1), `planner/time-off.js` (1), `safety/rams-maker.js` (1), `sites/job-details.js` (1), `timesheets/monthly-sheet.js` (1), `timesheets/working-day.js` (1)
-- **Used by 7 files**
+- **Used by 8 files**
 
 ### `planner/kit-out.js`
 
@@ -2934,9 +2934,9 @@ YOUR OWN MILEAGE: business trips in your own car or van, claimed at HMRC's rates
 
 PAY LINES: everything on someone's pay for a pay run – hours, overtime, holiday, sick pay, leave, bonuses, money off
 
-- 256 lines, 12 KB. Declares 1 names, 1 used elsewhere.
+- 257 lines, 12 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `PLN` (2)
-- **Uses names from 5 files:** `core/helpers.js` (4), `core/sheet.js` (4), `timesheets/working-day.js` (2), `core/state.js` (1), `owner/owner.js` (1)
+- **Uses names from 5 files:** `core/sheet.js` (5), `core/helpers.js` (4), `timesheets/working-day.js` (2), `core/state.js` (1), `owner/owner.js` (1)
 - **Used by 2 files**
 
 ### `sales/pay-plan.js`
@@ -2961,9 +2961,9 @@ PAYMENT PLAN: an estimate paid in percentages – deposit, stages, final – eac
 
 PAYROLL: pay employees each week or month – tax, NI and pension worked out, payslips, P60s, what's owed to HMRC
 
-- 1104 lines, 48 KB. Declares 1 names, 1 used elsewhere.
+- 1129 lines, 50 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `PYR` (3)
-- **Uses names from 18 files:** `core/helpers.js` (8), `core/sheet.js` (4), `sales/letterhead-setup.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `people/payslips.js` (1), `people/wage-calc.js` (1), `photos/photos.js` (1), `safety/rams-maker.js` (1), `safety/site-inductions.js` (1), `sales/pay-lines.js` (1), `sales/sales-calc.js` (1), `sales/staff-month.js` (1), `sites/job-details.js` (1)
+- **Uses names from 18 files:** `core/helpers.js` (8), `core/sheet.js` (5), `sales/letterhead-setup.js` (2), `core/state.js` (1), `core/tabs-week.js` (1), `files/files.js` (1), `files/in-app-files.js` (1), `owner/company-details.js` (1), `owner/owner.js` (1), `people/payslips.js` (1), `people/wage-calc.js` (1), `photos/photos.js` (1), `safety/rams-maker.js` (1), `safety/site-inductions.js` (1), `sales/pay-lines.js` (1), `sales/sales-calc.js` (1), `sales/staff-month.js` (1), `sites/job-details.js` (1)
 - **Used by 3 files**
 
 ### `sales/price-lessons.js`
@@ -3177,9 +3177,9 @@ YOUR OWN PAY: what you've taken out – dividends and director's loan, or drawin
 
 BC CHECKLIST: a job's building control inspections and party wall steps – due dates, reminders, ticked off by a report or photo
 
-- 333 lines, 15 KB. Declares 1 names, 1 used elsewhere.
+- 334 lines, 15 KB. Declares 1 names, 1 used elsewhere.
 - **Used elsewhere:** `BCL` (2)
-- **Uses names from 14 files:** `core/helpers.js` (6), `core/sheet.js` (3), `planner/programme.js` (3), `core/state.js` (2), `files/files.js` (2), `sites/project-pages.js` (2), `clients/portal.js` (1), `core/tabs-week.js` (1), `owner/owner.js` (1), `safety/training.js` (1), `sites/building-control.js` (1), `sites/job-details.js` (1), `sites/site-diary.js` (1), `sites/summary.js` (1)
+- **Uses names from 15 files:** `core/helpers.js` (6), `core/sheet.js` (3), `planner/programme.js` (3), `core/state.js` (2), `files/files.js` (2), `sites/project-pages.js` (2), `clients/portal.js` (1), `core/tabs-week.js` (1), `owner/owner.js` (1), `planner/holidays.js` (1), `safety/training.js` (1), `sites/building-control.js` (1), `sites/job-details.js` (1), `sites/site-diary.js` (1), `sites/summary.js` (1)
 - **Used by 2 files**
 
 ### `sites/book-trades.js`

@@ -47,12 +47,23 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(tax===0&&ni>0&&Math.abs(1714.3-tax-ni-pen+30-20-net)<0.011,'take-home adds up: '+[tax,ni,pen,net].join(' / '));
  await p.screenshot({path:'h856-run.png',fullPage:true});
  /* paid since April somewhere else */
+ await p.click('#pyr-fin');await w(500);ok(await p.isVisible('#pyr-sf')&&!(await st('todos/payrun-2026-m08')),'the pay run won\'t finish until it\'s answered: it asks');await p.click('#f-cancel');await w(400);
+ /* one saved half-filled by the old version: still asked, the figure he typed kept */
+ const pay0=await st('todos/payroll');await p.evaluate(async v=>{await window.__S.db.doc('todos/payroll').set(v)},Object.assign({},pay0,{people:{emp1:Object.assign({},pay0.people.emp1,{start:{ty:2026,from:'us',gross:9000,tax:0,eeNI:0,eePen:0}})}}));await w(500);
+ await p.click('#pyr-fin');await w(500);ok(await p.inputValue('#pyr-s-gross')==='9000.00'&&await p.inputValue('#pyr-s-tax')==='','a half-filled one is asked for again, with what was typed');await p.click('#f-cancel');await w(400);
  ok(/were they paid earlier this tax year/.test(card),'it asks about pay earlier in the tax year');
- await p.click('.pyr-st');await w(400);await p.selectOption('#pyr-sf','us');await p.fill('#pyr-s-gross','14000');await p.fill('#pyr-s-tax','1333.40');await p.click('#f-save');await w(600);
+ await p.click('.pyr-st');await w(400);await p.selectOption('#pyr-sf','us');await p.fill('#pyr-s-gross','14000');await p.press('#pyr-s-gross','Enter');await w(300);
+ ok(await p.isVisible('#pyr-s-tax')&&await p.evaluate(()=>document.activeElement.id)==='pyr-s-tax','Enter goes to the next box, it doesn\'t save half of it');
+ await p.click('#f-save');await w(300);ok(/income tax/.test(await p.innerText('#f-err')),'and it won\'t save without the tax');
+ await p.fill('#pyr-s-tax','1333.40');await p.click('#f-save');await w(600);
  const c2=await p.innerText('.pyr-p');
  /* 15,714.30 so far − 8/12 of £12,579 (how HMRC counts 1257L) = 7,328.30 → whole £ 7,328 at 20% = 1,465.60, less 1,333.40 */
  ok(/Tax\s*-£132\.20/.test(c2)&&!/were they paid earlier/.test(c2),'with £14,000 paid and £1,333.40 tax before: £132.20 tax this month');
  const net2=+c2.match(/Take-home pay\s*£([\d,.]+)/)[1].replace(/,/g,'');ok(Math.abs(net-132.2-net2)<0.011,'and the take-home follows');
+ ok(/Pay earlier this year ✓/.test(c2)&&/£14,000\.00 before tax, £1,333\.40 tax/.test(c2),'the button stays, with what was put in');
+ await p.click('.pyr-st');await w(400);ok(await p.inputValue('#pyr-s-gross')==='14000.00'&&await p.inputValue('#pyr-s-tax')==='1333.40','and opens it again to change');
+ await w(3500);await p.screenshot({path:'h856-start.png'});await p.click('#f-cancel');await w(400);
+ await p.click('.pyr-ed');await w(400);await p.press('#pln-hours','Enter');await w(300);ok(await p.isVisible('#pln-hours'),'Enter doesn\'t shut the pay form either');await p.click('#f-cancel');await w(400);
  await p.click('#pyr-fin');await w(3500);
  const run=await st('todos/payrun-2026-m08'),k1=await slipKeys(),d1=await st(k1[0]||'x');
  ok(run&&run.lines[0].net===net2&&k1.length===1&&d1.ym==='2026-11'&&d1.net===net2&&d1.kind==='payslip'&&d1.byOwner,'finished: the payslip is in Sam\'s documents for November');

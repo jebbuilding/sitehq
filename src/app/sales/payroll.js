@@ -1,6 +1,6 @@
 /* ================= PAYROLL: pay employees each week or month – tax, NI and pension worked out, payslips, P60s, what's owed to HMRC ================= */
 import { $, addDays, esc, gbp, iso, parse, shortDay, toast } from "../core/helpers.js";
-import { closeForm, formFoot, openSheet, showErr } from "../core/sheet.js";
+import { closeForm, formFoot, openSheet, sheetEnterNext, showErr } from "../core/sheet.js";
 import { S } from "../core/state.js";
 import { render } from "../core/tabs-week.js";
 import { csvSave } from "../files/files.js";
@@ -270,12 +270,18 @@ const PYR = (() => {
   /* a line with its tax, NI and pension */
   const work = (d, l) =>
     PLN.finish(l, calc(l.id, l.pre, d.n, d.freq, ytdOf(l.id, d.ty, d.from, true)));
-  /* part way through the year, no pay run here before it, and nobody's said whether they'd been paid */
+  /* what they'd been paid earlier that tax year: put in, all of it (one saved half-filled has no tax and no ok) */
+  const startOf = (id, ty) => {
+    const s = pd(id).start || {};
+    return s.ty === ty && (s.ok || s.from === "none" || +s.tax > 0) ? s : null;
+  };
+  /* not on the first pay run of the tax year here, and nobody's said whether they'd been paid before – a pay run can't
+     be finished until it's answered (James, 23 Dec 2026: "yes") */
   const noStart = (id, d) =>
     d.n > 1 &&
     !wk1Of(pd(id).taxCode, pd(id).wk1) &&
-    (pd(id).start || {}).ty !== d.ty &&
-    !runsIn(d.ty).some((r) => r.from < d.from && (r.lines || []).some((l) => l.id === id));
+    !startOf(id, d.ty) &&
+    !runsIn(d.ty).some((r) => r.n === 1 && (r.lines || []).some((l) => l.id === id));
   const frozen = (l) => {
     const o = Object.assign(
       { name: nameOf(l.id), ni: det(l.id).ni || "", payId: pd(l.id).payId || "" },
@@ -401,6 +407,12 @@ const PYR = (() => {
       })
       .join("")}</div>`;
   }
+  /* what was put in, so it can be checked and changed */
+  function startLine(id, ty) {
+    const s = startOf(id, ty);
+    if (!s) return "";
+    return `<div class="who">${s.from === "none" ? "Not paid earlier this tax year" : `Paid earlier this tax year${s.from === "p45" ? " in their last job" : ""}: ${gbp(+s.gross || 0)} before tax, ${gbp(+s.tax || 0)} tax`}. Tap 💷 to change it.</div>`;
+  }
   /* what they'd been paid since April before their first pay run here */
   function startForm(id, ty) {
     const s = (pd(id).start || {}).ty === ty ? pd(id).start : {};
@@ -412,21 +424,25 @@ const PYR = (() => {
     ];
     openSheet(
       `<h3 id="sheettitle">💷 ${esc(nameOf(id))} – pay earlier this tax year</h3>
-      <div class="who">From 6 April ${ty} up to their first pay run in SiteHQ. The tax is worked out over the whole year, so it's wrong if this is missing.</div>
+      <div class="who">From 6 April ${ty} up to their first pay run in SiteHQ. The tax is worked out over the whole year, so it's wrong if this is missing.${runsIn(ty).some((r) => (r.lines || []).some((l) => l.id === id)) ? " <b>Don't count the pay runs you've finished in SiteHQ</b> – those are added by themselves." : ""}</div>
       <label for="pyr-sf">Were they paid before then?<select id="pyr-sf"><option value="">Pick one…</option><option value="none"${s.from === "none" ? " selected" : ""}>No, not by anyone</option><option value="us"${s.from === "us" ? " selected" : ""}>Yes, by us (other payroll software or our accountant)</option><option value="p45"${s.from === "p45" ? " selected" : ""}>Yes, in their last job (it's on the P45)</option></select></label>
-      <div class="grid2" id="pyr-sbox">${F.map(([k, l]) => `<label for="pyr-s-${k}" data-k="${k}">${l}<input id="pyr-s-${k}" inputmode="decimal" value="${s[k] ? esc((+s[k]).toFixed(2)) : ""}"></label>`).join("")}</div>
+      <div class="grid2" id="pyr-sbox">${F.map(([k, l]) => `<label for="pyr-s-${k}" data-k="${k}">${l}<input id="pyr-s-${k}" inputmode="decimal" value="${(s.ok ? s[k] != null : +s[k]) && s.from !== "none" ? esc((+s[k]).toFixed(2)) : ""}"></label>`).join("")}</div>
       <div class="who" id="pyr-snote"></div>${formFoot(false, "Save")}`,
       async () => {
         const from = $("pyr-sf").value;
         if (!from) return showErr("Pick one.");
-        const out = { ty, from };
+        const out = { ty, from, ok: true };
         for (const [k, l] of F) {
           if (from === "none" || (from === "p45" && k !== "gross" && k !== "tax")) continue;
           const t = $("pyr-s-" + k).value.replace(/[£,\s]/g, "");
           if (t && !(+t >= 0)) return showErr(l.replace(" £", "") + " needs to be a number.");
+          if (k === "tax" && !t)
+            return showErr("Put in the income tax they'd paid – 0 if it was none.");
           out[k] = r2(t);
         }
         if (from !== "none" && !out.gross) return showErr("Put in the pay before tax.");
+        if (out.tax > out.gross)
+          return showErr("The tax is more than the pay. Check the two figures.");
         try {
           await saveCfg({
             people: Object.assign({}, cfg().people, {
@@ -457,6 +473,7 @@ const PYR = (() => {
     };
     $("pyr-sf").onchange = sync;
     sync();
+    sheetEnterNext();
   }
   function openEmp(id) {
     const p = pd(id);
@@ -471,7 +488,7 @@ const PYR = (() => {
       <div class="grid2"><label for="pyr-eep">Their pension (% of pay)<input id="pyr-eep" inputmode="decimal" value="${esc(p.eePen)}"></label><label for="pyr-erp">Your pension (% of pay)<input id="pyr-erp" inputmode="decimal" value="${esc(p.erPen)}"></label></div>
       <label for="pyr-pid">Payroll ID (optional)<input id="pyr-pid" value="${esc(p.payId)}"></label>
       <div class="who">NI number: ${d.ni ? esc(d.ni) : "<b>not given yet</b> – it's in their personal details"}. The tax code is on their P45, or the starter checklist, or HMRC's letter (P6/P9).</div>
-      <div class="actions"><button type="button" class="pillbtn" id="pyr-stb">💷 Pay earlier this tax year${p.start && p.start.ty === sdTaxYear(iso(new Date())) ? " ✓" : ""}</button></div>
+      <div class="actions"><button type="button" class="pillbtn" id="pyr-stb">💷 Pay earlier this tax year${startOf(id, sdTaxYear(iso(new Date()))) ? " ✓" : ""}</button></div>
       <label class="inl"><input type="checkbox" id="pyr-left"> They've left – take them off the payroll (their pay so far stays)</label>${formFoot(false)}`,
       async () => {
         const c = $("pyr-code").value.trim().toUpperCase();
@@ -508,6 +525,7 @@ const PYR = (() => {
       },
       "pyr-code",
     );
+    sheetEnterNext();
     $("pyr-stb").onclick = () => startForm(id, sdTaxYear(iso(new Date())));
   }
   async function saveCfg(o) {
@@ -542,7 +560,7 @@ const PYR = (() => {
       ].filter(Boolean);
       return `<div class="pyr-p" data-id="${esc(l.id)}"><div class="pyr-ph"><b>${esc(nameOf(l.id))}</b><span class="who">Tax code ${esc(l.code)}${l.w1 ? " W1" : ""} · NI ${esc(l.letter)}</span></div>${note.map((t) => `<span class="tag bad">${esc(t)}</span>`).join(" ")}
       <div class="pyr-pg"><div>${l.pays.map(([a, b]) => row(a, b)).join("")}${row("Pay before tax", l.gross, 1)}</div><div>${row("Tax", -l.tax)}${row("National Insurance", -l.eeNI)}${row("Pension", -l.eePen)}${l.exps.map(([a, b]) => row(a, b)).join("")}${l.offs.map(([a, b]) => row(a, -b)).join("")}${row("Take-home pay", l.net, 1)}</div></div>
-      <div class="actions"><button type="button" class="btn primary pyr-ed">✎ Hours, sick pay, leave, extras</button><button type="button" class="btn pyr-look"${l.gross ? "" : " disabled"}>👁 Preview payslip</button>${l.gross && noStart(l.id, draft) ? `<button type="button" class="btn pyr-st">💷 Pay earlier this year</button>` : ""}</div></div>`;
+      <div class="actions"><button type="button" class="btn primary pyr-ed">✎ Hours, sick pay, leave, extras</button><button type="button" class="btn pyr-look"${l.gross ? "" : " disabled"}>👁 Preview payslip</button><button type="button" class="btn pyr-st">💷 Pay earlier this year${startOf(l.id, draft.ty) ? " ✓" : ""}</button></div>${startLine(l.id, draft.ty)}</div>`;
     };
     const box = (a, k, b) =>
       `<div class="sd-box"><small>${a}</small><b>${money(sum(L, k))}</b><span>${b}</span></div>`;
@@ -676,6 +694,13 @@ const PYR = (() => {
       };
     if ($("pyr-fin"))
       $("pyr-fin").onclick = async (e) => {
+        const ask = draft.lines.find((l) => l.gross > 0 && noStart(l.id, draft));
+        if (ask) {
+          toast(
+            `First: was ${nameOf(ask.id)} paid earlier this tax year? Then finish the pay run.`,
+          );
+          return startForm(ask.id, draft.ty);
+        }
         e.target.disabled = true;
         const lines = draft.lines.filter((l) => l.gross > 0).map(frozen);
         if (!lines.length) {
