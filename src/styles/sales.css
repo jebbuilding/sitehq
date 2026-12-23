@@ -747,3 +747,4 @@ html.dual-copy .sbs-open{display:none}
 .pss-m .pss-done{grid-column:1/-1}
 .pss-one{margin:12px 0}
 .pss-one summary{text-decoration:underline;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.pyr-hl[hidden]{display:none}

@@ -19,18 +19,20 @@ const PYO = (() => {
   const sum = (L, k) => r2(L.reduce((a, l) => a + (+l[k] || 0), 0));
   /* where the money goes: ea is the allowance used against it */
   function flow(L, ea) {
+    const sp = PYR.spBack(L);
     const f = {
       net: sum(L, "net"),
       gross: sum(L, "gross"),
       tax: sum(L, "tax"),
       eeNI: sum(L, "eeNI"),
       erNI: sum(L, "erNI"),
-      slo: sum(L, "slo"),
+      slo: r2(sum(L, "slo") + sum(L, "pgl")),
       eePen: sum(L, "eePen"),
       erPen: sum(L, "erPen"),
       ea: r2(ea),
+      sp,
     };
-    f.hmrc = r2(f.tax + f.eeNI + f.slo + f.erNI - f.ea);
+    f.hmrc = r2(f.tax + f.eeNI + f.slo + f.erNI - f.ea - f.sp);
     f.pen = r2(f.eePen + f.erPen);
     f.total = r2(f.net + f.hmrc + f.pen);
     return f;
@@ -70,7 +72,7 @@ const PYO = (() => {
       v === "year"
         ? eaUsed
         : e.on && nextM && nextM.m >= e.from
-          ? Math.max(0, Math.min(sum(L, "erNI"), r2(e.amount - e.used - eaUsed)))
+          ? Math.max(0, Math.min(Math.max(0, sum(L, "erNI")), r2(e.amount - e.used - eaUsed)))
           : 0;
     const f = flow(L, ea);
     const who = new Map();
@@ -84,15 +86,15 @@ const PYO = (() => {
       .concat(M)
       .filter((m) => m.n && !m.paid && m.pay > 0);
     const part = (cls, t, amount, rows, note) =>
-      `<div class="card pyo-p ${cls}"><div class="cardbody"><div class="pyo-h"><span>${t}</span><b class="pyo-big">${gbp(amount)}</b></div>${rows}${note ? `<div class="who">${note}</div>` : ""}</div></div>`;
-    const money = (n) => gbp(n || 0);
+      `<div class="card pyo-p ${cls}"><div class="cardbody"><div class="pyo-h"><span>${t}</span><b class="pyo-big">${PLN.signed(amount)}</b></div>${rows}${note ? `<div class="who">${note}</div>` : ""}</div></div>`;
+    const money = (n) => PLN.signed(n || 0);
     return `<div class="pyo"><div class="pyr-per"><button type="button" class="pillbtn" id="pyr-typ" aria-label="Tax year before">◀</button><b>Tax year ${ty}/${String(ty + 1).slice(2)}</b><button type="button" class="pillbtn" id="pyr-tyn" aria-label="Tax year after">▶</button></div>
     ${d ? `<div class="seg" id="pyo-w" role="group" aria-label="What to show"><button type="button" data-v="next" aria-pressed="${v === "next"}">Next pay run</button><button type="button" data-v="year" aria-pressed="${v === "year"}">Tax year so far</button></div>` : ""}
     ${
       L.length
         ? `<div class="pyo-top"><span>${v === "next" ? `💷 ${esc(runName(d))} – not finished yet` : `📊 ${runs.length} pay run${runs.length === 1 ? "" : "s"} finished in SiteHQ`}</span><b>${gbp(f.total)}</b><span class="who">what it costs you in all</span></div>
     <div class="pyo-ps">${part("pyo-a", "👷 To your employees", f.net, `${row("Pay before tax", f.gross)}${row("Take-home pay", f.net, 1)}`, `${E.length} employee${E.length === 1 ? "" : "s"}`)}
-    ${part("pyo-b", "🧾 To HMRC", f.hmrc, `${row("Their tax", f.tax)}${row("Their National Insurance", f.eeNI)}${f.slo ? row("Student loans", f.slo) : ""}${row("Your National Insurance", f.erNI)}${f.ea ? row("🎁 Employment Allowance", -f.ea) : ""}`, "")}
+    ${part("pyo-b", "🧾 To HMRC", f.hmrc, `${row("Their tax", f.tax)}${row("Their National Insurance", f.eeNI)}${f.slo ? row("Student loans", f.slo) : ""}${row("Your National Insurance", f.erNI)}${f.ea ? row("🎁 Employment Allowance", -f.ea) : ""}${f.sp ? row("Maternity and paternity pay claimed back", -f.sp) : ""}`, "")}
     ${part("pyo-c", "🏦 To the pension", f.pen, `${row("Theirs", f.eePen)}${row("Yours", f.erPen)}`, "")}</div>
     ${v === "next" ? `<div class="actions"><button type="button" class="btn primary" id="pyo-run">💷 Open this pay run</button></div>` : ""}`
         : `<div class="empty"><strong>No pay runs in this tax year yet</strong>Finish one in 💷 Pay employees and it shows here.</div>`

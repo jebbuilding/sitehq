@@ -76,6 +76,8 @@ const SMO = (() => {
     }
     o.hours = r2(o.hours);
     o.holHours = r2((o.hol + o.bank) * usual);
+    o.bankHours = r2(o.bank * usual);
+    o.holOnly = r2(o.holHours - o.bankHours);
     return o;
   }
   /* the pay runs a month's extras are on: its own when paid monthly, or each week whose Friday is in it */
@@ -104,12 +106,14 @@ const SMO = (() => {
     const O = keys(ym).map((k) => PLN.of(id, k));
     const auto = salary
       ? { salary: r2((+p.salary || 0) / 12) }
-      : { hours: s.hours, hol: s.holHours, rate };
+      : { hours: s.hours, hol: s.holOnly, bank: s.bankHours, rate };
     /* paid monthly it's the pay run's own line; paid weekly it's the month's hours with each week's extras */
     const l = PLN.line(id, auto, monthly ? O[0] : { items: O.flatMap((o) => o.items || []) });
-    const over = O.some((o) => o.hours != null || o.hol != null || o.rate != null);
+    const over = O.some(
+      (o) => o.hours != null || o.hol != null || o.bank != null || o.rate != null,
+    );
     const sickIn = O.some(PLN.hasSick);
-    const adj = r2(l.extra - l.hol * (+l.rate || 0));
+    const adj = r2(l.extra - r2(l.hol * (+l.rate || 0)) - r2(l.bank * (+l.rate || 0)));
     const gross = l.pre;
     const c = p.on
       ? PYR.calc(id, Math.max(0, gross), 1, "monthly", { gross: 0, tax: 0 })

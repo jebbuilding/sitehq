@@ -10,7 +10,7 @@ export { PLN };
    employees (or their 📅 Staff month) opens their pay: hours and holiday hours come from the timesheets unless typed over,
    and + Add puts in any of PLN.TYPES. The bottom line works itself out as he types; 👁 shows the real payslip before
    anything is finished. Kept as todos/payitems-{taxYear}-{w|m}{nn} (kind "payitems", key, payDate, people { uid:
-   { hours, hol, rate – only when typed over – and items [{ t, q, r, a, n }] } }), owner only; finishing the pay run
+   { hours, hol, bank (bank holiday hours), rate – only when typed over – and items [{ t, q, r, a, n }] } }), owner only; finishing the pay run
    freezes the figures in the run. */
 const PLN = (() => {
   /* key: [what it's called, how it goes in (h hours × £, d days × £, a an amount), what it does (tax added before tax,
@@ -62,13 +62,18 @@ const PLN = (() => {
   const extras = (o) => r2(total(o, "tax") - total(o, "less"));
   /* auto: { hours, hol, rate } from the timesheets, or { salary } for the period → the whole line, o over the top */
   function line(id, auto, o) {
-    const pick = (k) => (o[k] != null && o[k] !== "" ? +o[k] : +auto[k] || 0);
+    /* before 23 Dec 2026 bank holidays were in the holiday hours, so holiday typed over then had them in it */
+    const old = o.hol != null && !o.bh;
+    const pick = (k) =>
+      o[k] != null && o[k] !== "" ? +o[k] : k === "bank" && old ? 0 : +auto[k] || 0;
     const sal = auto.salary != null;
     const rate = pick("rate");
     const hours = pick("hours"),
-      hol = sal ? 0 : pick("hol");
+      hol = sal ? 0 : pick("hol"),
+      bank = sal ? 0 : pick("bank");
     const basic = sal ? r2(auto.salary) : r2(hours * rate);
-    const holPay = r2(hol * rate);
+    const holPay = r2(hol * rate),
+      bankPay = r2(bank * rate);
     const L = known(o).filter((i) => amt(i));
     const by = (w) => L.filter((i) => TYPES[i.t][2] === w).map((i) => [name(i), amt(i)]);
     const pays = [
@@ -78,6 +83,7 @@ const PLN = (() => {
           ? [[`Basic: ${r2(hours)} hours at ${gbp(rate)}`, basic]]
           : []),
       ...(holPay ? [[`Holiday pay: ${r2(hol)} hours at ${gbp(rate)}`, holPay]] : []),
+      ...(bankPay ? [[`Bank holiday pay: ${r2(bank)} hours at ${gbp(rate)}`, bankPay]] : []),
       ...by("tax"),
       ...by("less").map(([a, b]) => [a, -b]),
     ];
@@ -86,22 +92,37 @@ const PLN = (() => {
       id,
       hours: sal ? "" : r2(hours),
       hol: r2(hol),
+      bank: r2(bank),
       rate: sal ? "" : rate,
       basic,
-      extra: r2(holPay + extras(o)),
+      extra: r2(holPay + bankPay + extras(o)),
+      core: r2(basic + holPay + bankPay),
       pays,
       exps: by("exp"),
       offs: by("off"),
       smp: sum("mat"),
       spp: sum("pat"),
       slo: sum("slo"),
-      pre: Math.max(0, r2(basic + holPay + extras(o))),
+      pre: Math.max(0, r2(basic + holPay + bankPay + extras(o))),
     };
   }
   /* put the tax on: c is PYR.calc's answer for the pay before tax */
   function finish(l, c) {
     const t = (L) => L.reduce((a, x) => a + x[1], 0);
-    return Object.assign({}, l, c, { net: r2(c.net + t(l.exps) - t(l.offs)) });
+    /* the student loan works itself out unless one's typed in */
+    const auto = l.slo || !c.autoSl ? 0 : c.autoSl,
+      pgl = l.slo ? 0 : c.autoPgl || 0;
+    const offs = [
+      ...(auto ? [[`Student loan (${c.slName})`, auto]] : []),
+      ...(pgl ? [["Postgraduate loan", pgl]] : []),
+      ...l.offs,
+    ];
+    return Object.assign({}, l, c, {
+      offs,
+      slo: l.slo || auto,
+      pgl,
+      net: r2(c.net + t(l.exps) - t(offs)),
+    });
   }
   async function save(key, change) {
     const cur = rec(key) || { people: {} };
@@ -139,7 +160,7 @@ const PLN = (() => {
       ${
         sal
           ? `<div class="who">On a salary: ${gbp(c.auto.salary)} for this pay run.</div>`
-          : `<div class="grid3"><label for="pln-hours">Hours worked<input id="pln-hours" inputmode="decimal" placeholder="${v(r2(c.auto.hours))}" value="${v(o.hours)}"></label><label for="pln-hol">Holiday hours<input id="pln-hol" inputmode="decimal" placeholder="${v(r2(c.auto.hol))}" value="${v(o.hol)}"></label><label for="pln-rate">£ an hour<input id="pln-rate" inputmode="decimal" placeholder="${v(c.auto.rate || 0)}" value="${v(o.rate)}"></label></div>
+          : `<div class="grid2"><label for="pln-hours">Hours worked<input id="pln-hours" inputmode="decimal" placeholder="${v(r2(c.auto.hours))}" value="${v(o.hours)}"></label><label for="pln-hol">Holiday hours<input id="pln-hol" inputmode="decimal" placeholder="${v(r2(c.auto.hol))}" value="${v(o.hol)}"></label><label for="pln-bank">Bank holiday hours<input id="pln-bank" inputmode="decimal" placeholder="${v(r2(o.hol != null && !o.bh ? 0 : c.auto.bank))}" value="${v(o.bank)}"></label><label for="pln-rate">£ an hour<input id="pln-rate" inputmode="decimal" placeholder="${v(c.auto.rate || 0)}" value="${v(o.rate)}"></label></div>
       <div class="who">The grey figures come from the timesheets, holidays and bank holidays. Type over one to change it just for this pay; clear it to go back.</div>`
       }
       <div id="pln-list"></div>
@@ -152,15 +173,16 @@ const PLN = (() => {
     );
     const read = () => {
       const x = { items: items.map((i) => Object.assign({}, i)) };
+      if (!(o.hol != null && !o.bh && $("pln-hol") && num($("pln-hol").value) === +o.hol)) x.bh = 1;
       if (!sal)
-        ["hours", "hol", "rate"].forEach((k) => {
+        ["hours", "hol", "bank", "rate"].forEach((k) => {
           const t = $("pln-" + k).value.trim();
           if (t) x[k] = num(t);
         });
       return x;
     };
     const wrong = (x) => {
-      if (["hours", "hol", "rate"].some((k) => x[k] != null && !(x[k] >= 0)))
+      if (["hours", "hol", "bank", "rate"].some((k) => x[k] != null && !(x[k] >= 0)))
         return "Hours and the rate need to be numbers.";
       for (const i of x.items) {
         const n = TYPES[i.t][0];
@@ -211,7 +233,7 @@ const PLN = (() => {
             `<label>${l}<input class="pln-i" data-n="${n}" data-k="${k}" inputmode="decimal" value="${v(i[k])}"></label>`;
           return `<div class="pln-row"><div class="pln-rh"><b>${esc(lab)}</b><button type="button" class="iconbtn pln-x" data-n="${n}" aria-label="Take off ${esc(lab)}">✕</button></div>
           <div class="grid2">${m === "a" ? f("a", "Amount £") : f("q", m === "h" ? "Hours" : "Days") + f("r", m === "h" ? "£ an hour" : "£ a day")}${i.t === "pay" || i.t === "off" ? `<label>What to call it on the payslip<input class="pln-i" data-n="${n}" data-k="n" maxlength="50" value="${v(i.n)}"></label>` : ""}</div>
-          ${i.t === "ssp" ? `<div class="who">Worked out from a week's £${SSP_WEEK.toFixed(2)} (2026/27), or 80% of their usual week if that's less, over the ${D.days.length} days they work. Due from the first day off. Check it if their pay goes up and down.</div>` : ""}${i.t === "mat" || i.t === "pat" ? '<div class="who">Put in the amount from GOV.UK\'s calculator. HMRC lets you claim most of it back.</div>' : ""}${i.t === "slo" ? "<div class=\"who\">From HMRC's student loan tables. It's paid to HMRC with the tax.</div>" : ""}</div>`;
+          ${i.t === "ssp" ? `<div class="who">Worked out from a week's £${SSP_WEEK.toFixed(2)} (2026/27), or 80% of their usual week if that's less, over the ${D.days.length} days they work. Due from the first day off. Check it if their pay goes up and down.</div>` : ""}${i.t === "mat" || i.t === "pat" ? "<div class=\"who\">Put in the statutory amount from GOV.UK's calculator. It's claimed back from HMRC for you in 🧾 HMRC and pension, so put anything extra you pay on top in Other pay.</div>" : ""}${i.t === "slo" ? '<div class="who">This replaces the one worked out from their plan (👷 Employees). It\'s paid to HMRC with the tax.</div>' : ""}</div>`;
         })
         .join("");
       $("pln-list")
@@ -247,7 +269,7 @@ const PLN = (() => {
           if (inp) inp.focus();
         }),
     );
-    ["hours", "hol", "rate"].forEach((k) => $("pln-" + k) && ($("pln-" + k).oninput = sum));
+    ["hours", "hol", "bank", "rate"].forEach((k) => $("pln-" + k) && ($("pln-" + k).oninput = sum));
     $("pln-look").onclick = () => done(true);
     list();
     sheetEnterNext();

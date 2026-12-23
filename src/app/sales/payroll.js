@@ -14,11 +14,13 @@ import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhPics, lhPutTop } from "./letterhead-setup.js";
 import { PLN } from "./pay-lines.js";
+import { PRU } from "./pay-rules.js";
 import { PYO } from "./payroll-overview.js";
 import { PSS } from "./payslip-send.js";
 import { sdTaxYear } from "./sales-calc.js";
 import { SMO } from "./staff-month.js";
 import { empTypeOf } from "../sites/job-details.js";
+import { wdWeekHrs } from "../timesheets/working-day.js";
 export { PYR };
 /* James, Dec 2026: "in accounts do we have an employee payroll" – laid out like an accounts package's payroll menu.
    Kept simple (James: "we need it simple"). Accounts › 👛 Payroll has five parts: Staff month (sales/staff-month.js),
@@ -59,6 +61,12 @@ const PYR = (() => {
       .filter((id) => !(P[id] && P[id].left))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   }
+  /* people who've left but were on the payroll: their last pay still has to be run, then their P45 */
+  const leavers = () =>
+    Object.keys(cfg().people)
+      .filter((id) => cfg().people[id].left && (S.team || {})[id])
+      .sort((a, b) => (cfg().people[a].left < cfg().people[b].left ? 1 : -1));
+  const anyOn = () => staff().some((id) => pd(id).on) || leavers().some((id) => pd(id).wasOn);
   const pd = (id) =>
     Object.assign(
       {
@@ -133,25 +141,33 @@ const PYR = (() => {
     );
   }
   /* one person's pay for a period: gross plus what came before this tax year (ytd) → every figure */
-  function calc(id, gross, n, f, ytd) {
+  /* x: { basic, ni } – basic and holiday pay on its own (for the pension), and what a director's been paid so far this tax
+     year with the NI on it and the weeks it's over (sales/pay-rules.js) */
+  function calc(id, gross, n, f, ytd, x = {}) {
     const p = pd(id),
       r = R(),
       P = PER(f);
     gross = r2(gross);
     const c = code(p.taxCode) || code("1257L");
     const w1 = wk1Of(p.taxCode, p.wk1);
+    /* the pension: before tax ("net"), after tax with the provider adding the 20% ("ras"), or after tax as it is */
+    const how = cfg().penHow || "";
+    const base = PRU.penBase(p.penBasis, gross, x.basic, P);
+    const eePen = r2(((base * (+p.eePen || 0)) / 100) * (how === "ras" ? 0.8 : 1)),
+      erPen = r2((base * (+p.erPen || 0)) / 100);
+    const txb = how === "net" ? r2(gross - eePen) : gross;
     let tax = 0;
-    if (c.kind === "flat") tax = Math.floor(gross) * c.rate;
+    if (c.kind === "flat") tax = Math.floor(txb) * c.rate;
     else if (c.kind === "cum") {
       const N = w1 ? 1 : n;
-      const payTo = w1 ? gross : r2(ytd.gross + gross);
+      const payTo = w1 ? txb : r2((ytd.txb == null ? ytd.gross : ytd.txb) + txb);
       const free = (c.allow * N) / P;
       const taxable = Math.floor(payTo - free);
       const due = Math.floor(bandTax(taxable, N, P) * 100) / 100;
       tax = w1 ? due : due - ytd.tax;
       if (w1 && tax < 0) tax = 0;
       /* a K code never takes more than half the pay */
-      if (c.k && tax > gross * 0.5) tax = gross * 0.5;
+      if (c.k && tax > txb * 0.5) tax = txb * 0.5;
     }
     tax = r2(tax);
     /* NI for the pay period */
@@ -169,25 +185,65 @@ const PYR = (() => {
     }
     eeNI = r2(eeNI);
     erNI = r2(erNI);
-    const eePen = r2((gross * (+p.eePen || 0)) / 100),
-      erPen = r2((gross * (+p.erPen || 0)) / 100);
+    if (p.director && x.ni) ({ eeNI, erNI } = PRU.dirNI(L, gross, x.ni, x.ni.weeks));
+    const loans = PRU.loans(p, gross, P);
     const net = r2(gross - tax - eeNI - eePen);
-    return { gross, tax, eeNI, erNI, eePen, erPen, net, code: p.taxCode, letter: L, w1 };
+    return {
+      gross,
+      txb,
+      tax,
+      eeNI,
+      erNI,
+      eePen,
+      erPen,
+      net,
+      code: p.taxCode,
+      letter: L,
+      w1,
+      ...(p.director ? { dir: true } : {}),
+      autoSl: loans.sl,
+      autoPgl: loans.pgl,
+      slName: (PRU.SL[p.sl] || [""])[0],
+    };
   }
   /* what's been paid so far this tax year, before a pay run. start: what they'd had since April before their first pay run
      here – from us through something else ("us", on the payslip and P60 too), or from their last job's P45 ("p45", only
      for working out the tax). Without it the tax comes out too low part way through a year. */
   function ytdOf(id, ty, before, forTax) {
-    const o = { gross: 0, tax: 0, eeNI: 0, erNI: 0, eePen: 0, erPen: 0, net: 0 };
+    const o = { gross: 0, tax: 0, eeNI: 0, erNI: 0, eePen: 0, erPen: 0, net: 0, slo: 0, pgl: 0 };
+    /* txb: what's taxed, less than the pay when the pension comes out before tax */
+    let txb = 0;
     const s = pd(id).start;
     if (s && s.ty === ty && (s.from === "us" || (forTax && s.from === "p45")))
       Object.keys(o).forEach((k) => (o[k] = +s[k] || 0));
+    txb = r2(o.gross - (cfg().penHow === "net" ? o.eePen : 0));
     runsIn(ty)
       .filter((r) => !before || r.from < before)
       .forEach((r) =>
         (r.lines || [])
           .filter((l) => l.id === id)
-          .forEach((l) => Object.keys(o).forEach((k) => (o[k] = r2(o[k] + (+l[k] || 0))))),
+          .forEach((l) => {
+            Object.keys(o).forEach((k) => (o[k] = r2(o[k] + (+l[k] || 0))));
+            txb = r2(txb + (l.txb == null ? +l.gross || 0 : l.txb));
+          }),
+      );
+    o.txb = txb;
+    return o;
+  }
+  /* a director's pay and NI so far, for the year or since they were made one part way through it */
+  function dirYtd(id, d) {
+    const from = pd(id).dirFrom || "";
+    const weeks = PRU.weeks(from, d.ty);
+    if (weeks === 52) return Object.assign(ytdOf(id, d.ty, d.from, false), { weeks });
+    const o = { gross: 0, eeNI: 0, erNI: 0, weeks };
+    runsIn(d.ty)
+      .filter((r) => r.from < d.from && r.payDate >= from)
+      .forEach((r) =>
+        (r.lines || [])
+          .filter((l) => l.id === id)
+          .forEach((l) =>
+            ["gross", "eeNI", "erNI"].forEach((k) => (o[k] = r2(o[k] + (+l[k] || 0)))),
+          ),
       );
     return o;
   }
@@ -225,7 +281,7 @@ const PYR = (() => {
           rate = +x.rate || rate;
         });
     });
-    return { hours: r2(hours), hol: s.holHours, rate };
+    return { hours: r2(hours), hol: s.holOnly, bank: s.bankHours, rate };
   }
   /* the next pay run: the period after the last one finished, or the one we're in */
   function nextPeriod() {
@@ -243,9 +299,11 @@ const PYR = (() => {
   /* what the timesheets (or the salary) give someone for a period, for sales/pay-lines.js to add to */
   function autoFor(id, w, f) {
     const p = pd(id);
+    /* someone who's left: nothing after their last day */
+    if (p.left && p.left < w.workTo) w = Object.assign({}, w, { workTo: p.left });
     if (p.basis === "salary") return { salary: r2((+p.salary || 0) / PER(f)) };
     const t = fromSheets(id, w);
-    return { hours: t.hours, hol: t.hol, rate: rateOf(id) || t.rate || 0 };
+    return { hours: t.hours, hol: t.hol, bank: t.bank, rate: rateOf(id) || t.rate || 0 };
   }
   let draft = null;
   function newDraft(pick) {
@@ -265,23 +323,32 @@ const PYR = (() => {
     };
     d.lines = staff()
       .filter((id) => pd(id).on)
+      .concat(leavers().filter((id) => pd(id).wasOn && pd(id).left >= w.workFrom))
       .map((id) => work(d, PLN.line(id, autoFor(id, w, f), PLN.of(id, key))));
     if (!pick) draft = d;
     return d;
   }
   /* a line with its tax, NI and pension */
   const work = (d, l) =>
-    PLN.finish(l, calc(l.id, l.pre, d.n, d.freq, ytdOf(l.id, d.ty, d.from, true)));
+    PLN.finish(
+      l,
+      calc(l.id, l.pre, d.n, d.freq, ytdOf(l.id, d.ty, d.from, true), {
+        basic: l.core,
+        ni: pd(l.id).director ? dirYtd(l.id, d) : null,
+      }),
+    );
   /* what they'd been paid earlier that tax year: put in, all of it (one saved half-filled has no tax and no ok) */
   const startOf = (id, ty) => {
     const s = pd(id).start || {};
+    /* a director's NI is worked out over the year, so what the firm's paid counts too */
+    if (s.from === "us" && s.erNI == null && pd(id).director) return null;
     return s.ty === ty && (s.ok || s.from === "none" || +s.tax > 0) ? s : null;
   };
   /* not on the first pay run of the tax year here, and nobody's said whether they'd been paid before – a pay run can't
      be finished until it's answered (James, 23 Dec 2026: "yes") */
   const noStart = (id, d) =>
     d.n > 1 &&
-    !wk1Of(pd(id).taxCode, pd(id).wk1) &&
+    (!wk1Of(pd(id).taxCode, pd(id).wk1) || pd(id).director) &&
     !startOf(id, d.ty) &&
     !runsIn(d.ty).some((r) => r.n === 1 && (r.lines || []).some((l) => l.id === id));
   const frozen = (l) => {
@@ -289,7 +356,7 @@ const PYR = (() => {
       { name: nameOf(l.id), ni: det(l.id).ni || "", payId: pd(l.id).payId || "" },
       l,
     );
-    delete o.pre;
+    ["pre", "core", "autoSl", "autoPgl", "slName"].forEach((k) => delete o[k]);
     return o;
   };
   const runOf = (d, lines) => ({
@@ -348,6 +415,8 @@ const PYR = (() => {
     };
   };
   const saveEa = (ty, e) => saveCfg({ ea: Object.assign({}, cfg().ea, { [ty]: e }) });
+  /* maternity and paternity pay claimed back: all of it plus 9% for a small firm, or 92% */
+  const spBack = (L) => PRU.spBack(L, cfg().spSmall === "y");
   function taxMonths(ty) {
     const out = [];
     const e = eaOf(ty);
@@ -358,7 +427,7 @@ const PYR = (() => {
         .filter((r) => r.payDate >= per.from && r.payDate <= per.to)
         .flatMap((r) => r.lines || []);
       const due = iso(new Date(ty, 3 + m, 22));
-      const ea = m >= e.from ? r2(Math.min(left, sum(L, "erNI"))) : 0;
+      const ea = m >= e.from ? r2(Math.min(left, Math.max(0, sum(L, "erNI")))) : 0;
       left = r2(left - ea);
       out.push({
         m,
@@ -367,9 +436,18 @@ const PYR = (() => {
         tax: sum(L, "tax"),
         eeNI: sum(L, "eeNI"),
         erNI: sum(L, "erNI"),
-        slo: sum(L, "slo"),
+        slo: r2(sum(L, "slo") + sum(L, "pgl")),
         ea,
-        pay: r2(sum(L, "tax") + sum(L, "eeNI") + sum(L, "erNI") + sum(L, "slo") - ea),
+        sp: spBack(L),
+        pay: r2(
+          sum(L, "tax") +
+            sum(L, "eeNI") +
+            sum(L, "erNI") +
+            sum(L, "slo") +
+            sum(L, "pgl") -
+            ea -
+            spBack(L),
+        ),
         lines: L,
         n: L.length,
         paid: (cfg().paid || {})[`${ty}-${m}`] || "",
@@ -399,7 +477,7 @@ const PYR = (() => {
     const today = iso(new Date());
     const tm = taxMonths(ty)
       .concat(taxMonths(ty - 1))
-      .filter((m) => m.n && !m.paid && m.to < today);
+      .filter((m) => m.n && !m.paid && m.pay > 0 && m.to < today);
     return tm.length
       ? `<div class="notice warn pyr-owe"><b>To pay HMRC</b>${tm.map((m) => `<div>${esc(shortDay(m.from))} – ${esc(shortDay(m.to))}: <b>${money(m.pay)}</b> by ${esc(shortDay(m.due))}${m.due < today ? ' <span class="tag bad">Overdue</span>' : ""}</div>`).join("")}<div class="who">Tick it paid in 🧾 HMRC and pension.</div></div>`
       : "";
@@ -419,14 +497,27 @@ const PYR = (() => {
   /* ---------- employees ---------- */
   function empHtml() {
     const ids = staff();
-    if (!ids.length)
+    const gone = leavers();
+    if (!ids.length && !gone.length)
       return `<div class="nothing">No employees yet. Anyone set as Employed in People shows here.</div>`;
     return `<div class="who">Everyone employed. Tap one to set their pay, tax code, NI letter and pension, and switch them on to the payroll.</div><div class="pyr-emps">${ids
       .map((id) => {
         const p = pd(id);
-        return `<button type="button" class="pyr-emp" data-id="${esc(id)}"><b>${esc(nameOf(id))}</b><span>${p.on ? `On the payroll · ${p.basis === "salary" ? money(p.salary) + " a year" : rateOf(id) ? money(rateOf(id)) + " an hour" : "no hourly rate yet"} · tax code ${esc(p.taxCode)}${wk1Of(p.taxCode, p.wk1) ? " (week 1/month 1)" : ""} · NI ${esc(p.letter)}` : "Not on the payroll"}</span>${p.on && !codeOk(p.taxCode) ? `<span class="tag bad">Tax code not understood</span>` : ""}${p.on && !det(id).ni ? `<span class="tag warn">No NI number</span>` : ""}</button>`;
+        return `<button type="button" class="pyr-emp" data-id="${esc(id)}"><b>${esc(nameOf(id))}</b><span>${p.on ? `On the payroll · ${p.basis === "salary" ? money(p.salary) + " a year" : rateOf(id) ? money(rateOf(id)) + " an hour" : "no hourly rate yet"} · tax code ${esc(p.taxCode)}${wk1Of(p.taxCode, p.wk1) ? " (week 1/month 1)" : ""} · NI ${esc(p.letter)}` : "Not on the payroll"}</span>${p.on && !codeOk(p.taxCode) ? `<span class="tag bad">Tax code not understood</span>` : ""}${p.on && !det(id).ni ? `<span class="tag warn">No NI number</span>` : ""}${p.on && lowPay(id, iso(new Date())) ? `<span class="tag bad">${esc(lowPay(id, iso(new Date())))}</span>` : ""}</button>`;
       })
-      .join("")}</div>`;
+      .join(
+        "",
+      )}</div>${gone.length ? `<div class="flabel">Left</div><div class="pyr-emps">${gone.map((id) => `<div class="pyr-fps"><b>${esc(nameOf(id))}</b><span>Left ${esc(ukDate(pd(id).left))}</span><span class="pyr-fb"><button type="button" class="pillbtn pyr-emp1" data-id="${esc(id)}">✎ Change</button><button type="button" class="pillbtn pyr-p45" data-id="${esc(id)}">📄 Figures for their P45</button></span></div>`).join("")}</div>` : ""}`;
+  }
+  /* under the minimum wage: what to say, or "" (rate: an hour typed over for one pay run) */
+  function lowPay(id, day, rate) {
+    const p = pd(id);
+    const wk = wdWeekHrs(id);
+    const an = p.basis === "salary" ? (wk ? (+p.salary || 0) / 52 / wk : 0) : rate || rateOf(id);
+    const m = PRU.minWage(det(id).dob, day, p.appr);
+    return m && an > 0 && r2(an) < m.rate
+      ? `${gbp(an)} an hour is under the minimum wage: ${gbp(m.rate)} ${m.who}`
+      : "";
   }
   /* what was put in, so it can be checked and changed */
   function startLine(id, ty) {
@@ -442,12 +533,13 @@ const PYR = (() => {
       ["tax", "Income tax £"],
       ["eeNI", "National Insurance £"],
       ["eePen", "Their pension £"],
+      ...(pd(id).director ? [["erNI", "Employer's National Insurance on it £"]] : []),
     ];
     openSheet(
       `<h3 id="sheettitle">💷 ${esc(nameOf(id))} – pay earlier this tax year</h3>
       <div class="who">From 6 April ${ty} up to their first pay run in SiteHQ. The tax is worked out over the whole year, so it's wrong if this is missing.${runsIn(ty).some((r) => (r.lines || []).some((l) => l.id === id)) ? " <b>Don't count the pay runs you've finished in SiteHQ</b> – those are added by themselves." : ""}</div>
       <label for="pyr-sf">Were they paid before then?<select id="pyr-sf"><option value="">Pick one…</option><option value="none"${s.from === "none" ? " selected" : ""}>No, not by anyone</option><option value="us"${s.from === "us" ? " selected" : ""}>Yes, by us (other payroll software or our accountant)</option><option value="p45"${s.from === "p45" ? " selected" : ""}>Yes, in their last job (it's on the P45)</option></select></label>
-      <div class="grid2" id="pyr-sbox">${F.map(([k, l]) => `<label for="pyr-s-${k}" data-k="${k}">${l}<input id="pyr-s-${k}" inputmode="decimal" value="${(s.ok ? s[k] != null : +s[k]) && s.from !== "none" ? esc((+s[k]).toFixed(2)) : ""}"></label>`).join("")}</div>
+      <div class="grid2 pyr-hl" id="pyr-sbox">${F.map(([k, l]) => `<label for="pyr-s-${k}" data-k="${k}" class="pyr-hl">${l}<input id="pyr-s-${k}" inputmode="decimal" value="${(s.ok ? s[k] != null : +s[k]) && s.from !== "none" ? esc((+s[k]).toFixed(2)) : ""}"></label>`).join("")}</div>
       <div class="who" id="pyr-snote"></div>${formFoot(false, "Save")}`,
       async () => {
         const from = $("pyr-sf").value;
@@ -459,6 +551,8 @@ const PYR = (() => {
           if (t && !(+t >= 0)) return showErr(l.replace(" £", "") + " needs to be a number.");
           if (k === "tax" && !t)
             return showErr("Put in the income tax they'd paid – 0 if it was none.");
+          if (k === "erNI" && !t)
+            return showErr("Put in the employer's National Insurance – 0 if it was none.");
           out[k] = r2(t);
         }
         if (from !== "none" && !out.gross) return showErr("Put in the pay before tax.");
@@ -484,7 +578,7 @@ const PYR = (() => {
       $("pyr-sbox").hidden = v !== "us" && v !== "p45";
       document
         .querySelectorAll("#pyr-sbox label")
-        .forEach((x) => (x.hidden = v === "p45" && /^ee/.test(x.dataset.k)));
+        .forEach((x) => (x.hidden = v === "p45" && /^e[er]/.test(x.dataset.k)));
       $("pyr-snote").textContent =
         v === "us"
           ? "Use the year-to-date figures on their last payslip."
@@ -507,19 +601,44 @@ const PYR = (() => {
       <div class="grid2"><label for="pyr-code">Tax code<input id="pyr-code" value="${esc(p.taxCode)}" autocapitalize="characters" placeholder="1257L"></label><label for="pyr-letter">NI letter<select id="pyr-letter">${LETTERS.map(([k, l]) => `<option value="${k}"${p.letter === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div>
       <label class="inl"><input type="checkbox" id="pyr-wk1"${p.wk1 ? " checked" : ""}> Week 1 / month 1 (HMRC's letter will say – "emergency" basis)</label>
       <div class="grid2"><label for="pyr-eep">Their pension (% of pay)<input id="pyr-eep" inputmode="decimal" value="${esc(p.eePen)}"></label><label for="pyr-erp">Your pension (% of pay)<input id="pyr-erp" inputmode="decimal" value="${esc(p.erPen)}"></label></div>
+      <label for="pyr-penb">Their pension is a % of<select id="pyr-penb">${PRU.PEN.map(([k, l]) => `<option value="${k}"${(p.penBasis || "") === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <div class="flabel">Student loan</div>
+      <label for="pyr-sl">Which plan (HMRC's letter, their P45 or starter checklist says)<select id="pyr-sl"><option value="">None</option>${Object.keys(
+        PRU.SL,
+      )
+        .map(
+          (k) =>
+            `<option value="${k}"${String(p.sl || "") === k ? " selected" : ""}>${esc(PRU.SL[k][0])}</option>`,
+        )
+        .join("")}</select></label>
+      <label class="inl"><input type="checkbox" id="pyr-pgl"${p.pgl ? " checked" : ""}> Postgraduate loan</label>
+      <div class="flabel">Anything else</div>
+      <label class="inl"><input type="checkbox" id="pyr-appr"${p.appr ? " checked" : ""}> Apprentice under 19, or in the first year of their apprenticeship (minimum wage)</label>
+      <label class="inl"><input type="checkbox" id="pyr-dir"${p.director ? " checked" : ""}> Director of the company – their National Insurance is worked out over the whole year</label>
+      <label for="pyr-dirf" id="pyr-dirl" class="pyr-hl">Made a director on (only if it was this tax year)<input id="pyr-dirf" type="date" value="${esc(p.dirFrom || "")}"></label>
       <label for="pyr-pid">Payroll ID (optional)<input id="pyr-pid" value="${esc(p.payId)}"></label>
       <div class="who">NI number: ${d.ni ? esc(d.ni) : "<b>not given yet</b> – it's in their personal details"}. The tax code is on their P45, or the starter checklist, or HMRC's letter (P6/P9).</div>
       <div class="actions"><button type="button" class="pillbtn" id="pyr-stb">💷 Pay earlier this tax year${startOf(id, sdTaxYear(iso(new Date()))) ? " ✓" : ""}</button></div>
-      <label class="inl"><input type="checkbox" id="pyr-left"> They've left – take them off the payroll (their pay so far stays)</label>${formFoot(false)}`,
+      <label class="inl"><input type="checkbox" id="pyr-left"${p.left ? " checked" : ""}> They've left – their last pay still comes up in the pay run, then they're off it</label>
+      <label for="pyr-leftd" id="pyr-leftl" class="pyr-hl">Their last day<input id="pyr-leftd" type="date" value="${esc(p.left || iso(new Date()))}"></label>${formFoot(false)}`,
       async () => {
         const c = $("pyr-code").value.trim().toUpperCase();
         if ($("pyr-on").checked && !codeOk(c))
           return showErr(
             "That tax code isn't one SiteHQ understands – e.g. 1257L, BR, D0, 0T, K475, NT.",
           );
+        const left = $("pyr-left").checked;
+        if (left && !$("pyr-leftd").value) return showErr("Put in their last day.");
         const people = Object.assign({}, cfg().people);
         people[id] = Object.assign({}, p, {
-          on: $("pyr-on").checked && !$("pyr-left").checked,
+          on: $("pyr-on").checked && !left,
+          wasOn: left && ($("pyr-on").checked || !!p.wasOn),
+          penBasis: $("pyr-penb").value,
+          sl: $("pyr-sl").value,
+          pgl: $("pyr-pgl").checked,
+          appr: $("pyr-appr").checked,
+          director: $("pyr-dir").checked,
+          dirFrom: $("pyr-dir").checked ? $("pyr-dirf").value : "",
           basis: $("pyr-basis").value,
           salary: $("pyr-sal").value.replace(/[£,\s]/g, ""),
           taxCode: c || "1257L",
@@ -528,7 +647,7 @@ const PYR = (() => {
           eePen: $("pyr-eep").value.trim(),
           erPen: $("pyr-erp").value.trim(),
           payId: $("pyr-pid").value.trim(),
-          left: $("pyr-left").checked ? iso(new Date()) : p.left || "",
+          left: left ? $("pyr-leftd").value : "",
         });
         const rate = +String($("pyr-rate").value).replace(/[£,\s]/g, "") || 0;
         if (rate !== rateOf(id)) {
@@ -547,6 +666,12 @@ const PYR = (() => {
       "pyr-code",
     );
     sheetEnterNext();
+    const show = () => {
+      $("pyr-dirl").hidden = !$("pyr-dir").checked;
+      $("pyr-leftl").hidden = !$("pyr-left").checked;
+    };
+    $("pyr-dir").onchange = $("pyr-left").onchange = show;
+    show();
     $("pyr-stb").onclick = () => startForm(id, sdTaxYear(iso(new Date())));
   }
   async function saveCfg(o) {
@@ -556,7 +681,7 @@ const PYR = (() => {
   }
   /* ---------- pay employees ---------- */
   function runHtml() {
-    if (!staff().some((id) => pd(id).on))
+    if (!anyOn())
       return `<div class="notice">No one is on the payroll yet. Go to 👷 Employees and switch each employee on, with their tax code.</div>`;
     /* always worked out afresh, so a change on the timesheets shows straight away */
     newDraft();
@@ -577,15 +702,23 @@ const PYR = (() => {
           !PLN.hasSick(PLN.of(l.id, draft.key)) &&
           `Off sick ${s.sick} day${s.sick === 1 ? "" : "s"} – no sick pay put in`,
         l.gross && noStart(l.id, draft) && "Check the tax: were they paid earlier this tax year?",
+        l.gross && lowPay(l.id, draft.workFrom, +l.rate),
+        pd(l.id).left &&
+          pd(l.id).left <= draft.workTo &&
+          `Left ${ukDate(pd(l.id).left)}${auto ? "" : " – this is their whole salary for the period: take off the days after with Unpaid time off"}`,
+        l.dir &&
+          PRU.weeks(pd(l.id).dirFrom, draft.ty) < 52 &&
+          (startOf(l.id, draft.ty) || {}).from === "us" &&
+          "Made a director this year and paid before SiteHQ: check their National Insurance with your accountant",
         !l.gross && "No pay in this period, so no payslip",
       ].filter(Boolean);
       return `<div class="pyr-p" data-id="${esc(l.id)}"><div class="pyr-ph"><b>${esc(nameOf(l.id))}</b><span class="who">Tax code ${esc(l.code)}${l.w1 ? " W1" : ""} · NI ${esc(l.letter)}</span></div>${note.map((t) => `<span class="tag bad">${esc(t)}</span>`).join(" ")}
-      <div class="pyr-pg"><div>${l.pays.map(([a, b]) => row(a, b)).join("")}${row("Pay before tax", l.gross, 1)}</div><div>${row("Tax", -l.tax)}${row("National Insurance", -l.eeNI)}${row("Pension", -l.eePen)}${l.exps.map(([a, b]) => row(a, b)).join("")}${l.offs.map(([a, b]) => row(a, -b)).join("")}${row("Take-home pay", l.net, 1)}</div></div>
+      <div class="pyr-pg"><div>${l.pays.map(([a, b]) => row(a, b)).join("")}${row("Pay before tax", l.gross, 1)}</div><div>${row("Tax", -l.tax)}${row(l.dir ? "National Insurance (director)" : "National Insurance", -l.eeNI)}${row("Pension", -l.eePen)}${l.exps.map(([a, b]) => row(a, b)).join("")}${l.offs.map(([a, b]) => row(a, -b)).join("")}${row("Take-home pay", l.net, 1)}</div></div>
       <div class="actions"><button type="button" class="btn primary pyr-ed">✎ Hours, sick pay, leave, extras</button><button type="button" class="btn pyr-look"${l.gross ? "" : " disabled"}>👁 Preview payslip</button><button type="button" class="btn pyr-st">💷 Pay earlier this year${startOf(l.id, draft.ty) ? " ✓" : ""}</button></div>${startLine(l.id, draft.ty)}</div>`;
     };
     const box = (a, k, b) =>
       `<div class="sd-box"><small>${a}</small><b>${money(sum(L, k))}</b><span>${b}</span></div>`;
-    return `${owedHtml()}<div class="pyr-per"><button type="button" class="pillbtn" id="pyr-prev" aria-label="Pay period before">◀</button><b>${draft.freq === "monthly" ? esc(parse(draft.workFrom).toLocaleDateString("en-GB", { month: "long", year: "numeric" })) : `Week ${draft.n} · ${esc(tyLab(draft.ty))}`}</b><span class="who">${draft.freq === "monthly" ? `tax month ${draft.n} of ${esc(tyLab(draft.ty))}` : `${esc(shortDay(per.from))} – ${esc(shortDay(per.to))}`}</span><button type="button" class="pillbtn" id="pyr-next" aria-label="Pay period after">▶</button></div>
+    return `${owedHtml()}${draft.ty !== PRU.TY ? `<div class="notice warn"><b>Check the rates.</b> SiteHQ has the tax, NI, student loan and minimum wage figures for ${tyLab(PRU.TY)}. This pay run is in ${tyLab(draft.ty)}, so they may be wrong.</div>` : ""}<div class="pyr-per"><button type="button" class="pillbtn" id="pyr-prev" aria-label="Pay period before">◀</button><b>${draft.freq === "monthly" ? esc(parse(draft.workFrom).toLocaleDateString("en-GB", { month: "long", year: "numeric" })) : `Week ${draft.n} · ${esc(tyLab(draft.ty))}`}</b><span class="who">${draft.freq === "monthly" ? `tax month ${draft.n} of ${esc(tyLab(draft.ty))}` : `${esc(shortDay(per.from))} – ${esc(shortDay(per.to))}`}</span><button type="button" class="pillbtn" id="pyr-next" aria-label="Pay period after">▶</button></div>
     ${
       done
         ? `<div class="notice ok">✓ This pay run is finished – the payslips are below.</div>${doneHtml(done)}`
@@ -613,15 +746,17 @@ const PYR = (() => {
     const today = iso(new Date());
     const T = (k) => money(sum(M, k));
     const eaOn = eaOf(ty).on;
+    const spOn = M.some((m) => m.sp);
     const R1 = runsIn(ty).slice().reverse();
     return `<div class="pyr-per"><button type="button" class="pillbtn" id="pyr-typ" aria-label="Tax year before">◀</button><b>Tax year ${esc(tyLab(ty))}</b><button type="button" class="pillbtn" id="pyr-tyn" aria-label="Tax year after">▶</button></div>
-    <div class="flabel">What to pay HMRC each month</div><div class="who">Pay by the 22nd (online). Your employer PAYE reference${cfg().aoRef ? " – use your Accounts Office reference " + esc(cfg().aoRef) + " as the payment reference" : ""}. ${eaOn ? "Your Employment Allowance is already taken off." : "If you claim the Employment Allowance, add it here and it comes off."}</div><div class="actions"><button type="button" class="btn" id="pyr-ea">🎁 ${eaOn ? "Change the" : "Add the"} Employment Allowance</button></div>
-    <div class="tablewrap"><table class="pyr-tbl"><thead><tr><th>Tax month</th><th>Tax</th><th>Their NI</th><th>Your NI</th>${eaOn ? "<th>Allowance</th>" : ""}<th>Student loans</th><th>To pay</th><th>Due</th><th>Paid</th></tr></thead><tbody>${M.map(
+    <div class="flabel">What to pay HMRC each month</div><div class="who">Pay by the 22nd (online)${cfg().aoRef ? ", with your Accounts Office reference " + esc(cfg().aoRef) + " as the payment reference" : ". The payment reference is your Accounts Office reference: put it in ⚙️ Settings"}. ${eaOn ? "Your Employment Allowance is already taken off." : "If you claim the Employment Allowance, add it here and it comes off."}</div><div class="actions"><button type="button" class="btn" id="pyr-ea">🎁 ${eaOn ? "Change the" : "Add the"} Employment Allowance</button></div>
+    ${spOn ? `<div class="notice${cfg().spSmall ? "" : " warn"}"><b>Maternity and paternity pay</b> is taken off as claimed back at ${cfg().spSmall === "y" ? "109%" : "92%"}.${cfg().spSmall ? "" : " Most small firms get 109%: say which you are in ⚙️ Settings."} HMRC has to be told about it too, on an EPS (Basic PAYE Tools does one). A minus figure to pay means HMRC owes you.</div>` : ""}
+    <div class="tablewrap"><table class="pyr-tbl"><thead><tr><th>Tax month</th><th>Tax</th><th>Their NI</th><th>Your NI</th>${eaOn ? "<th>Allowance</th>" : ""}<th>Student loans</th>${spOn ? "<th>Claimed back</th>" : ""}<th>To pay</th><th>Due</th><th>Paid</th></tr></thead><tbody>${M.map(
       (m) =>
-        `<tr${m.n ? "" : ' class="pyr-nil"'}><td>${m.m}. ${esc(shortDay(m.from))} – ${esc(shortDay(m.to))}</td><td>${money(m.tax)}</td><td>${money(m.eeNI)}</td><td>${money(m.erNI)}</td>${eaOn ? `<td>${PLN.signed(-m.ea)}</td>` : ""}<td>${money(m.slo)}</td><td><b>${money(m.pay)}</b></td><td>${esc(shortDay(m.due))}${m.n && !m.paid && m.due < today ? ' <span class="tag bad">Overdue</span>' : ""}</td><td>${m.n ? `<button type="button" class="pillbtn pyr-paid" data-k="${ty}-${m.m}" aria-pressed="${!!m.paid}">${m.paid ? "✓ " + esc(shortDay(m.paid)) : "Paid?"}</button>` : ""}</td></tr>`,
+        `<tr${m.n ? "" : ' class="pyr-nil"'}><td>${m.m}. ${esc(shortDay(m.from))} – ${esc(shortDay(m.to))}</td><td>${money(m.tax)}</td><td>${money(m.eeNI)}</td><td>${money(m.erNI)}</td>${eaOn ? `<td>${PLN.signed(-m.ea)}</td>` : ""}<td>${money(m.slo)}</td>${spOn ? `<td>${PLN.signed(-m.sp)}</td>` : ""}<td><b>${PLN.signed(m.pay)}</b></td><td>${esc(shortDay(m.due))}${m.n && !m.paid && m.due < today ? ' <span class="tag bad">Overdue</span>' : ""}</td><td>${m.n ? `<button type="button" class="pillbtn pyr-paid" data-k="${ty}-${m.m}" aria-pressed="${!!m.paid}">${m.paid ? "✓ " + esc(shortDay(m.paid)) : "Paid?"}</button>` : ""}</td></tr>`,
     ).join(
       "",
-    )}</tbody><tfoot><tr><td>Year</td><td>${T("tax")}</td><td>${T("eeNI")}</td><td>${T("erNI")}</td>${eaOn ? `<td>${PLN.signed(-sum(M, "ea"))}</td>` : ""}<td>${T("slo")}</td><td><b>${T("pay")}</b></td><td></td><td></td></tr></tfoot></table></div>
+    )}</tbody><tfoot><tr><td>Year</td><td>${T("tax")}</td><td>${T("eeNI")}</td><td>${T("erNI")}</td>${eaOn ? `<td>${PLN.signed(-sum(M, "ea"))}</td>` : ""}<td>${T("slo")}</td>${spOn ? `<td>${PLN.signed(-sum(M, "sp"))}</td>` : ""}<td><b>${PLN.signed(sum(M, "pay"))}</b></td><td></td><td></td></tr></tfoot></table></div>
     <div class="flabel">Each pay run</div><div class="who">Tell HMRC on or before each pay day (the FPS): until SiteHQ can send it itself, type the ⬇ FPS figures into HMRC's free Basic PAYE Tools, or give them to your accountant. ⬇ Pension is the spreadsheet for your pension provider (pay it by the 22nd of the next month).</div>
     ${R1.length ? `<div class="pyr-runs">${R1.map((r) => `<div class="pyr-fps"><b>${r.freq === "monthly" ? "Month" : "Week"} ${r.n} · paid ${esc(shortDay(r.payDate))}</b><span>${(r.lines || []).length} employee${(r.lines || []).length === 1 ? "" : "s"} · ${money(sum(r.lines, "gross"))} pay · ${money(sum(r.lines, "tax"))} tax · ${money(sum(r.lines, "eePen") + sum(r.lines, "erPen"))} pension</span><span class="pyr-fb"><button type="button" class="pillbtn pyr-fcsv" data-r="${esc(r.id)}">⬇ FPS figures</button><button type="button" class="pillbtn pyr-pcsv" data-r="${esc(r.id)}">⬇ Pension</button></span></div>`).join("")}</div>` : `<div class="nothing">No pay runs in this tax year.</div>`}
     <div class="flabel">Year end</div><div class="who">After the last pay day of the tax year, give each employee their P60 by 31 May.</div>
@@ -638,6 +773,8 @@ const PYR = (() => {
     return `<div class="card"><div class="cardbody">
       <label for="pyr-freq">Pay employees<select id="pyr-freq"><option value="weekly"${c.freq !== "monthly" ? " selected" : ""}>Every week</option><option value="monthly"${c.freq === "monthly" ? " selected" : ""}>Every month</option></select></label>
       <div class="grid2"><label for="pyr-eref">Employer PAYE reference<input id="pyr-eref" value="${esc(c.empRef)}" placeholder="123/AB45678"></label><label for="pyr-aoref">Accounts Office reference<input id="pyr-aoref" value="${esc(c.aoRef)}" placeholder="123PA00012345"></label></div>
+      <label for="pyr-penh">How your pension gets its tax relief (your provider will say)<select id="pyr-penh"><option value="">Not sure yet – take the full % after tax</option><option value="ras"${c.penHow === "ras" ? " selected" : ""}>The provider adds the 20% (“relief at source”) – take 80% of it from their pay</option><option value="net"${c.penHow === "net" ? " selected" : ""}>It comes out before tax (“net pay arrangement”)</option></select></label>
+      <label for="pyr-spsm">For claiming back maternity and paternity pay: was all your National Insurance (theirs and yours) £45,000 or less last tax year?<select id="pyr-spsm"><option value="">Not answered – claim 92%</option><option value="y"${c.spSmall === "y" ? " selected" : ""}>Yes – claim 109%</option><option value="n"${c.spSmall === "n" ? " selected" : ""}>No – claim 92%</option></select></label>
       <label class="inl"><input type="checkbox" id="pyr-slips"${c.noSlips ? "" : " checked"}> Put each payslip in the employee's documents when a pay run is finished (they can see it in the app)</label>
       <div class="who">The tax and NI rates are the wage calculator's (2026/27).</div>
       <div class="actions"><button type="button" class="btn primary" id="pyr-sset">Save</button></div></div></div>`;
@@ -684,7 +821,10 @@ const PYR = (() => {
           render();
         }),
     );
-    m.querySelectorAll(".pyr-emp").forEach((b) => (b.onclick = () => openEmp(b.dataset.id)));
+    m.querySelectorAll(".pyr-emp,.pyr-emp1").forEach(
+      (b) => (b.onclick = () => openEmp(b.dataset.id)),
+    );
+    m.querySelectorAll(".pyr-p45").forEach((b) => (b.onclick = () => leaverSave(b.dataset.id)));
     /* pay run */
     const step = (d) => {
       let { ty, n } = draft;
@@ -859,6 +999,9 @@ const PYR = (() => {
                 "Tax to date",
                 "Employee pension",
                 "Student loan",
+                "Postgraduate loan",
+                "Pay for National Insurance",
+                "Director",
                 "Maternity pay",
                 "Paternity pay",
               ],
@@ -871,15 +1014,18 @@ const PYR = (() => {
                   l.code + (l.w1 ? " W1" : ""),
                   l.letter,
                   r.payDate,
-                  (+l.hours || 0) + (+l.hol || 0),
-                  l.gross.toFixed(2),
+                  r2((+l.hours || 0) + (+l.hol || 0) + (+l.bank || 0)),
+                  (l.txb == null ? l.gross : l.txb).toFixed(2),
                   l.tax.toFixed(2),
                   l.eeNI.toFixed(2),
                   l.erNI.toFixed(2),
-                  y.gross.toFixed(2),
+                  y.txb.toFixed(2),
                   y.tax.toFixed(2),
                   l.eePen.toFixed(2),
                   (l.slo || 0).toFixed(2),
+                  (l.pgl || 0).toFixed(2),
+                  l.gross.toFixed(2),
+                  l.dir ? "Yes" : "",
                   (l.smp || 0).toFixed(2),
                   (l.spp || 0).toFixed(2),
                 ];
@@ -923,6 +1069,8 @@ const PYR = (() => {
           empRef: $("pyr-eref").value.trim(),
           aoRef: $("pyr-aoref").value.trim(),
           noSlips: !$("pyr-slips").checked,
+          penHow: $("pyr-penh").value,
+          spSmall: $("pyr-spsm").value,
         });
         draft = null;
         toast("Saved");
@@ -1031,8 +1179,11 @@ const PYR = (() => {
       y,
       exps.length ? "Taken off and paid back" : "Taken off",
       [
-        ["Income tax", gbp(l.tax)],
-        ["National Insurance", gbp(l.eeNI)],
+        ["Income tax", PLN.signed(l.tax)],
+        [
+          l.dir ? "National Insurance (director – over the year)" : "National Insurance",
+          PLN.signed(l.eeNI),
+        ],
         ...(l.eePen ? [["Pension", gbp(l.eePen)]] : []),
         ...offs.map(([a, b]) => [a, gbp(b)]),
         ...exps.map(([a, b]) => ["Added: " + a, gbp(b)]),
@@ -1055,7 +1206,7 @@ const PYR = (() => {
     doc.setFontSize(8.5);
     doc.setTextColor(120, 120, 120);
     doc.text(
-      `Your employer's pension this period: ${gbp(l.erPen)}. Employer's NI (paid by us, not taken from you): ${gbp(l.erNI)}.`,
+      `Your employer's pension this period: ${gbp(l.erPen)}. Employer's NI (paid by us, not taken from you): ${PLN.signed(l.erNI)}.`,
       105,
       284,
       { align: "center" },
@@ -1084,6 +1235,110 @@ const PYR = (() => {
     await payslip(doc, r, l);
     return doc.output("blob");
   }
+  /* someone who's left: everything their P45 needs. HMRC only lets software print a P45 itself once the last report has gone
+     to them from it, with their logo and layout, so this is the figures to type in, and says so. */
+  async function leaverSave(id) {
+    const p = pd(id);
+    const ty = sdTaxYear(p.left);
+    const L = runsIn(ty).flatMap((r) =>
+      (r.lines || []).filter((l) => l.id === id).map((l) => ({ r, l })),
+    );
+    if (!L.length)
+      return toast(
+        "No pay run finished for them in the tax year they left. Finish their last pay first.",
+      );
+    if (draftDue(id))
+      toast("Their last pay run isn't finished yet, so these aren't the final figures.");
+    else toast("Making the figures…");
+    try {
+      const doc = await pdfStart();
+      const { r, l } = L[L.length - 1];
+      const d = det(id);
+      const all = ytdOf(id, ty, "", true),
+        us = ytdOf(id, ty);
+      await head(
+        doc,
+        "Figures for " + nameOf(id) + "'s P45",
+        "This is not a P45. Type these into HMRC's free Basic PAYE Tools, or give them to your accountant.",
+      );
+      let y = 72;
+      y = rows(
+        doc,
+        y,
+        "Them",
+        [
+          ["Name", d.fullName || nameOf(id)],
+          ["National Insurance number", d.ni || "— not given"],
+          ["Date of birth", d.dob ? ukDate(d.dob) : "— not given"],
+          [
+            "Address",
+            [d.address, d.postcode]
+              .filter(Boolean)
+              .join(", ")
+              .replace(/\s*\n\s*/g, ", ") || "— not given",
+          ],
+          ...(p.payId ? [["Payroll number", p.payId]] : []),
+          ["Leaving date", ukDate(p.left)],
+        ],
+        5.6,
+      );
+      y = rows(
+        doc,
+        y,
+        "Tax",
+        [
+          ["Tax code at leaving", l.code],
+          ["Week 1 / month 1", l.w1 ? "Yes" : "No"],
+          ["Student loan deductions to continue", p.sl || p.pgl ? "Yes" : "No"],
+          ...(l.w1
+            ? [["Total pay and tax to date", "Leave blank (week 1 / month 1)"]]
+            : [
+                [r.freq === "monthly" ? "Month number" : "Week number", String(r.n)],
+                ["Total pay to date", gbp(all.txb)],
+                ["Total tax to date", gbp(all.tax)],
+              ]),
+        ],
+        5.6,
+      );
+      y = rows(
+        doc,
+        y,
+        "This job",
+        [
+          ["Pay in this job", gbp(us.txb)],
+          ["Tax in this job", gbp(us.tax)],
+        ],
+        5.6,
+      );
+      y = rows(
+        doc,
+        y,
+        "Employer",
+        [
+          ["Name", coData().name || ""],
+          ["Employer PAYE reference", cfg().empRef || "— put it in Payroll › Settings"],
+        ],
+        5.6,
+      );
+      if (draftDue(id)) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(190, 60, 20);
+        doc.text("Their last pay run isn't finished, so these figures will change.", 20, y + 2);
+      }
+      await S.dl.save({
+        filename: `P45 figures ${nameOf(id)}.pdf`,
+        data: doc.output("blob"),
+      });
+    } catch (e) {
+      toast("Couldn't make them. Check your connection.");
+    }
+  }
+  /* their last pay is still to be run: no finished pay run reaches their last day */
+  const draftDue = (id) =>
+    !runs().some(
+      (r) => (r.workTo || r.to) >= pd(id).left && (r.lines || []).some((l) => l.id === id),
+    );
   async function p60Save(id, ty) {
     toast("Making the P60…");
     try {
@@ -1104,14 +1359,19 @@ const PYR = (() => {
         ...(pd(id).payId ? [["Payroll ID", pd(id).payId]] : []),
       ]);
       y = rows(doc, y, "Pay and income tax", [
-        ["Pay in this employment", gbp(y0.gross)],
+        ["Pay in this employment", gbp(y0.txb)],
         ["Tax deducted in this employment", gbp(y0.tax)],
-        ["Total for the year (this employment)", gbp(y0.gross), true],
+        ["Total for the year (this employment)", gbp(y0.txb), true],
       ]);
       y = rows(doc, y, "National Insurance", [
         ["NI letter", last.letter || "A"],
         ["Employee's contributions", gbp(y0.eeNI)],
       ]);
+      if (y0.slo || y0.pgl)
+        y = rows(doc, y, "Student loans", [
+          ...(y0.slo ? [["Student loan deductions", gbp(y0.slo)]] : []),
+          ...(y0.pgl ? [["Postgraduate loan deductions", gbp(y0.pgl)]] : []),
+        ]);
       y = rows(doc, y, "Employer", [
         ["Name", coData().name || ""],
         ...(cfg().empRef ? [["Employer PAYE reference", cfg().empRef]] : []),
@@ -1133,7 +1393,7 @@ const PYR = (() => {
     }
   }
   /* the pay run coming up, worked out but not saved */
-  const next = () => (staff().some((id) => pd(id).on) ? newDraft(nextPeriod()) : null);
+  const next = () => (anyOn() ? newDraft(nextPeriod()) : null);
   return {
     view,
     next,
@@ -1141,6 +1401,7 @@ const PYR = (() => {
     EA_YEAR,
     eaOf,
     saveEa,
+    spBack,
     calc,
     slipBlob,
     slipsBlob,
