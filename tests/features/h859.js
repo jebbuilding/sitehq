@@ -12,6 +12,8 @@ src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];wi
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {');
 const clock='<script>(()=>{const R=Date,off=new R(2026,11,15,10,0,0)-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};})()</'+'script>';
+/* the checks before finishing (sales/pay-checks.js): tick the lot */
+const tick=async p=>{await p.waitForTimeout(300);const n=await p.locator('.pck-t').count();for(let i=0;i<n;i++)await p.locator('.pck-t').nth(i).check();if(n)await p.click('#f-save');};
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1150,height:1000}});ctx.setDefaultTimeout(8000);
  await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.newlook','1')}catch(e){}});
@@ -43,7 +45,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.evaluate(async()=>{const k=Object.keys(window.__st).find(k=>/^todos\/payitems-/.test(k));const r=window.__st[k];await window.__S.db.doc(k).set(Object.assign({},r,{people:Object.assign({},r.people,{emp1:{hours:144,hol:16,items:[]}})}))});await w(500);
  await view('run');t=await card('emp1');ok(/Holiday pay: 16 hours/.test(t)&&!/Bank holiday pay/.test(t)&&/£2,400\.00/.test(t),'holiday typed in before the split isn\'t paid twice');
  /* director: asked for the employer's NI, then the year's sums: 24,000 so far */
- await p.click('#pyr-fin');await w(500);ok(await p.isVisible('#pyr-s-erNI'),'a director paid before SiteHQ: it asks for the employer\'s NI too');
+ await p.click('#pyr-fin');await tick(p);await w(500);ok(await p.isVisible('#pyr-s-erNI'),'a director paid before SiteHQ: it asks for the employer\'s NI too');
  await p.click('#f-save');await w(300);ok(/employer's National Insurance/.test(await p.innerText('#f-err')),'and won\'t save without it');
  await p.selectOption('#pyr-sf','p45');ok(!(await p.isVisible('#pyr-s-erNI'))&&!(await p.isVisible('#pyr-s-eeNI'))&&await p.isVisible('#pyr-s-tax'),'a P45 needs only the pay and tax');await p.selectOption('#pyr-sf','us');await p.fill('#pyr-s-erNI','2400');await p.click('#f-save');await w(600);
  t=await card('emp2');ok(amt(t,'National Insurance \\(director\\)')===-240,'the director\'s NI is over the year: £240 on £3,000 with £21,000 already paid – '+amt(t,'National Insurance \\(director\\)'));
@@ -73,7 +75,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await view('run');t=await card('emp1');ok(/Left 18/.test(t)&&/Take-home/.test(t),'and still in this pay run, for his last pay');
  await p.screenshot({path:'h859-run.png',fullPage:true});
  await p.click('.pyr-p[data-id=emp1] .pyr-look');await w(2500);await p.evaluate(()=>document.getElementById('fv-save').click());await w(500);await save('^Preview','h859-slip.pdf');await p.evaluate(()=>document.getElementById('fv-close').click());await w(400);
- await p.click('#pyr-fin');await w(1200);
+ await p.click('#pyr-fin');await tick(p);await w(1200);
  const run=await p.evaluate(()=>Object.values(window.__st).find(x=>x&&x.kind==='payrun'));const s=run.lines.find(l=>l.id==='emp1');
  ok(s&&s.smp===500&&s.slo>0&&s.pgl>0&&s.txb<s.gross&&!('core' in s)&&!('autoSl' in s),'finished, with the loans, maternity pay and taxable pay kept');
  await view('hmrc');t=await main();ok(/Claimed back/i.test(t)&&/-£545\.00/.test(t),'£500 maternity pay claimed back at 109%: £545');await p.screenshot({path:'h859-hmrc.png',fullPage:true});

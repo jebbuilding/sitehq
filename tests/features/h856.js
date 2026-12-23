@@ -14,6 +14,8 @@ src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];wi
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {');
 const clock='<script>(()=>{const R=Date,off=new R(2026,11,15,10,0,0)-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};})()</'+'script>';
+/* the checks before finishing (sales/pay-checks.js): tick the lot */
+const tick=async p=>{await p.waitForTimeout(300);const n=await p.locator('.pck-t').count();for(let i=0;i<n;i++)await p.locator('.pck-t').nth(i).check();if(n)await p.click('#f-save');};
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1150,height:1000}});ctx.setDefaultTimeout(8000);
  await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.newlook','1')}catch(e){}});
@@ -47,10 +49,10 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(tax===0&&ni>0&&Math.abs(1714.3-tax-ni-pen+30-20-net)<0.011,'take-home adds up: '+[tax,ni,pen,net].join(' / '));
  await p.screenshot({path:'h856-run.png',fullPage:true});
  /* paid since April somewhere else */
- await p.click('#pyr-fin');await w(500);ok(await p.isVisible('#pyr-sf')&&!(await st('todos/payrun-2026-m08')),'the pay run won\'t finish until it\'s answered: it asks');await p.click('#f-cancel');await w(400);
+ await p.click('#pyr-fin');await tick(p);await w(500);ok(await p.isVisible('#pyr-sf')&&!(await st('todos/payrun-2026-m08')),'the pay run won\'t finish until it\'s answered: it asks');await p.click('#f-cancel');await w(400);
  /* one saved half-filled by the old version: still asked, the figure he typed kept */
  const pay0=await st('todos/payroll');await p.evaluate(async v=>{await window.__S.db.doc('todos/payroll').set(v)},Object.assign({},pay0,{people:{emp1:Object.assign({},pay0.people.emp1,{start:{ty:2026,from:'us',gross:9000,tax:0,eeNI:0,eePen:0}})}}));await w(500);
- await p.click('#pyr-fin');await w(500);ok(await p.inputValue('#pyr-s-gross')==='9000.00'&&await p.inputValue('#pyr-s-tax')==='','a half-filled one is asked for again, with what was typed');await p.click('#f-cancel');await w(400);
+ await p.click('#pyr-fin');await tick(p);await w(500);ok(await p.inputValue('#pyr-s-gross')==='9000.00'&&await p.inputValue('#pyr-s-tax')==='','a half-filled one is asked for again, with what was typed');await p.click('#f-cancel');await w(400);
  ok(/were they paid earlier this tax year/.test(card),'it asks about pay earlier in the tax year');
  await p.click('.pyr-st');await w(400);await p.selectOption('#pyr-sf','us');await p.fill('#pyr-s-gross','14000');await p.press('#pyr-s-gross','Enter');await w(300);
  ok(await p.isVisible('#pyr-s-tax')&&await p.evaluate(()=>document.activeElement.id)==='pyr-s-tax','Enter goes to the next box, it doesn\'t save half of it');
@@ -64,7 +66,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await p.click('.pyr-st');await w(400);ok(await p.inputValue('#pyr-s-gross')==='14000.00'&&await p.inputValue('#pyr-s-tax')==='1333.40','and opens it again to change');
  await w(3500);await p.screenshot({path:'h856-start.png'});await p.click('#f-cancel');await w(400);
  await p.click('.pyr-ed');await w(400);await p.press('#pln-hours','Enter');await w(300);ok(await p.isVisible('#pln-hours'),'Enter doesn\'t shut the pay form either');await p.click('#f-cancel');await w(400);
- await p.click('#pyr-fin');await w(3500);
+ await p.click('#pyr-fin');await tick(p);await w(3500);
  const run=await st('todos/payrun-2026-m08'),k1=await slipKeys(),d1=await st(k1[0]||'x');
  ok(run&&run.lines[0].net===net2&&k1.length===1&&d1.ym==='2026-11'&&d1.net===net2&&d1.kind==='payslip'&&d1.byOwner,'finished: the payslip is in Sam\'s documents for November');
  ok(/in their documents/.test(await main()),'and the pay run says so');
@@ -72,7 +74,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  await view('run');
  await p.click('.pyr-undo');await w(200);await p.click('.pyr-undo');await w(900);
  ok(!(await st('todos/payrun-2026-m08'))&&!(await slipKeys()).length&&/Basic: 100 hours/.test(await main()),'undone: the payslip comes out, his figures stay');
- await p.click('#pyr-fin');await w(3500);
+ await p.click('#pyr-fin');await tick(p);await w(3500);
  /* the employee's page */
  await p.evaluate(()=>{const S=window.__S;S.otab='people';window.render()});await w(700);
  if(!(await p.locator('.pp-slips').count()))ok(false,'💷 Payslips on the employee');

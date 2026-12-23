@@ -13,6 +13,8 @@ src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];wi
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {');
 const clock='<script>(()=>{const R=Date,off=new R(2026,11,15,10,0,0)-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};})()</'+'script>';
+/* the checks before finishing (sales/pay-checks.js): tick the lot */
+const tick=async p=>{await p.waitForTimeout(300);const n=await p.locator('.pck-t').count();for(let i=0;i<n;i++)await p.locator('.pck-t').nth(i).check();if(n)await p.click('#f-save');};
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1150,height:1000}});ctx.setDefaultTimeout(8000);
  await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.newlook','1')}catch(e){}});
@@ -56,7 +58,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const row=await p.innerText('.pyr-p');
  ok(/Basic: 144 hours/.test(row)&&/Holiday pay: 16 hours/.test(row)&&/£2,524\.65/.test(row),'the pay run has it by itself: 144 hours, 16 of holiday, the extras, £2,524.65');
  ok(await p.inputValue('#pyr-pdate')==='2026-11-30','pay day the last of the month');
- await p.click('#pyr-fin');await w(400);await p.selectOption('#pyr-sf','none');await p.click('#f-save');await w(500);await p.click('#pyr-fin');await w(700);
+ await p.click('#pyr-fin');await tick(p);await w(400);await p.selectOption('#pyr-sf','none');await p.click('#f-save');await w(500);await p.click('#pyr-fin');await tick(p);await w(700);
  const run=await p.evaluate(()=>window.__st['todos/payrun-2026-m08']);ok(run&&run.workFrom==='2026-11-01'&&run.workTo==='2026-11-30'&&run.lines[0].gross===2524.65,'finished for 1–30 November');
  await p.click('#pyr-tabs button[data-v=month]');await w(400);if(await p.isVisible('#smo-back')){await p.click('#smo-back');await w(300);}
  r=await p.innerText('.smo-row[data-id=emp1]');ok(/On a finished pay run/.test(r)&&!/Changed since/.test(r),'the month says it\'s on a finished pay run');

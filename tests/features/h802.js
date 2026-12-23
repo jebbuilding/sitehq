@@ -16,6 +16,8 @@ const clock='<script>(()=>{const R=Date,off=new R(2026,10,18,10,0,0)-R.now();win
 src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];window.__st=store;window.__blobs={};'+seed+extra);
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;window.__T=()=>({PYR,FXA});function render() {');
+/* the checks before finishing (sales/pay-checks.js): tick the lot */
+const tick=async p=>{await p.waitForTimeout(300);const n=await p.locator('.pck-t').count();for(let i=0;i<n;i++)await p.locator('.pck-t').nth(i).check();if(n)await p.click('#f-save');};
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:1100}});ctx.setDefaultTimeout(8000);
  await ctx.route(/^https?:\/\//,r=>{const u=r.request().url();if(u.includes('jspdf'))return r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync('jspdfpkg/package/dist/jspdf.umd.min.js','utf8')});return r.abort();});
@@ -32,7 +34,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  const row=(await p.innerText('.pyr-p'))+(await p.innerText('.sd-boxes'));
  ok(/£600\.00/.test(row)&&/£71\.60/.test(row)&&/£28\.64/.test(row)&&/£30\.00/.test(row)&&/£469\.76/.test(row)&&/£75\.60/.test(row),'pay run: £600 gross, £71.60 tax, £28.64 NI, £30 pension, £469.76 take-home, £75.60 your NI');
  await p.screenshot({path:'h802-payroll.png',fullPage:true});
- await p.click('#pyr-fin');await p.waitForTimeout(800);
+ await p.click('#pyr-fin');await tick(p);await p.waitForTimeout(800);
  const id=`todos/payrun-${per.ty}-w${String(per.n).padStart(2,'0')}`;
  const run=await p.evaluate(id=>window.__st[id],id);
  ok(run&&run.lines.length===1&&run.lines[0].net===469.76,'the pay run is saved, its figures frozen');

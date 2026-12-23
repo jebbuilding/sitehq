@@ -19,6 +19,29 @@ const PRU = (() => {
     const days = Math.round((parse(from) - parse(`${ty}-04-06`)) / 864e5);
     return Math.max(1, 52 - Math.floor(days / 7));
   }
+  /* the letters: what an employee pays between the two limits, and the ones with no employer's NI under the upper one.
+     Checked against HMRC's own examples (tests/features/h861.js) */
+  const niRate = (L) =>
+    L === "X" || L === "C" ? 0 : L === "B" ? 0.0185 : L === "J" || L === "Z" ? 0.02 : WC_RATES.eeNI;
+  const niNoEr = (L) => "MHVZ".includes(L);
+  /* the ordinary way, for one pay period of P in the year */
+  function ni(L, gross, P) {
+    const R = WC_RATES;
+    if (L === "X") return { eeNI: 0, erNI: 0 };
+    const PT = Math.round(R.eePT / P),
+      U = Math.round(R.eeUEL / P),
+      ST = Math.round(R.erST / P);
+    const over = Math.max(0, r2(gross - U));
+    return {
+      eeNI:
+        L === "C"
+          ? 0
+          : r2(hd(Math.max(0, r2(Math.min(gross, U) - PT)) * niRate(L)) + hd(over * R.eeNI2)),
+      erNI: r2(
+        (niNoEr(L) ? 0 : hd(Math.max(0, r2(Math.min(gross, U) - ST)) * R.erNI)) + hd(over * R.erNI),
+      ),
+    };
+  }
   /* what's due on everything paid to them so far this tax year, over the year's limits */
   function dirDue(L, total, wk) {
     const R = WC_RATES;
@@ -30,11 +53,11 @@ const PRU = (() => {
     const ee =
       L === "X" || L === "C"
         ? 0
-        : hd(Math.max(0, r2(Math.min(total, U) - PT)) * R.eeNI) + hd(over * R.eeNI2);
+        : hd(Math.max(0, r2(Math.min(total, U) - PT)) * niRate(L)) + hd(over * R.eeNI2);
     const er =
       L === "X"
         ? 0
-        : (L === "M" || L === "H" ? 0 : hd(Math.max(0, r2(Math.min(total, U) - ST)) * R.erNI)) +
+        : (niNoEr(L) ? 0 : hd(Math.max(0, r2(Math.min(total, U) - ST)) * R.erNI)) +
           hd(over * R.erNI);
     return { ee: r2(ee), er: r2(er) };
   }
@@ -69,6 +92,14 @@ const PRU = (() => {
     if (kind === "basic" && basic != null) return Math.min(gross, r2(basic));
     return gross;
   }
+  /* a period's pension: theirs (less the 20% when the provider adds it) and the firm's */
+  function pen(p, gross, basic, P, how) {
+    const base = penBase(p.penBasis, gross, basic, P);
+    return {
+      ee: r2(((base * (+p.eePen || 0)) / 100) * (how === "ras" ? 0.8 : 1)),
+      er: r2((base * (+p.erPen || 0)) / 100),
+    };
+  }
   /* ---------- minimum wage from 1 April 2026: null when there's no rate for them or that date ---------- */
   function minWage(dob, day, appr) {
     if (day < "2026-04-01" || day > "2027-03-31") return null;
@@ -86,5 +117,5 @@ const PRU = (() => {
   /* ---------- maternity and paternity pay claimed back from HMRC ---------- */
   const spBack = (L, small) =>
     r2(L.reduce((a, l) => a + r2(((+l.smp || 0) + (+l.spp || 0)) * (small ? 1.09 : 0.92)), 0));
-  return { TY, weeks, dirNI, SL, loans, PEN, penBase, minWage, spBack };
+  return { TY, weeks, dirNI, ni, SL, loans, PEN, pen, minWage, spBack };
 })();

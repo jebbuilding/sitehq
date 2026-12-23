@@ -13,6 +13,8 @@ src=src.replace('const store={}, listeners=[];','const store={}, listeners=[];wi
 eval(src.slice(src.indexOf('const fake='),src.indexOf('(async()=>{\n  const b=await chromium.launch();')).replace('const fake=','global.fake='));
 const page_src=fs.readFileSync('timesheets.html','utf8').replace('const S = {\n  db: null','const S=window.__S={db:null').replace('function render() {','window.render=render;function render() {');
 const clock='<script>(()=>{const R=Date,off=new R(2026,11,15,10,0,0)-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};})()</'+'script>';
+/* the checks before finishing (sales/pay-checks.js): tick the lot */
+const tick=async p=>{await p.waitForTimeout(300);const n=await p.locator('.pck-t').count();for(let i=0;i<n;i++)await p.locator('.pck-t').nth(i).check();if(n)await p.click('#f-save');};
 let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond)bad++;};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1150,height:1000}});ctx.setDefaultTimeout(8000);
  await ctx.addInitScript(()=>{try{localStorage.setItem('jeb.newlook','1')}catch(e){}});
@@ -41,7 +43,7 @@ let bad=0;const ok=(cond,what)=>{console.log((cond?'✅ ':'❌ ')+what);if(!cond
  ok(Math.abs(await card('b')-(B-699.90))<0.011&&/£1,000\.00 left/.test(await p.innerText('.pyo-ea')),'it comes off your NI on the next pay run, £1,000 still left until it\'s finished');
  await p.screenshot({path:'h858-over.png',fullPage:true});
  /* finish two months: 699.90 then the last 300.10 */
- for(let i=0;i<2;i++){await p.click('#pyr-tabs [data-v=over]');await w(300);await p.click('#pyo-run');await w(400);await p.click('#pyr-fin');await w(900);}
+ for(let i=0;i<2;i++){await p.click('#pyr-tabs [data-v=over]');await w(300);await p.click('#pyo-run');await w(400);await p.click('#pyr-fin');await tick(p);await w(900);}
  const ids=await p.evaluate(()=>Object.keys(window.__st).filter(k=>/^todos\/payrun-/.test(k)).sort());ok(ids.length===2,'two pay runs finished: '+ids.join(', '));
  await view('hmrc');const allow=(await p.locator('.pyr-tbl tbody tr:not(.pyr-nil) td:nth-child(5)').allInnerTexts()).map(n);
  ok(allow.length===2&&allow[0]===699.9&&allow[1]===300.1,'the allowance stops when it\'s used up: '+allow.join(', '));

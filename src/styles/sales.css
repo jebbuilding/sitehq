@@ -748,3 +748,5 @@ html.dual-copy .sbs-open{display:none}
 .pss-one{margin:12px 0}
 .pss-one summary{text-decoration:underline;min-height:44px;display:flex;align-items:center;cursor:pointer}
 .pyr-hl[hidden]{display:none}
+label.inl.pck-l{align-items:flex-start;min-height:44px;padding:8px 0;white-space:normal;max-width:100%}
+.pck-l span{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere}
