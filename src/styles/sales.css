@@ -723,3 +723,27 @@ html.dual-copy .sbs-open{display:none}
 .pln-rh{display:flex;justify-content:space-between;align-items:center}
 .pln-adds{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 .pln-adds .pillbtn{min-height:44px}
+.pyo #pyo-w{margin:4px 0 12px}
+.pyo-top{display:flex;flex-direction:column;gap:2px;margin:8px 0 12px}
+.pyo-top b{font-size:34px;line-height:1.15}
+.pyo-ps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px}
+.pyo-p{margin:0}
+.pyo-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+.pyo-big{font-size:20px}
+.pyo .flabel{margin-top:22px}
+.pyo-ea{margin-top:14px}
+.pyo-p .drow{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.pyo-p .drow b{white-space:nowrap}
+.pyo-p .drow span b{white-space:normal}
+.pyo-bar{height:12px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0 8px}
+.pyo-bar i{display:block;height:100%;background:var(--accent)}
+.pyo-owe{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pss-t{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;cursor:pointer}
+.pss-t input{width:24px;height:24px;margin:0}
+.pss-bar{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 14px;margin:8px 0}
+.pss-n{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.pss-m{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.pss-m label{margin:0}
+.pss-m .pss-done{grid-column:1/-1}
+.pss-one{margin:12px 0}
+.pss-one summary{text-decoration:underline;min-height:44px;display:flex;align-items:center;cursor:pointer}

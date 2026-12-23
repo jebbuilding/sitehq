@@ -14,6 +14,8 @@ import { ukDate } from "../safety/rams-maker.js";
 import { loadJsPdf } from "../safety/site-inductions.js";
 import { lhPics, lhPutTop } from "./letterhead-setup.js";
 import { PLN } from "./pay-lines.js";
+import { PYO } from "./payroll-overview.js";
+import { PSS } from "./payslip-send.js";
 import { sdTaxYear } from "./sales-calc.js";
 import { SMO } from "./staff-month.js";
 import { empTypeOf } from "../sites/job-details.js";
@@ -334,14 +336,30 @@ const PYR = (() => {
   }
   const sum = (L, k) => r2(L.reduce((a, l) => a + (+l[k] || 0), 0));
   /* HMRC is paid by tax month (6th to 5th), by the 22nd of the next month */
+  /* 🎁 the Employment Allowance for a tax year (sales/payroll-overview.js): £10,500 for 2026/27 (GOV.UK) */
+  const EA_YEAR = 10500;
+  const eaOf = (ty) => {
+    const e = (cfg().ea || {})[ty] || {};
+    return {
+      on: !!e.on,
+      amount: e.amount == null ? EA_YEAR : +e.amount,
+      used: +e.used || 0,
+      from: +e.from || 1,
+    };
+  };
+  const saveEa = (ty, e) => saveCfg({ ea: Object.assign({}, cfg().ea, { [ty]: e }) });
   function taxMonths(ty) {
     const out = [];
+    const e = eaOf(ty);
+    let left = e.on ? Math.max(0, e.amount - e.used) : 0;
     for (let m = 1; m <= 12; m++) {
       const per = period(ty, "monthly", m);
       const L = runsIn(ty)
         .filter((r) => r.payDate >= per.from && r.payDate <= per.to)
         .flatMap((r) => r.lines || []);
       const due = iso(new Date(ty, 3 + m, 22));
+      const ea = m >= e.from ? r2(Math.min(left, sum(L, "erNI"))) : 0;
+      left = r2(left - ea);
       out.push({
         m,
         ...per,
@@ -350,7 +368,9 @@ const PYR = (() => {
         eeNI: sum(L, "eeNI"),
         erNI: sum(L, "erNI"),
         slo: sum(L, "slo"),
-        pay: r2(sum(L, "tax") + sum(L, "eeNI") + sum(L, "erNI") + sum(L, "slo")),
+        ea,
+        pay: r2(sum(L, "tax") + sum(L, "eeNI") + sum(L, "erNI") + sum(L, "slo") - ea),
+        lines: L,
         n: L.length,
         paid: (cfg().paid || {})[`${ty}-${m}`] || "",
       });
@@ -359,8 +379,9 @@ const PYR = (() => {
   }
   const money = (v) => gbp(v || 0);
   const tabsHtml = () => {
-    const v = S.f.pyrv || "month";
+    const v = S.f.pyrv || "over";
     return `<div class="seg pyr-tabs" id="pyr-tabs" role="group" aria-label="Payroll">${[
+      ["over", "📊 Overview"],
       ["month", "📅 Staff month"],
       ["run", "💷 Pay employees"],
       ["emp", "👷 Employees"],
@@ -579,11 +600,11 @@ const PYR = (() => {
     return `<div class="pyr-slips">${(r.lines || [])
       .map(
         (l) =>
-          `<div class="pyr-slip"><b>${esc(l.name)}</b><span>${money(l.gross)} gross · ${money(l.net)} take-home${PSL.has(r, l.id) ? " · ✓ in their documents" : ""}</span><button type="button" class="pillbtn pyr-psl" data-r="${esc(r.id)}" data-id="${esc(l.id)}">👁 Look</button><button type="button" class="pillbtn pyr-ps" data-r="${esc(r.id)}" data-id="${esc(l.id)}">📄 Payslip</button></div>`,
+          `<div class="pyr-slip">${PSS.tick(r, l)}<b>${esc(l.name)}</b><span>${money(l.gross)} gross · ${money(l.net)} take-home${PSL.has(r, l.id) ? " · ✓ in their documents" : ""}${PSS.sent(r, l)}</span><span class="pyr-fb"><button type="button" class="pillbtn pyr-psl" data-r="${esc(r.id)}" data-id="${esc(l.id)}">👁 Look</button><button type="button" class="pillbtn pyr-ps" data-r="${esc(r.id)}" data-id="${esc(l.id)}">📄 Payslip</button></span></div>`,
       )
       .join(
         "",
-      )}</div><div class="actions"><button type="button" class="btn pyr-psall" data-r="${esc(r.id)}">📄 All the payslips</button>${(r.lines || []).some((l) => S.team[l.id] && !PSL.has(r, l.id)) ? `<button type="button" class="btn pyr-psput" data-r="${esc(r.id)}">📤 Put them in their documents</button>` : ""}<button type="button" class="linkdanger pyr-undo" data-r="${esc(r.id)}">Undo this pay run</button></div>`;
+      )}</div>${PSS.bar(r)}<div class="actions">${(r.lines || []).some((l) => S.team[l.id] && !PSL.has(r, l.id)) ? `<button type="button" class="btn pyr-psput" data-r="${esc(r.id)}">📤 Put them in their documents</button>` : ""}<button type="button" class="linkdanger pyr-undo" data-r="${esc(r.id)}">Undo this pay run</button></div>`;
   }
   /* ---------- taxes and filings ---------- */
   function hmrcHtml() {
@@ -591,15 +612,16 @@ const PYR = (() => {
     const M = taxMonths(ty);
     const today = iso(new Date());
     const T = (k) => money(sum(M, k));
+    const eaOn = eaOf(ty).on;
     const R1 = runsIn(ty).slice().reverse();
     return `<div class="pyr-per"><button type="button" class="pillbtn" id="pyr-typ" aria-label="Tax year before">◀</button><b>Tax year ${esc(tyLab(ty))}</b><button type="button" class="pillbtn" id="pyr-tyn" aria-label="Tax year after">▶</button></div>
-    <div class="flabel">What to pay HMRC each month</div><div class="who">Pay by the 22nd (online). Your employer PAYE reference${cfg().aoRef ? " – use your Accounts Office reference " + esc(cfg().aoRef) + " as the payment reference" : ""}. If you claim the Employment Allowance, take it off your NI here until it's used up.</div>
-    <div class="tablewrap"><table class="pyr-tbl"><thead><tr><th>Tax month</th><th>Tax</th><th>Their NI</th><th>Your NI</th><th>Student loans</th><th>To pay</th><th>Due</th><th>Paid</th></tr></thead><tbody>${M.map(
+    <div class="flabel">What to pay HMRC each month</div><div class="who">Pay by the 22nd (online). Your employer PAYE reference${cfg().aoRef ? " – use your Accounts Office reference " + esc(cfg().aoRef) + " as the payment reference" : ""}. ${eaOn ? "Your Employment Allowance is already taken off." : "If you claim the Employment Allowance, add it here and it comes off."}</div><div class="actions"><button type="button" class="btn" id="pyr-ea">🎁 ${eaOn ? "Change the" : "Add the"} Employment Allowance</button></div>
+    <div class="tablewrap"><table class="pyr-tbl"><thead><tr><th>Tax month</th><th>Tax</th><th>Their NI</th><th>Your NI</th>${eaOn ? "<th>Allowance</th>" : ""}<th>Student loans</th><th>To pay</th><th>Due</th><th>Paid</th></tr></thead><tbody>${M.map(
       (m) =>
-        `<tr${m.n ? "" : ' class="pyr-nil"'}><td>${m.m}. ${esc(shortDay(m.from))} – ${esc(shortDay(m.to))}</td><td>${money(m.tax)}</td><td>${money(m.eeNI)}</td><td>${money(m.erNI)}</td><td>${money(m.slo)}</td><td><b>${money(m.pay)}</b></td><td>${esc(shortDay(m.due))}${m.n && !m.paid && m.due < today ? ' <span class="tag bad">Overdue</span>' : ""}</td><td>${m.n ? `<button type="button" class="pillbtn pyr-paid" data-k="${ty}-${m.m}" aria-pressed="${!!m.paid}">${m.paid ? "✓ " + esc(shortDay(m.paid)) : "Paid?"}</button>` : ""}</td></tr>`,
+        `<tr${m.n ? "" : ' class="pyr-nil"'}><td>${m.m}. ${esc(shortDay(m.from))} – ${esc(shortDay(m.to))}</td><td>${money(m.tax)}</td><td>${money(m.eeNI)}</td><td>${money(m.erNI)}</td>${eaOn ? `<td>${PLN.signed(-m.ea)}</td>` : ""}<td>${money(m.slo)}</td><td><b>${money(m.pay)}</b></td><td>${esc(shortDay(m.due))}${m.n && !m.paid && m.due < today ? ' <span class="tag bad">Overdue</span>' : ""}</td><td>${m.n ? `<button type="button" class="pillbtn pyr-paid" data-k="${ty}-${m.m}" aria-pressed="${!!m.paid}">${m.paid ? "✓ " + esc(shortDay(m.paid)) : "Paid?"}</button>` : ""}</td></tr>`,
     ).join(
       "",
-    )}</tbody><tfoot><tr><td>Year</td><td>${T("tax")}</td><td>${T("eeNI")}</td><td>${T("erNI")}</td><td>${T("slo")}</td><td><b>${T("pay")}</b></td><td></td><td></td></tr></tfoot></table></div>
+    )}</tbody><tfoot><tr><td>Year</td><td>${T("tax")}</td><td>${T("eeNI")}</td><td>${T("erNI")}</td>${eaOn ? `<td>${PLN.signed(-sum(M, "ea"))}</td>` : ""}<td>${T("slo")}</td><td><b>${T("pay")}</b></td><td></td><td></td></tr></tfoot></table></div>
     <div class="flabel">Each pay run</div><div class="who">Tell HMRC on or before each pay day (the FPS): until SiteHQ can send it itself, type the ⬇ FPS figures into HMRC's free Basic PAYE Tools, or give them to your accountant. ⬇ Pension is the spreadsheet for your pension provider (pay it by the 22nd of the next month).</div>
     ${R1.length ? `<div class="pyr-runs">${R1.map((r) => `<div class="pyr-fps"><b>${r.freq === "monthly" ? "Month" : "Week"} ${r.n} · paid ${esc(shortDay(r.payDate))}</b><span>${(r.lines || []).length} employee${(r.lines || []).length === 1 ? "" : "s"} · ${money(sum(r.lines, "gross"))} pay · ${money(sum(r.lines, "tax"))} tax · ${money(sum(r.lines, "eePen") + sum(r.lines, "erPen"))} pension</span><span class="pyr-fb"><button type="button" class="pillbtn pyr-fcsv" data-r="${esc(r.id)}">⬇ FPS figures</button><button type="button" class="pillbtn pyr-pcsv" data-r="${esc(r.id)}">⬇ Pension</button></span></div>`).join("")}</div>` : `<div class="nothing">No pay runs in this tax year.</div>`}
     <div class="flabel">Year end</div><div class="who">After the last pay day of the tax year, give each employee their P60 by 31 May.</div>
@@ -621,20 +643,25 @@ const PYR = (() => {
       <div class="actions"><button type="button" class="btn primary" id="pyr-sset">Save</button></div></div></div>`;
   }
   function view(tabs) {
-    const v = S.f.pyrv || "month";
+    const v = S.f.pyrv || "over";
     const body =
-      v === "month"
-        ? SMO.html()
-        : v === "emp"
-          ? empHtml()
-          : v === "hmrc"
-            ? hmrcHtml()
-            : v === "set"
-              ? setHtml()
-              : runHtml();
+      v === "over"
+        ? PYO.html()
+        : v === "month"
+          ? SMO.html()
+          : v === "emp"
+            ? empHtml()
+            : v === "hmrc"
+              ? hmrcHtml()
+              : v === "set"
+                ? setHtml()
+                : runHtml();
     $("main").innerHTML = `<div class="ac-page pyr">${tabs}${tabsHtml()}${body}</div>`;
     wire();
     if (v === "month") SMO.wire();
+    if (v === "over") PYO.wire();
+    if (v === "hmrc" && $("pyr-ea"))
+      $("pyr-ea").onclick = () => PYO.eaForm(S.f.pyrTy || sdTaxYear(iso(new Date())));
   }
   const runById = (id) => (S.payRuns || []).find((r) => r.id === id);
   function wire() {
@@ -755,17 +782,7 @@ const PYR = (() => {
           PSL.fromRun(runById(b.dataset.r));
         }),
     );
-    m.querySelectorAll(".pyr-psall").forEach(
-      (b) =>
-        (b.onclick = () => {
-          const r = runById(b.dataset.r);
-          if (r)
-            pdfSave(
-              r.lines.map((l) => [r, l]),
-              `Payslips ${r.freq === "monthly" ? "month" : "week"} ${r.n} ${tyLab(r.taxYear).replace("/", "-")}.pdf`,
-            );
-        }),
-    );
+    PSS.wire();
     m.querySelectorAll(".pyr-undo").forEach(
       (b) =>
         (b.onclick = async () => {
@@ -1044,15 +1061,19 @@ const PYR = (() => {
       { align: "center" },
     );
   }
+  /* several payslips as one PDF, a page each */
+  async function slipsBlob(pairs) {
+    const doc = await pdfStart();
+    for (let i = 0; i < pairs.length; i++) {
+      if (i) doc.addPage();
+      await payslip(doc, pairs[i][0], pairs[i][1]);
+    }
+    return doc.output("blob");
+  }
   async function pdfSave(pairs, filename) {
     toast("Making the PDF…");
     try {
-      const doc = await pdfStart();
-      for (let i = 0; i < pairs.length; i++) {
-        if (i) doc.addPage();
-        await payslip(doc, pairs[i][0], pairs[i][1]);
-      }
-      await S.dl.save({ filename, data: doc.output("blob") });
+      await S.dl.save({ filename, data: await slipsBlob(pairs) });
     } catch (e) {
       toast("Couldn't make the PDF. Check your connection.");
     }
@@ -1111,10 +1132,18 @@ const PYR = (() => {
       toast("Couldn't make the P60. Check your connection.");
     }
   }
+  /* the pay run coming up, worked out but not saved */
+  const next = () => (staff().some((id) => pd(id).on) ? newDraft(nextPeriod()) : null);
   return {
     view,
+    next,
+    runsIn,
+    EA_YEAR,
+    eaOf,
+    saveEa,
     calc,
     slipBlob,
+    slipsBlob,
     edit,
     periodOf,
     keyOf,
